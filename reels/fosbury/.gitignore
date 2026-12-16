@@ -2,3 +2,4 @@ frames/
 stills/
 *.jpg
 audio/mix.wav
+!thumb.jpg
