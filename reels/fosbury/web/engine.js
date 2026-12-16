@@ -281,6 +281,7 @@ function drawMan(x, y, s, pose, look = {}) {
   const lo = o.front ? 18 : 6, so = o.front ? L.tw / 2 : 0;
   const shL = [sh[0] - perp[0] * so, sh[1] - perp[1] * so], shR = [sh[0] + perp[0] * so, sh[1] + perp[1] * so];
   limb([hip[0] - perp[0] * lo, hip[1] - perp[1] * lo], pose.lL1, pose.lL2, L.l1, L.l2, 'foot');
+  limb([hip[0] + perp[0] * lo, hip[1] + perp[1] * lo], pose.lR1, pose.lR2, L.l1, L.l2, 'foot');
   limb(shL, pose.aL1, pose.aL2, L.a1, L.a2, 'hand');
   // torso capsule
   ctx.strokeStyle = INK; ctx.lineWidth = L.tw + lw * 2; curve(-0.1, 1.0); ctx.stroke();
@@ -302,7 +303,6 @@ function drawMan(x, y, s, pose, look = {}) {
   }
   // near leg
   const legBaseR = [hip[0] + perp[0] * lo, hip[1] + perp[1] * lo], legBaseL = [hip[0] - perp[0] * lo, hip[1] - perp[1] * lo];
-  limb([hip[0] + perp[0] * lo, hip[1] + perp[1] * lo], pose.lR1, pose.lR2, L.l1, L.l2, 'foot');
   // head
   const ha = pose.tor + pose.head, hd = dirV(ha);
   const nk = bz(1), hc = [nk[0] + hd[0] * (L.R + 4), nk[1] + hd[1] * (L.R + 4)];
