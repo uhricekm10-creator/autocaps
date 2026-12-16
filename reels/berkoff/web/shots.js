@@ -40,7 +40,7 @@ function splitLevel(c, t, above, below) {
   ctx.strokeStyle = 'rgba(20,90,150,0.6)'; ctx.lineWidth = 4; ctx.beginPath();
   for (let x = 0; x <= W; x += 12) { const y = wy + 8 + Math.sin(x * 0.03 + t * 5) * 5; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
 }
-function aboveWorld(c, t, opt = {}) { hallBG(c, t, opt); deck(c); poolBasin(c); }
+function aboveWorld(c, t, opt = {}) { hallBG(c, t, opt); deck(c); poolBasin(c); endDecor(c, t); }
 
 // ---------- S1: dive in, doesn't come up ----------
 function berkStart(t) { // returns {p, pose} for the hook shot
@@ -186,7 +186,7 @@ function shot6(t) {
 }
 function shot6b(t) {
   const c = lookCam(46.6, 1.7, ZB - 3.0, 49.4, -0.1, ZB, 1100, H * 0.5);
-  hallBG(c, t, { cheer: true }); deck(c); poolBasin(c); waterTop(c, t); ropes(c, t);
+  hallBG(c, t, { cheer: true, noBoard: true }); deck(c); poolBasin(c); endDecor(c, t); waterTop(c, t); ropes(c, t);
   const pose = { tor: -90, fx: 0.2, aL1: 110, aL2: 100, aR1: -70, aR2: -95, lL1: 96, lL2: 92, lR1: 84, lR2: 88 };
   swimmerAbove(c, [49.4, -0.45, ZB], pose, Object.assign({}, BERK, { goggles: false, gogglesUp: true, expr: 'joy', front: true }), 1, 0, t, 3);
   bigText(540, 400, 'WORLD RECORD', seg(t, 20.8, 21.0), 120, '#ffd23f', -4);
@@ -237,11 +237,25 @@ function shot8(t) {
   tag(540, 340, 'TOO GOOD', seg(t, 26.45, 26.65), '#ffd23f', INK, 96, -5);
   flash(t, T.s8, 0.12);
 }
+const CUTS = [T.s2, T.s3, T.s4, T.s5, T.s6, T.s6b, T.s7, T.s7b, T.s8];
+const SHAKES = [[0.97, 22], [4.75, 9], [10.53, 8], [20.7, 14], [22.05, 7], [24.7, 10]];
+function meterBadge(m, k) {
+  if (k <= 0) return; const v = Math.min(35, Math.floor(m));
+  ctx.save(); ctx.translate(200, 165); ctx.rotate(-4 * D2R); const sc = eBack(Math.min(1, k)); ctx.scale(sc, sc);
+  ctx.fillStyle = INK; rrect(-150, -95, 300, 190, 30); ctx.fill();
+  ctx.fillStyle = '#ffd23f'; ctx.font = 'italic 900 34px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('UNDERWATER', 0, -52);
+  ctx.fillStyle = v >= 35 ? '#ffd23f' : '#fff'; ctx.font = 'italic 900 110px Inter'; ctx.fillText(v + ' m', 0, 22);
+  ctx.restore();
+}
 function renderAt(t) {
   ctx.save();
+  let tc = -1; for (const x of CUTS) if (t >= x) tc = x;
+  if (tc > 0) { const z = 1 + 0.07 * (1 - eOut(seg(t, tc, tc + 0.35))); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); }
+  for (const [te, A] of SHAKES) { const d = t - te; if (d >= 0 && d < 0.6) { const a = A * Math.exp(-d * 7); ctx.translate(Math.sin(d * 83) * a, Math.cos(d * 71) * a); } }
   if (t < T.s2) shot1(t); else if (t < T.s3) shot2(t); else if (t < T.s4) shot3(t); else if (t < T.s5) shot4(t);
   else if (t < T.s6) shot5(t); else if (t < T.s6b) shot6(t); else if (t < T.s7) shot6b(t); else if (t < T.s7b) shot7(t); else if (t < T.s8) shot7b(t); else shot8(t);
   ctx.restore();
+  if (t >= T.s3 && t < T.s5) meterBadge(t < T.s4 ? keyX(S3K, t) : 35, seg(t, T.s3 + 0.1, T.s3 + 0.4));
   vignette(0.25);
   flash(t, T.s7b, 0.08);
   captions(t);

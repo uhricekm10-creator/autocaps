@@ -36,8 +36,8 @@ function hallBG(c, t, opt = {}) {
   poly3(c, [[x1, 0, zN], [x1, 0, zF], [x1, top, zF], [x1, top, zN]], '#b9c2cf');
   poly3(c, [[x0, 0, zN], [x0, 0, zF], [x0, top, zF], [x0, top, zN]], '#b9c2cf');
   // scoreboard on far end wall
-  poly3(c, [[x1 - 0.05, 6, 4], [x1 - 0.05, 6, 17], [x1 - 0.05, 11, 17], [x1 - 0.05, 11, 4]], '#111', '#444', 3);
-  for (let r = 0; r < 5; r++) line3(c, [x1 - 0.1, 10 - r * 0.9, 5], [x1 - 0.1, 10 - r * 0.9, 5 + 6 + (r * 3.3) % 5], '#ffcf3a', 0.18);
+  if (!opt.noBoard) poly3(c, [[x1 - 0.05, 6, 4], [x1 - 0.05, 6, 17], [x1 - 0.05, 11, 17], [x1 - 0.05, 11, 4]], '#111', '#444', 3);
+  if (!opt.noBoard) for (let r = 0; r < 5; r++) line3(c, [x1 - 0.1, 10 - r * 0.9, 5], [x1 - 0.1, 10 - r * 0.9, 5 + 6 + (r * 3.3) % 5], '#ffcf3a', 0.18);
   // stands (far side) with crowd
   for (let k = STANDS.tiers - 1; k >= 0; k--) {
     const z = STANDS.z0 + k * STANDS.d, y = 0.3 + (k + 1) * STANDS.h;
@@ -53,7 +53,67 @@ function hallBG(c, t, opt = {}) {
     poly3(c, [[x0, y - STANDS.h, z], [x1, y - STANDS.h, z], [x1, y, z], [x0, y, z]], '#8f8778');
   }
   poly3(c, [[x0, 0, STANDS.z0 - 0.02], [x1, 0, STANDS.z0 - 0.02], [x1, 1.2, STANDS.z0 - 0.02], [x0, 1.2, STANDS.z0 - 0.02]], '#1f5fb0');
+  hangingFlags(c, t);
 }
+// ---------- national flags hanging from the roof ----------
+const MAPLE = [[0, -1], [0.14, -0.72], [0.32, -0.8], [0.26, -0.33], [0.56, -0.58], [0.5, -0.4], [0.84, -0.46], [0.72, -0.22], [0.88, -0.12], [0.46, 0.2], [0.52, 0.36], [0.08, 0.3], [0.07, 0.72], [-0.07, 0.72], [-0.08, 0.3], [-0.52, 0.36], [-0.46, 0.2], [-0.88, -0.12], [-0.72, -0.22], [-0.84, -0.46], [-0.5, -0.4], [-0.56, -0.58], [-0.26, -0.33], [-0.32, -0.8], [-0.14, -0.72]];
+const FLAGS = ['usa', 'jpn', 'kor', 'urs', 'frg', 'can', 'gbr', 'fra', 'ita', 'aus', 'hun', 'ned', 'swe', 'bra', 'esp', 'chn'];
+function flagArt(id) { // draws in a 150 x 100 box
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const star = (cx, cy, r, c) => { ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); };
+  const disc = (cx, cy, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); };
+  switch (id) {
+    case 'usa': for (let i = 0; i < 13; i++) R(0, i * 100 / 13, 150, 100 / 13 + 0.5, i % 2 ? '#fff' : '#c8202f'); R(0, 0, 64, 54, '#22397a');
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 5; k++) disc(7 + k * 12.5 + (r % 2) * 6, 8 + r * 12.5, 2.4, '#fff'); break;
+    case 'jpn': R(0, 0, 150, 100, '#fff'); disc(75, 50, 30, '#c8202f'); break;
+    case 'kor': R(0, 0, 150, 100, '#fff'); ctx.fillStyle = '#c8202f'; ctx.beginPath(); ctx.arc(75, 50, 25, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#22397a'; ctx.beginPath(); ctx.arc(75, 50, 25, 0, Math.PI); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 4; for (const [x, y, a] of [[30, 22, 0.6], [120, 22, -0.6], [30, 78, -0.6], [120, 78, 0.6]]) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(k * 6, -12); ctx.lineTo(k * 6, 12); ctx.stroke(); } ctx.restore(); } break;
+    case 'urs': R(0, 0, 150, 100, '#cc1f1f'); star(22, 18, 8, '#ffd23f'); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(22, 38, 10, 0.3, 2.8); ctx.stroke(); break;
+    case 'frg': R(0, 0, 150, 34, '#111'); R(0, 33, 150, 34, '#d22'); R(0, 66, 150, 34, '#f5c518'); break;
+    case 'can': R(0, 0, 150, 100, '#fff'); R(0, 0, 38, 100, '#d52b1e'); R(112, 0, 38, 100, '#d52b1e');
+      ctx.fillStyle = '#d52b1e'; ctx.beginPath(); for (const [x, y] of MAPLE) ctx.lineTo(75 + x * 30, 48 + y * 30); ctx.closePath(); ctx.fill(); break;
+    case 'gbr': R(0, 0, 150, 100, '#1f3a7a'); ctx.strokeStyle = '#fff'; ctx.lineWidth = 20; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(150, 100); ctx.moveTo(150, 0); ctx.lineTo(0, 100); ctx.stroke();
+      ctx.strokeStyle = '#c8202f'; ctx.lineWidth = 7; ctx.stroke(); R(0, 36, 150, 28, '#fff'); R(61, 0, 28, 100, '#fff'); R(0, 42, 150, 16, '#c8202f'); R(67, 0, 16, 100, '#c8202f'); break;
+    case 'fra': R(0, 0, 50, 100, '#22397a'); R(50, 0, 50, 100, '#fff'); R(100, 0, 50, 100, '#d52b1e'); break;
+    case 'ita': R(0, 0, 50, 100, '#119a48'); R(50, 0, 50, 100, '#fff'); R(100, 0, 50, 100, '#d52b1e'); break;
+    case 'aus': R(0, 0, 150, 100, '#1f3a7a'); R(0, 20, 70, 10, '#fff'); R(30, 0, 10, 50, '#fff'); R(0, 22, 70, 6, '#c8202f'); R(32, 0, 6, 50, '#c8202f'); star(35, 76, 12, '#fff'); for (const [x, y] of [[112, 22], [128, 48], [100, 58], [116, 84]]) star(x, y, 7, '#fff'); break;
+    case 'hun': R(0, 0, 150, 34, '#d52b1e'); R(0, 33, 150, 34, '#fff'); R(0, 66, 150, 34, '#2f8a4a'); break;
+    case 'ned': R(0, 0, 150, 34, '#c8202f'); R(0, 33, 150, 34, '#fff'); R(0, 66, 150, 34, '#22397a'); break;
+    case 'swe': R(0, 0, 150, 100, '#1f6fb8'); R(0, 40, 150, 20, '#f5c518'); R(44, 0, 20, 100, '#f5c518'); break;
+    case 'bra': R(0, 0, 150, 100, '#119a48'); ctx.fillStyle = '#f5c518'; ctx.beginPath(); ctx.moveTo(75, 10); ctx.lineTo(140, 50); ctx.lineTo(75, 90); ctx.lineTo(10, 50); ctx.closePath(); ctx.fill(); disc(75, 50, 22, '#22397a'); break;
+    case 'esp': R(0, 0, 150, 25, '#c8202f'); R(0, 25, 150, 50, '#f5c518'); R(0, 75, 150, 25, '#c8202f'); break;
+    case 'chn': R(0, 0, 150, 100, '#de2910'); star(25, 25, 15, '#ffde00'); for (const [x, y] of [[50, 10], [60, 22], [60, 38], [50, 50]]) star(x, y, 5, '#ffde00'); break;
+  }
+}
+function hangingFlags(c, t) {
+  const top = HALL.top, fy = 10.4, fh = 2.0, fw = 3.0;
+  const rows = [20, 13, 6].filter(z => z > c.z + 1.5);
+  let n = 0;
+  for (const z of rows) {
+    // cable across the hall
+    line3(c, [HALL.x0, fy + 0.05, z], [HALL.x1, fy + 0.05, z], 'rgba(30,35,50,0.8)', 0.04, 1);
+    for (let x = 1; x < 50; x += 4.6, n++) {
+      const id = FLAGS[(n * 7 + Math.round(z)) % FLAGS.length];
+      const sw = Math.sin(t * 1.6 + x * 0.7 + z) * 0.18;
+      const TL = P(c, [x, fy, z]), TR = P(c, [x + fw, fy, z]), BL = P(c, [x + sw, fy - fh, z + sw * 0.5]), BR = P(c, [x + fw + sw, fy - fh, z + sw * 0.5]);
+      if (!TL || !TR || !BL || !BR) continue;
+      if (Math.abs(TR[0] - TL[0]) < 3) continue;
+      line3(c, [x + 0.2, fy, z], [x + 0.2, top - 1.6, z], 'rgba(30,35,50,0.6)', 0.03, 1);
+      line3(c, [x + fw - 0.2, fy, z], [x + fw - 0.2, top - 1.6, z], 'rgba(30,35,50,0.6)', 0.03, 1);
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(TL[0], TL[1]); ctx.lineTo(TR[0], TR[1]); ctx.lineTo(BR[0], BR[1]); ctx.lineTo(BL[0], BL[1]); ctx.closePath(); ctx.clip();
+      ctx.transform((TR[0] - TL[0]) / 150, (TR[1] - TL[1]) / 150, (BL[0] - TL[0]) / 100, (BL[1] - TL[1]) / 100, TL[0], TL[1]);
+      flagArt(id);
+      // cloth shading folds
+      const g = ctx.createLinearGradient(0, 0, 150, 0); g.addColorStop(0, 'rgba(0,0,0,0.12)'); g.addColorStop(0.3, 'rgba(255,255,255,0.10)'); g.addColorStop(0.55, 'rgba(0,0,0,0.10)'); g.addColorStop(0.8, 'rgba(255,255,255,0.08)'); g.addColorStop(1, 'rgba(0,0,0,0.14)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 150, 100);
+      ctx.restore();
+      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, Math.abs(TR[0] - TL[0]) * 0.015);
+      ctx.beginPath(); ctx.moveTo(TL[0], TL[1]); ctx.lineTo(TR[0], TR[1]); ctx.lineTo(BR[0], BR[1]); ctx.lineTo(BL[0], BL[1]); ctx.closePath(); ctx.stroke();
+    }
+  }
+}
+
 function deck(c) {
   const T = (x0, z0, x1, z1) => poly3(c, [[x0, DECK, z0], [x1, DECK, z0], [x1, DECK, z1], [x0, DECK, z1]], '#ebe6db');
   T(HALL.x0, PW, HALL.x1, STANDS.z0); T(HALL.x0, HALL.zN, 0, PW); T(PL, HALL.zN, HALL.x1, PW); T(0, HALL.zN, PL, 0);
@@ -189,4 +249,51 @@ function waterCover(x, y, s, t, seed = 1, splash = 1) {
   for (let i = 0; i < 10 * splash; i++) { const sx = x - 190 * s + R() * 40 * s, sy = y + 10 * s - R() * 50 * s; ctx.beginPath(); ctx.arc(sx, sy, (4 + R() * 7) * s, 0, 7); ctx.fill(); }
   for (let i = 0; i < 5 * splash; i++) { const sx = x + 120 * s + R() * 60 * s, sy = y - R() * 40 * s; ctx.beginPath(); ctx.arc(sx, sy, (3 + R() * 6) * s, 0, 7); ctx.fill(); }
   ctx.restore();
+}
+
+// ---------- finish end: wall decor, officials, timekeepers ----------
+const OFFI = { top: '#ffffff', shorts: '#1d2f6b', text: '', stripe: null, hair: 'none', hat: 'cap', hatCol: '#1d2f6b', front: true, expr: 'serious', shoe: '#222', sock: false, groundY: DECK };
+function endWall(c, t, X, d, txt) {
+  const W3 = (y0, y1, z0, z1, col, st) => poly3(c, [[X, y0, z0], [X, y0, z1], [X, y1, z1], [X, y1, z0]], col, st, st ? 2 : 0);
+  W3(DECK, 1.9, HALL.zN, HALL.zF, '#2f7fc1');
+  for (let z = HALL.zN; z < HALL.zF; z += 0.6) line3(c, [X - 0.01 * d, DECK, z], [X - 0.01 * d, 1.9, z], 'rgba(255,255,255,0.18)', 0.02);
+  W3(1.9, 2.15, HALL.zN, HALL.zF, '#ffd23f');
+  for (const z of [-5.5, 26]) { W3(DECK, 2.6, z, z + 2.2, '#5b6475', INK); line3(c, [X - 0.02 * d, DECK, z + 1.1], [X - 0.02 * d, 2.6, z + 1.1], INK, 0.04); }
+  const cols = ['#e6338a', '#2a9fd8', '#f39a1f'];
+  for (let i = 0; i < 3; i++) { const z0 = 4.2 + i * 4.3; W3(2.8, 5.2, z0, z0 + 3.9, cols[i], INK);
+    const q = P(c, [X - 0.05 * d, 4.0, z0 + 1.95]); if (q) { const s = c.f / q[2]; if (s > 5) { ctx.fillStyle = '#fff'; ctx.font = `italic 900 ${s * 1.1}px Inter`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt[i], q[0], q[1]); } } }
+  const pc = P(c, [X - 0.05 * d, 4.2, 22]); if (pc) { const r = c.f * 1.1 / pc[2]; if (r > 3) {
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, r * 0.08); ctx.beginPath(); ctx.arc(pc[0], pc[1], r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = Math.max(1, r * 0.04); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; ctx.beginPath(); ctx.moveTo(pc[0] + Math.cos(a) * r * 0.8, pc[1] + Math.sin(a) * r * 0.8); ctx.lineTo(pc[0] + Math.cos(a) * r * 0.92, pc[1] + Math.sin(a) * r * 0.92); ctx.stroke(); }
+    const a = t * Math.PI / 5 - Math.PI / 2; ctx.strokeStyle = '#e23b2e'; ctx.lineWidth = Math.max(1.5, r * 0.07); ctx.beginPath(); ctx.moveTo(pc[0], pc[1]); ctx.lineTo(pc[0] + Math.cos(a) * r * 0.78, pc[1] + Math.sin(a) * r * 0.78); ctx.stroke(); } }
+  const px = X - 1.4 * d;
+  for (const z of [-7.5, 33.5]) { poly3(c, [[px, DECK, z - 0.4], [px, 0.9, z - 0.35], [px, 0.9, z + 0.35], [px, DECK, z + 0.4]], '#c96f3b', INK, 2);
+    const q = P(c, [px, 1.6, z]); if (q) { const s = c.f / q[2]; ctx.fillStyle = '#2f9a55'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, s * 0.04); for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.ellipse(q[0] + (k - 2) * s * 0.25, q[1] + Math.abs(k - 2) * s * 0.15, s * 0.32, s * 0.6, (k - 2) * 0.35, 0, 7); ctx.fill(); ctx.stroke(); } } }
+}
+function startDecor(c, t) {
+  if (c.x < HALL.x0 + 1) return;
+  endWall(c, t, HALL.x0 + 0.03, -1, ['1988', 'START', 'SWIM']);
+  // bench with towels + waiting swimmers' bags
+  poly3(c, [[-7.4, DECK, 1], [-7.4, 0.75, 1], [-7.4, 0.75, 19], [-7.4, DECK, 19]], '#6d4c33', INK, 2);
+  poly3(c, [[-7.4, 0.75, 1], [-6.8, 0.75, 1], [-6.8, 0.75, 19], [-7.4, 0.75, 19]], '#9a6b45', INK, 2);
+  const tc = ['#e6338a', '#2a9fd8', '#ffd23f', '#2fa36b', '#f39a1f', '#ffffff'];
+  for (let i = 0; i < 8; i++) { const z = 2 + i * 2.2; poly3(c, [[-6.9, 0.76, z], [-6.9, 0.95, z], [-6.9, 0.95, z + 0.9], [-6.9, 0.76, z + 0.9]], tc[i % 6], INK, 2); }
+  // starter on his podium + a lane judge
+  poly3(c, [[-3.2, DECK, 21.5], [-3.2, 0.9, 21.5], [-3.2, 0.9, 23], [-3.2, DECK, 23]], '#e9ecef', INK, 2);
+  manAt(c, [-2.9, 0.9 + 0.97, 22.2], { tor: -90, fx: 0, head: 0, aL1: 100, aL2: 95, aR1: -20, aR2: -30, lL1: 96, lL2: 92, lR1: 84, lR2: 88 }, Object.assign({}, OFFI, { groundY: 0.9 }));
+  manAt(c, [-2.0, DECK + 0.97, -1.6], POSE0, Object.assign({}, OFFI, { hat: 'none', hair: 'tuft', hairCol: '#3a2a1a' }));
+}
+function endDecor(c, t) {
+  startDecor(c, t);
+  if (c.x > PL + 6) return;
+  endWall(c, t, HALL.x1 - 0.03, 1, ['1988', 'SWIM', 'FINISH']);
+  // officials' table with judges
+  for (let i = 0; i < 6; i++) manAt(c, [55.4, DECK + 0.97, 2.5 + i * 3.2], POSE0, Object.assign({}, OFFI, { hat: i % 2 ? 'none' : 'cap' }));
+  poly3(c, [[54.4, DECK, 1.2], [54.4, DECK, 20], [54.4, 1.05, 20], [54.4, 1.05, 1.2]], '#1d4f9a', INK, 2);
+  poly3(c, [[54.4, 1.05, 1.2], [55.2, 1.05, 1.2], [55.2, 1.05, 20], [54.4, 1.05, 20]], '#f4f4f4', INK, 2);
+  // a timekeeper behind every lane, stopwatch in hand
+  const tp = { tor: -90, fx: 0, head: 0, aL1: 100, aL2: 95, aR1: 40, aR2: -40, lL1: 96, lL2: 92, lR1: 84, lR2: 88 };
+  for (let i = 7; i >= 0; i--) { const z = laneZ(i); if (Math.abs(z - c.z) < 1.2 && c.x > 48) continue;
+    poly3(c, [[51.3, DECK, z - 0.25], [51.3, 0.75, z - 0.25], [51.3, 0.75, z + 0.25], [51.3, DECK, z + 0.25]], '#e9ecef', INK, 2);
+    manAt(c, [51.6, DECK + 0.97, z], tp, Object.assign({}, OFFI, { hat: 'none', hair: 'tuft', hairCol: '#3a2a1a', shorts: '#2b2b2b' })); }
 }
