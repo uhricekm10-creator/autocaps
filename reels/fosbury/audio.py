@@ -49,6 +49,10 @@ for t in [7.05,9.9,20.85]: add(t,thud(),1.0)
 for t in [2.2,3.2,4.35,5.5,6.45,8.55,11.85,12.2,13.3,14.6,16.2,17.3,17.9,19.05,20.05,22.0,23.2,24.4,28.2]: add(t,pop(R.uniform(700,1100)))
 add(21.45,ding(1320),1.0); add(29.85,ding(1760),0.8); add(16.2,ding(990),0.6)
 for i in range(28): add(24.55+i*(1.15/28),tick())
+def shutter():
+    n=int(0.08*sr); x=R.standard_normal(n)*env(n,0.001,0.01); y=np.zeros(n); y[int(0.035*sr):]+=R.standard_normal(n-int(0.035*sr))*env(n-int(0.035*sr),0.001,0.008); return (x+y)*0.5
+for t in [8.9,20.4]: add(t,shutter())
+add(21.0,whoosh(0.3,0.4),0.5)
 mix=fx*0.5; mix[:len(vo)]+=vo[:N]*1.0
 mix/=max(1e-6,np.abs(mix).max())/0.9
 sf.write('audio/mix.wav',np.stack([mix,mix],1),sr)

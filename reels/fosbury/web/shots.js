@@ -41,54 +41,121 @@ function straddle(tau, x0 = 0.4) {
   const u = Math.min(1, tau / 0.85);
   return { p: [x0, 1.0 + 4 * 1.25 * u * (1 - u), -0.9 + 2.6 * u], pose: keyPose(STR_KEYS, u), look: Object.assign({}, RIV, { expr: u < 0.7 ? 'serious' : 'shock' }) };
 }
-// draw the jump pit + an athlete with correct occlusion vs the bar
+// ===== crew around the pit (fills the scene) =====
+function faceDir(c, p, v) { const a = P(c, p), b = P(c, [p[0] + v[0], p[1], p[2] + v[2]]); return a && b ? Math.sign(b[0] - a[0]) || 1 : 1; }
+const OFFICIAL = { top: '#1d2f6b', shorts: '#8d8d8d', text: '', stripe: null, hair: 'none', hat: 'sun', hatCol: '#efe3b8', band: '#1d2f6b', blazer: true, shoe: '#2a2a2a', sock: false, expr: 'serious' };
+const SIT = { tor: -92, fx: 0.6, lL1: -4, lL2: 88, lR1: 4, lR2: 92, aL1: 70, aL2: 20, aR1: 60, aR2: 10 };
+function box3(c, x0, x1, y0, y1, z0, z1, top, side, front) {
+  const V = (x, y, z) => [x, y, z];
+  const fs = [[[0, 0, -1], [V(x0, y0, z0), V(x1, y0, z0), V(x1, y1, z0), V(x0, y1, z0)], front], [[0, 0, 1], [V(x0, y0, z1), V(x1, y0, z1), V(x1, y1, z1), V(x0, y1, z1)], front],
+    [[-1, 0, 0], [V(x0, y0, z0), V(x0, y0, z1), V(x0, y1, z1), V(x0, y1, z0)], side], [[1, 0, 0], [V(x1, y0, z0), V(x1, y0, z1), V(x1, y1, z1), V(x1, y1, z0)], side]];
+  for (const [n, p, col] of fs) { const ctr = [(x0 + x1) / 2 + n[0] * (x1 - x0) / 2, 0, (z0 + z1) / 2 + n[2] * (z1 - z0) / 2]; if ((ctr[0] - c.x) * n[0] + (ctr[2] - c.z) * n[2] < 0) poly3(c, p, col, INK, 2.5); }
+  if (c.y > y1) poly3(c, [V(x0, y1, z0), V(x1, y1, z0), V(x1, y1, z1), V(x0, y1, z1)], top, INK, 2.5);
+}
+function crew(c, t, opt = {}) {
+  const items = [];
+  const flagUp = opt.flagUp || 0;
+  // judge beside the near standard
+  { const p = [3.4, 0.76, 1.0];
+    const pose = { tor: -90, fx: 0.5, lL1: 96, lL2: 92, lR1: 84, lR2: 88, aL1: 100, aL2: 92, aR1: lerp(75, -95, eOut(flagUp)), aR2: lerp(85, -92, eOut(flagUp)) };
+    items.push({ p, draw: () => manAt(c, p, pose, Object.assign({}, OFFICIAL, { dir: faceDir(c, p, [-1, 0, 0]), flag: '#ffffff', time: t, expr: flagUp > 0.5 ? 'smile' : 'serious' }), 0.95) }); }
+  // judges' table with two seated officials
+  { const p = [-5.0, 0.5, -2.4];
+    items.push({ p, draw: () => {
+      for (const dx of [-0.45, 0.45]) { const q = [p[0] + dx, 0.47, p[2] - 0.35]; manAt(c, q, Object.assign({}, SIT, { aR1: 20, aR2: -30 + Math.sin(t * 2 + dx) * 8 }), Object.assign({}, OFFICIAL, { dir: faceDir(c, q, [1, 0, 0]), hat: dx < 0 ? 'sun' : 'none', hair: dx < 0 ? 'none' : 'flat', hairCol: '#999', glasses: dx > 0, groundY: 0.0 }), 0.9); }
+      box3(c, p[0] - 0.95, p[0] + 0.95, 0, 0.74, p[2] - 0.05, p[2] + 0.55, '#f4f1ea', '#d9d3c4', '#e9e4d8');
+      const sp = P(c, [p[0], 0.9, p[2] + 0.25]); if (sp) { const s = c.f / sp[2]; ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, s * 0.02); ctx.fillRect(sp[0] - s * 0.15, sp[1] - s * 0.08, s * 0.3, s * 0.12); ctx.strokeRect(sp[0] - s * 0.15, sp[1] - s * 0.08, s * 0.3, s * 0.12); }
+    } }); }
+  // photographer kneeling
+  { const p = [-3.5, 0.5, -0.7];
+    const fl = opt.camFlash ? Math.max(0, 1 - Math.abs(t - opt.camFlash) * 8) : 0;
+    const pose = { tor: -82, fx: 0.6, lR1: 5, lR2: 90, lL1: 100, lL2: 175, aL1: -20, aL2: -60, aR1: -10, aR2: -70 };
+    items.push({ p, draw: () => manAt(c, p, pose, { top: '#6b4a2f', shorts: '#3a3a3a', text: '', stripe: null, hair: 'none', hat: 'cap', hatCol: '#2a2a2a', camera: true, camFlash: fl, dir: faceDir(c, p, [1, 0, 0.3]), expr: 'focus', shoe: '#222', sock: false }, 0.95) }); }
+  // bench with resting athletes
+  { const p = [-6.3, 0.45, 1.6];
+    items.push({ p, draw: () => {
+      box3(c, p[0] - 1.1, p[0] + 1.1, 0.36, 0.44, p[2] - 0.2, p[2] + 0.25, '#b9874f', '#8a6136', '#9c6f40');
+      line3(c, [p[0] - 0.9, 0, p[2]], [p[0] - 0.9, 0.36, p[2]], INK, 0.06); line3(c, [p[0] + 0.9, 0, p[2]], [p[0] + 0.9, 0.36, p[2]], INK, 0.06);
+      const kit = [['#2fa36b', '#ffffff', 'tuft', '#3a2a1a'], ['#f6c445', '#1d2f6b', 'flat', '#1b1b1b']];
+      [-0.45, 0.45].forEach((dx, i) => { const q = [p[0] + dx, 0.47, p[2]]; manAt(c, q, Object.assign({}, SIT, { head: Math.sin(t * 1.3 + i) * 6 }), { top: kit[i][0], shorts: kit[i][1], text: '', stripe: null, hair: kit[i][2], hairCol: kit[i][3], dir: faceDir(c, q, [1, 0, 0]), expr: opt.benchExpr || 'serious', groundY: 0 }, 0.95); });
+    } }); }
+  return items;
+}
+// dust puffs behind running feet
+function puffs(c, posFn, tau, rate, from = -9) {
+  for (let k = 0; k < 4; k++) {
+    const tk = Math.floor(tau * rate) / rate - k / rate; if (tk < from || tk > 0) continue;
+    const age = tau - tk; if (age > 0.3) continue;
+    const pz = posFn(tk); const q = P(c, [pz[0], 0.02, pz[1]]); if (!q) continue;
+    const s = c.f / q[2], a = 1 - age / 0.3;
+    ctx.fillStyle = `rgba(235,205,170,${0.32 * a})`;
+    for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.ellipse(q[0] + (j - 1) * s * 0.12 * (1 + age * 3), q[1] - s * 0.05 * age * 4, s * (0.08 + age * 0.35), s * (0.04 + age * 0.15), 0, 0, 7); ctx.fill(); }
+  }
+}
+// draw the pit + athletes + crew with depth sorting
 function pit(c, t, ath, opt = {}) {
   const barY = opt.barY || 2.0;
-  mat(c, -2.7, 2.7, 0.35, 3.7, 0.72, opt.squash || 0);
   const farX = c.x > 0 ? -2.25 : 2.25, nearX = -farX;
-  standard(c, farX);
-  const list = Array.isArray(ath) ? ath : [ath];
-  const barD = p => depth(c, [p[0], barY, 0]);
-  for (const a of list) if (a && depth(c, a.p) > barD(a.p)) manAt(c, a.p, a.pose, a.look);
-  bar(c, barY, -2.2, 2.2, opt.glow || 0, opt.wob || 0);
-  for (const a of list) if (a && depth(c, a.p) <= barD(a.p)) manAt(c, a.p, a.pose, a.look);
-  standard(c, nearX);
+  const items = [];
+  items.push({ isMat: true, d: depth(c, [0, 0.4, 2.0]), draw: () => mat(c, -2.7, 2.7, 0.35, 3.7, 0.72, opt.squash || 0) });
+  items.push({ d: depth(c, [farX, 1, 0]) + 0.02, draw: () => standard(c, farX) });
+  items.push({ d: depth(c, [nearX, 1, 0]) - 0.02, draw: () => standard(c, nearX) });
+  const barD = depth(c, [0.45, barY, 0]);
+  items.push({ d: barD, draw: () => bar(c, barY, -2.2, 2.2, opt.glow || 0, opt.wob || 0) });
+  const list = (Array.isArray(ath) ? ath : [ath]).filter(Boolean);
+  for (const a of list) { const behind = depth(c, a.p) > depth(c, [a.p[0], barY, 0]); items.push({ d: behind ? barD + 0.01 : barD - 0.01, onMat: a.p[2] > 0.3, draw: () => { if (a.pre) a.pre(); manAt(c, a.p, a.pose, a.look, a.scl || 1); } }); }
+  if (opt.crew !== false) for (const e of crew(c, t, opt)) items.push({ d: depth(c, e.p), draw: e.draw });
+  // athletes landing on the mat must be drawn after it
+  items.sort((a, b) => b.d - a.d);
+  const out = items.filter(i => !i.onMat);
+  const mi = out.findIndex(i => i.isMat);
+  out.splice(mi + 1, 0, ...items.filter(i => i.onMat));
+  for (const it of out) it.draw();
 }
 const ghost = (fn) => { ctx.save(); ctx.globalAlpha = 0.22; fn(); ctx.restore(); };
 
 // ===== shots =====
 const T = { s2: 3.15, s2b: 5.42, s3: 7.28, s4: 10.4, s5: 11.78, s5b: 17.12, s6: 18.85, s6b: 19.82, s7: 23.15, s8: 27.45, end: 31.0 };
 
-function shot1(t) { // sprint at the bar, turn back to it
-  const push = ease(seg(t, 0, 3.0));
-  const sh = t < 1.95 ? Math.sin(t * 40) * 3 : 0;
-  const c = lookCam(0.4, 1.0, 3.3 - push * 0.5, 0.5, 1.9, -6, 1250, H * 0.5 + sh);
+function shot1(t) { // sprint at the bar (seen from behind), then turn to face us = back to the bar
+  const TO = 1.85;
+  const path = tau => [0.5 + 0.55 * tau * tau, -1.0 + 6.0 * tau];
+  let rx, rz, p, pose, look = { front: true, expr: 'focus' };
+  if (t < TO) { const q = path(t - TO); rx = q[0]; rz = q[1]; } else { rx = 0.5; rz = -1.0; }
+  // tracking camera behind the runner, it slows down and lets him pull away to the bar
+  const follow = rz - 3.6, stop = lerp(-5.4, -4.3, ease(seg(t, 1.9, 2.9))), k = ease(seg(t, 0.8, 1.9));
+  const cz = lerp(follow, stop, k), cx = lerp(rx + 0.9, 0.9, k);
+  const bob = t < TO ? Math.sin(t * 30) * 0.03 : 0;
+  const tilt = ease(seg(t, 2.75, 3.15));
+  const c = lookCam(cx, 1.25 + bob, cz, lerp(rx, 0.5, k) - 0.1, 1.55 + tilt * 1.2, cz + 8, 1150);
   world(c, t);
-  let p, pose, look = { front: true, expr: 'focus' };
-  if (t < 1.95) {
-    const tau = t - 1.95, z = -1.0 + 3.6 * tau, x = 0.5 + 0.5 * tau * tau, ph = t * 15;
-    p = [x, 0.76 + Math.abs(Math.sin(ph)) * 0.1, z]; pose = runFront(ph);
+  if (t < TO) {
+    const ph = t * 15.5;
+    p = [rx, 0.76 + Math.abs(Math.sin(ph)) * 0.1, rz]; pose = runFront(ph); look.back = true;
   } else {
-    const k = seg(t, 1.95, 2.35), fl = Math.cos(Math.PI * k);
-    look.flip = Math.sign(fl || 1) * Math.max(0.2, Math.abs(fl)); look.back = k > 0.5;
-    const crouch = ease(seg(t, 2.35, 2.75)) * (1 - ease(seg(t, 2.8, 2.95)));
-    const lift = eIn(seg(t, 2.8, 3.15));
-    p = [0.5, 0.76 - crouch * 0.18 + lift * 1.6, -1.0];
-    pose = { tor: -90, fx: 0, lL1: 100 + crouch * 30, lL2: 92 - crouch * 40, lR1: 80 - crouch * 30, lR2: 88 + crouch * 40, aL1: 120 - lift * 150, aL2: 110 - lift * 150, aR1: 60 + lift * 150, aR2: 70 + lift * 150 };
+    const kk = seg(t, TO, TO + 0.32), fl = Math.cos(Math.PI * kk);
+    look.flip = Math.sign(fl || 1) * Math.max(0.2, Math.abs(fl)); look.back = kk < 0.5;
+    look.expr = t > 2.35 ? 'smile' : 'focus';
+    const crouch = ease(seg(t, 2.3, 2.7)) * (1 - ease(seg(t, 2.78, 2.9)));
+    const lift = eIn(seg(t, 2.78, 3.15));
+    p = [0.5, 0.76 - crouch * 0.16 + lift * 1.5, -1.0 + lift * 0.6];
+    pose = { tor: -90 - lift * 10, fx: 0, head: -lift * 12, lL1: 100 + crouch * 25, lL2: 92 - crouch * 35, lR1: 80 - crouch * 25, lR2: 88 + crouch * 35,
+      aL1: 115 - lift * 150 + crouch * 20, aL2: 100 - lift * 150, aR1: 65 + lift * 150 - crouch * 20, aR2: 80 + lift * 150 };
   }
-  pit(c, t, { p, pose, look });
-  speedLines(t < 1.95 ? 0.6 : 0, W / 2, H * 0.55, 3);
-  tag(540, 330, 'WAIT… WHAT?', seg(t, 2.2, 2.45), '#ffffff', INK, 66, -5);
+  const ath = { p, pose, look, pre: () => puffs(c, path, Math.min(0, t - TO), 15.5 / Math.PI, -3) };
+  pit(c, t, ath);
+  speedLines(t < 1.6 ? 0.45 : 0, W / 2, H * 0.5, 3);
+  tag(540, 330, 'WAIT… WHAT?', seg(t, 2.25, 2.5), '#ffffff', INK, 66, -5);
 }
-function shot2a(t) { // establishing Mexico City 1968
-  const u = seg(t, T.s2, T.s2b);
-  const c = lookCam(-14 + u * 6, 10 - u * 3, -22 + u * 4, 2, 0, 18 - u * 10, 950);
+function shot2a(t) { // establishing Mexico City 1968, crane move over the stadium
+  const u = ease(seg(t, T.s2, T.s2b));
+  const c = lookCam(lerp(-16, -7, u), lerp(12, 5, u), lerp(-24, -12, u), lerp(4, 1, u), 0.5, lerp(14, 2, u), 980);
   world(c, t);
-  pit(c, t, null);
-  const r = straddle(-0.9 + (t - T.s2) * 0.0, 0.4);
-  vignette(0.35);
-  bigText(540, 400, 'MEXICO CITY', seg(t, 3.2, 3.5), 112, '#ffffff', -4);
-  bigText(540, 640, '1968', seg(t, 4.35, 4.6), 230, '#ffd23f', -4);
+  const warm = { p: [0.3, 0.76 + Math.abs(Math.sin(t * 6)) * 0.12, -7.5], pose: { tor: -90, fx: 0.3, lL1: 100, lL2: 92, lR1: 80, lR2: 88, aL1: 160 + Math.sin(t * 6) * 20, aL2: 150, aR1: 20 - Math.sin(t * 6) * 20, aR2: 30 }, look: Object.assign({}, RIV, { front: true, expr: 'serious' }) };
+  pit(c, t, warm);
+  vignette(0.3);
+  bigText(540, 380, 'MEXICO CITY', seg(t, 3.2, 3.45), 112, '#ffffff', -4);
+  bigText(540, 620, '1968', seg(t, 4.3, 4.55), 230, '#ffd23f', -4);
 }
 function shot2b(t) { // rival straddles face-down
   const tau = t - 6.2;
@@ -109,7 +176,7 @@ function shot3(t) { // Fosbury goes over backwards, slow-mo
   world(c, t);
   const cur = flop(tau);
   if (tau > 0 && tau < FLIGHT) for (let k = 3; k >= 1; k--) { const g = flop(Math.max(0, tau - k * 0.07)); ghost(() => { const q = P(c, g.p); if (q) drawMan(q[0], q[1], c.f / q[2] * MPX, g.pose, g.look); }); }
-  pit(c, t, cur, { squash: tau > FLIGHT ? Math.max(0, 1 - (tau - FLIGHT) * 5) : 0 });
+  pit(c, t, cur, { squash: tau > FLIGHT ? Math.max(0, 1 - (tau - FLIGHT) * 5) : 0, camFlash: 8.9, benchExpr: 'shock' });
   if (t > 7.95 && t < 9.9) { ctx.fillStyle = 'rgba(255,255,255,0.0)'; tag(880, 300, 'SLOW-MO', 1, '#141414', '#ffd23f', 40, 0); }
   const q = P(c, cur.p);
   if (q) tag(540, 420, 'BACKWARDS?!', seg(t, 8.55, 8.8), '#ffd23f', INK, 82, -5);
@@ -207,28 +274,34 @@ function shot5(t) { // centre of mass under the bar
   tag(780, 1640, 'DOT: UNDER!', seg(t, 16.2, 16.4), '#2fd06b', INK, 56, 3);
   flash(t, T.s5, 0.15);
 }
-function shot5b(t) { // less lifting, more height
-  diagBG(t, 0.7);
-  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(538, 200, 4, 1000);
-  const gy = 1150;
-  ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(40, gy); ctx.lineTo(1040, gy); ctx.stroke();
-  tag(270, 300, 'OLD WAY', seg(t, T.s5b, T.s5b + 0.2), '#ffffff', INK, 54, -3);
-  tag(810, 300, 'FLOP', seg(t, T.s5b + 0.1, T.s5b + 0.3), '#ffd23f', INK, 62, 3);
-  // left: straddle, dot above bar
-  const lb = [270, 900];
-  drawMan(lb[0] - 10, lb[1] - 80, 0.9, STR_KEYS[1][1], Object.assign({}, RIV, { expr: 'strain' }));
-  barEnd(lb[0], lb[1], 18);
-  comDot(lb[0] + 20, lb[1] - 70, 1, t);
-  arrow(lb[0] + 20, gy - 10, lb[0] + 20, lb[1] - 110, seg(t, 17.2, 17.6), '#ff3b30', 14);
-  // right: flop rises
-  const up = eOut(seg(t, 17.85, 18.3)) * 90;
-  const rb = [810, 900 - up];
-  drawMan(rb[0] - 50 * 0.9, rb[1] - 68 * 0.9, 0.9, ARCH, Object.assign({}, FOS, { flip: -1, expr: 'strain' }));
-  barEnd(rb[0], rb[1], 18, up > 1 ? 0.6 : 0);
-  comDot(rb[0], rb[1] + 41 * 0.9, 1, t);
-  arrow(rb[0], gy - 10, rb[0], rb[1] + 80, seg(t, 17.3, 17.65), '#2fd06b', 14);
-  tag(810, 1040, 'LESS LIFT', seg(t, 17.3, 17.5), '#2fd06b', INK, 46, 3);
-  tag(810, 560 - up, '+ MORE HEIGHT', seg(t, 17.9, 18.1), '#ffd23f', INK, 50, -3);
+function shot5b(t) { // less lifting, more height: two cards side by side
+  diagBG(t, 0.72);
+  const card = (x, col, k) => { const s = eBack(k); ctx.save(); ctx.translate(x + 245, 790); ctx.scale(s, s); ctx.fillStyle = 'rgba(12,18,44,0.88)'; ctx.strokeStyle = col; ctx.lineWidth = 8; rrect(-245, -410, 490, 820, 34); ctx.fill(); ctx.stroke(); ctx.restore(); };
+  card(30, '#ff6b5e', seg(t, T.s5b, T.s5b + 0.25)); card(560, '#2fd06b', seg(t, T.s5b + 0.08, T.s5b + 0.33));
+  if (t < T.s5b + 0.25) return;
+  const gy = 1110;
+  for (const x0 of [60, 590]) { ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x0, gy); ctx.lineTo(x0 + 430, gy); ctx.stroke(); }
+  tag(275, 440, 'OLD WAY', 1, '#ffffff', INK, 52, -3);
+  tag(805, 440, 'THE FLOP', 1, '#ffd23f', INK, 52, 3);
+  // left: straddle, centre of mass ABOVE the bar
+  const lb = [300, 840], sc = 1.1;
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.setLineDash([12, 12]); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(60, lb[1]); ctx.lineTo(490, lb[1]); ctx.stroke(); ctx.setLineDash([]);
+  drawMan(lb[0] - 20, lb[1] - 88, sc, STR_KEYS[1][1], Object.assign({}, RIV, { expr: 'strain' }));
+  barEnd(lb[0], lb[1], 20);
+  comDot(lb[0] - 10, lb[1] - 95, 1, t);
+  arrow(lb[0] - 10, gy - 10, lb[0] - 10, lb[1] - 140, seg(t, 17.2, 17.55), '#ff3b30', 14);
+  tag(275, 1160, 'MORE LIFT', seg(t, 17.25, 17.45), '#ff3b30', '#fff', 42, -3);
+  // right: flop, centre of mass BELOW the bar, then the bar rises
+  const up = eOut(seg(t, 17.85, 18.3)) * 110;
+  const rb = [820, 840 - up];
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.setLineDash([12, 12]); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(590, rb[1]); ctx.lineTo(1020, rb[1]); ctx.stroke(); ctx.setLineDash([]);
+  drawMan(rb[0] - 50 * sc, rb[1] - 68 * sc, sc, ARCH, Object.assign({}, FOS, { flip: -1, expr: 'strain' }));
+  barEnd(rb[0], rb[1], 20, up > 1 ? 0.7 : 0);
+  comDot(rb[0], rb[1] + 58 * sc, 1, t);
+  arrow(rb[0], gy - 10, rb[0], rb[1] + 58 * sc + 40, seg(t, 17.3, 17.6), '#2fd06b', 14);
+  tag(805, 1160, 'LESS LIFT', seg(t, 17.3, 17.5), '#2fd06b', INK, 42, 3);
+  if (up > 1) arrow(985, 760, 985, 560 - up * 0.3, seg(t, 17.85, 18.2), '#ffd23f', 12);
+  tag(805, 1010, 'HIGHER BAR!', seg(t, 17.95, 18.15), '#ffd23f', INK, 44, -3);
 }
 function shot6a(t) { // scoreboard
   const c = lookCam(0, 1.5, -6, 0, 6, 40, 900);
@@ -263,7 +336,7 @@ function shot6b(t) { // the record jump + gold
     const st = { tor: -90, fx: 0, lL1: 100, lL2: 94, lR1: 80, lR2: 86, aL1: -120, aL2: -105, aR1: -60, aR2: -75 };
     a = { p: [0.45, lerp(1.0, 0.72 + 0.76, ease(up)), 1.8], pose: mixPose(FLOP_KEYS[4][1], st, ease(up)), look: { expr: up > 0.5 ? 'joy' : 'smile', front: up > 0.5, flip: up > 0.5 ? 1 : -1, groundY: 0.72, medal: t > 21.45 } };
   }
-  pit(c, t, a, { barY: 2.0, squash: land && tau < 1.15 ? 1 - (tau - FLIGHT) * 4 : 0, glow: tau > 0.2 && tau < 0.7 ? 0.7 : 0 });
+  pit(c, t, a, { barY: 2.0, squash: land && tau < 1.15 ? 1 - (tau - FLIGHT) * 4 : 0, glow: tau > 0.2 && tau < 0.7 ? 0.7 : 0, flagUp: seg(t, 21.0, 21.35), camFlash: 20.4, benchExpr: t > 20.9 ? 'joy' : 'shock' });
   if (t < 21.0) { const q = P(c, [-1.6, 2.0, 0]); if (q) tag(q[0], q[1] - 70, '2.24 m', seg(t, 20.05, 20.3), '#ffd23f', INK, 72, -4); }
   if (t > 21.45) {
     confetti(t, 21.45);
@@ -282,38 +355,33 @@ function shot6b(t) { // the record jump + gold
 }
 const KITS = [['#2fa36b', '#ffffff'], ['#f6c445', '#1d2f6b'], ['#e94f37', '#ffffff'], ['#7b4fc9', '#f2f2f2'], ['#35b6c9', '#1d1d1d']];
 function shot7(t) { // 1972: everyone copies
-  const c = lookCam(5.4, 1.7, -4.6, -5, 1.5, 1.0, 1050);
+  const u = seg(t, T.s7, T.s8);
+  const c = lookCam(5.6 - u * 0.8, 1.6, -4.4, -6, 1.3, 1.5, 1050, H * 0.6);
   world(c, t);
-  // extra stations receding along -x
   const st = [0, -6.5, -13, -19.5];
   const order = st.map((x, i) => ({ x, i, d: depth(c, [x, 1, 0]) })).sort((a, b) => b.d - a.d);
   for (const s of order) {
-    const loop = ((t - 24.3 - s.i * 0.07) % 1.9 + 1.9) % 1.9 - 0.55;
-    const j = flop(loop, s.x + 0.45, { top: KITS[s.i][0], shorts: KITS[s.i][1], text: '', stripe: null, hair: s.i % 2 ? 'flat' : 'tuft', hairCol: s.i % 2 ? '#1b1b1b' : '#5a3a1a', expr: 'focus' });
-    ctx.save();
-    const shift = (cc) => cc; // apparatus at station x
-    // draw apparatus by temporarily offsetting camera
+    const loop = ((t - 23.6 - s.i * 0.09) % 1.9 + 1.9) % 1.9 - 0.55;
+    const j = flop(loop, 0.45, { top: KITS[s.i][0], shorts: KITS[s.i][1], text: '', stripe: null, hair: s.i % 2 ? 'flat' : 'tuft', hairCol: s.i % 2 ? '#1b1b1b' : '#5a3a1a', expr: 'focus' });
     const c2 = Object.assign({}, c, { x: c.x - s.x });
-    j.p = [j.p[0] - s.x, j.p[1], j.p[2]];
-    pit(c2, t, j);
-    ctx.restore();
+    pit(c2, t, j, { crew: s.i === 0 });
   }
   vignette(0.3);
-  bigText(540, 360, '1972', seg(t, 23.2, 23.45), 210, '#ffd23f', -4);
-  // counter grid
-  const gk = seg(t, 24.55, 25.7);
+  bigText(540, 250, '1972', seg(t, 23.2, 23.45), 190, '#ffd23f', -4);
+  const gk = seg(t, 24.55, 25.7), n = Math.floor(gk * 28.99);
   if (t > 24.4) {
     const k = eBack(seg(t, 24.4, 24.65));
-    ctx.save(); ctx.translate(540, 640); ctx.scale(k, k);
-    ctx.fillStyle = 'rgba(10,16,40,0.82)'; ctx.strokeStyle = INK; ctx.lineWidth = 8; rrect(-440, -150, 880, 300, 30); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.translate(540, 520); ctx.scale(k, k);
+    ctx.fillStyle = 'rgba(10,16,40,0.85)'; ctx.strokeStyle = INK; ctx.lineWidth = 8; rrect(-450, -140, 900, 280, 30); ctx.fill(); ctx.stroke();
     for (let i = 0; i < 40; i++) {
-      const cx = -385 + (i % 10) * 85.5, cy = -85 + Math.floor(i / 10) * 57;
-      const on = i < Math.floor(gk * 28.99);
+      const cx = -396 + (i % 10) * 88, cy = -78 + Math.floor(i / 10) * 52;
+      const on = i < n, pop = on && i === n - 1 ? 1.25 : 1;
       ctx.fillStyle = on ? '#2fd06b' : '#5b6378'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(cx, cy, 22, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 21 * pop, 0, 7); ctx.fill(); ctx.stroke();
+      if (on) { ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(cx - 6, cy - 3, 2.6, 0, 7); ctx.arc(cx + 6, cy - 3, 2.6, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy + 2, 7, 0.2, Math.PI - 0.2); ctx.stroke(); }
     }
     ctx.restore();
-    bigText(540, 905, `${Math.floor(gk * 28.99)} OF 40`, seg(t, 24.55, 24.75), 110, '#2fd06b', -3);
+    bigText(540, 760, `${n} OF 40`, seg(t, 24.55, 24.75), 100, '#2fd06b', -3);
   }
   flash(t, T.s7, 0.1);
 }

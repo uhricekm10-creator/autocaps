@@ -284,6 +284,7 @@ function drawMan(x, y, s, pose, look = {}) {
   ctx.strokeStyle = o.top; ctx.lineWidth = L.tw; curve(0.34, 1.0); ctx.stroke();
   // waistband
   { const p = bz(0.35), q = bz(0.4), a = Math.atan2(q[1] - p[1], q[0] - p[0]); ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -L.tw / 2); ctx.lineTo(0, L.tw / 2); ctx.stroke(); ctx.restore(); }
+  if (o.blazer && !o.back) { const p = bz(0.62), q = bz(0.68), a = Math.atan2(q[1] - p[1], q[0] - p[0]); ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a); ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(26, -12); ctx.lineTo(-6, 0); ctx.lineTo(26, 12); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#d8312a'; ctx.fillRect(10, -4, 18, 8); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(-12, -20, 5, 0, 7); ctx.arc(-26, -20, 5, 0, 7); ctx.fill(); ctx.restore(); }
   if (!o.back) {
     if (o.stripe) { const p = bz(0.8), q = bz(0.85), a = Math.atan2(q[1] - p[1], q[0] - p[0]); ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a); ctx.strokeStyle = o.stripe; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, -L.tw / 2 + 3); ctx.lineTo(0, L.tw / 2 - 3); ctx.stroke(); ctx.restore(); }
     if (o.text) { const p = bz(0.6), q = bz(0.66), a = Math.atan2(q[1] - p[1], q[0] - p[0]); ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a + Math.PI / 2); if ((o.dir || 1) * (o.flip || 1) < 0) ctx.scale(-1, 1); ctx.fillStyle = o.textCol; ctx.font = '900 25px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(o.text, 0, 0); ctx.restore(); }
@@ -298,7 +299,19 @@ function drawMan(x, y, s, pose, look = {}) {
   drawHead(o, pose.fx, o.expr || 'smile', o.back);
   ctx.restore();
   // near arm (on top)
-  limb(shR, pose.aR1, pose.aR2, L.a1, L.a2, 'hand');
+  const hand = limb(shR, pose.aR1, pose.aR2, L.a1, L.a2, 'hand');
+  if (o.flag) { // official's flag
+    ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(hand[0], hand[1] + 14); ctx.lineTo(hand[0], hand[1] - 70); ctx.stroke();
+    const wv = Math.sin((o.time || 0) * 9) * 6;
+    ctx.fillStyle = o.flag; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(hand[0], hand[1] - 70); ctx.quadraticCurveTo(hand[0] + 28, hand[1] - 78 + wv, hand[0] + 56, hand[1] - 70); ctx.lineTo(hand[0] + 56, hand[1] - 30); ctx.quadraticCurveTo(hand[0] + 28, hand[1] - 38 + wv, hand[0], hand[1] - 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  if (o.camera) { // photographer's camera held at face
+    const hc = [hand[0] + 4, hand[1] - 6];
+    ctx.fillStyle = '#222'; ctx.strokeStyle = INK; ctx.lineWidth = 4; rrect(hc[0] - 30, hc[1] - 22, 60, 40, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#555'; ctx.beginPath(); ctx.arc(hc[0] + 4, hc[1] - 2, 13, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#9fd3ff'; ctx.beginPath(); ctx.arc(hc[0] + 4, hc[1] - 2, 6, 0, 7); ctx.fill();
+    if (o.camFlash) { ctx.save(); ctx.globalAlpha = o.camFlash; ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(hc[0] + 20, hc[1] - 30, 45 * o.camFlash, 0, 7); ctx.fill(); ctx.restore(); }
+  }
   ctx.restore();
 }
 function drawHead(o, fx, ex, back) {
@@ -354,8 +367,9 @@ function manAt(c, p, pose, look, scl = 1) {
   const q = P(c, p); if (!q) return null;
   const s = c.f / q[2] * MPX * scl;
   // ground shadow
-  const g = P(c, [p[0], look.groundY || 0, p[2]]);
-  if (g) { const a = clamp(1 - (p[1] - 0.8) / 3, 0.25, 1); ctx.fillStyle = `rgba(0,0,0,${0.28 * a})`; ctx.beginPath(); ctx.ellipse(g[0], g[1], 70 * s * (1.4 - a * 0.4), 16 * s, 0, 0, 7); ctx.fill(); }
+  const gy = look.groundY ?? ((Math.abs(p[0]) < 2.7 && p[2] > 0.35 && p[2] < 3.7) ? 0.72 : 0);
+  const g = P(c, [p[0], gy, p[2]]);
+  if (g) { const a = clamp(1 - (p[1] - gy - 0.8) / 3, 0.25, 1); ctx.fillStyle = `rgba(0,0,0,${0.28 * a})`; ctx.beginPath(); ctx.ellipse(g[0], g[1], 70 * s * (1.4 - a * 0.4), 16 * s, 0, 0, 7); ctx.fill(); }
   drawMan(q[0], q[1], s, pose, look);
   return { x: q[0], y: q[1], s };
 }
