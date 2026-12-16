@@ -10,11 +10,10 @@ function world(c, t, opt = {}) { sky(c, opt.warm); stadium(c, t, opt); field(c);
 const FLIGHT = 0.9;
 const FLOP_KEYS = [
   [0.0, { tor: -95, arch: 0, head: 0, fx: 0.6, lR1: 95, lR2: 92, lL1: 175, lL2: 100, aL1: -110, aL2: -100, aR1: -80, aR2: -90 }],
-  [0.16, { tor: -112, arch: 4, head: -4, fx: 0.6, lR1: 100, lR2: 105, lL1: 165, lL2: 95, aL1: -60, aL2: -40, aR1: -40, aR2: -20 }],
-  [0.3, { tor: -150, arch: 14, head: -12, fx: 0.6, lR1: 80, lR2: 125, lL1: 95, lL2: 135, aL1: 60, aL2: 70, aR1: 50, aR2: 60 }],
-  [0.5, { tor: -185, arch: 36, head: -28, fx: 0.6, lR1: 40, lR2: 118, lL1: 28, lL2: 104, aL1: 40, aL2: 30, aR1: 50, aR2: 40 }],
+  [0.28, { tor: -150, arch: 12, head: -10, fx: 0.6, lR1: 100, lR2: 95, lL1: 105, lL2: 100, aL1: 60, aL2: 70, aR1: 50, aR2: 60 }],
+  [0.5, { tor: -185, arch: 36, head: -28, fx: 0.6, lR1: 62, lR2: 108, lL1: 52, lL2: 100, aL1: 40, aL2: 30, aR1: 50, aR2: 40 }],
   [0.74, { tor: -212, arch: 16, head: -12, fx: 0.6, lR1: -38, lR2: -40, lL1: -28, lL2: -30, aL1: 120, aL2: 140, aR1: 130, aR2: 150 }],
-  [1.0, { tor: -180, arch: 0, head: 0, fx: 0.6, lR1: -70, lR2: -10, lL1: -55, lL2: 5, aL1: -160, aL2: -170, aR1: -150, aR2: -160 }],
+  [1.0, { tor: -180, arch: 0, head: 0, fx: 0.6, lR1: -55, lR2: -70, lL1: -45, lL2: -60, aL1: -160, aL2: -170, aR1: -150, aR2: -160 }],
 ];
 function flop(tau, x0 = 0.45, look = {}) {
   if (tau < 0) {
