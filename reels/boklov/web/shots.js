@@ -10,7 +10,7 @@ function placeSide(c, p, pose, look, skiAng, rot = 0, scl = 1, behind = false, d
 }
 function placePlan(c, p, fwd, v, look, opt = {}, scl = 1) {
   const q = P(c, p), q2 = P(c, [p[0] + fwd[0], p[1] + fwd[1], p[2] + fwd[2]]); if (!q || !q2) return null;
-  const hd = Math.atan2(q2[1] - q[1], q2[0] - q[0]) / D2R, s = c.f / q[2] * PLAN_PX * scl;
+  const hd = opt.hd != null ? opt.hd : Math.atan2(q2[1] - q[1], q2[0] - q[0]) / D2R, s = c.f / q[2] * PLAN_PX * scl;
   jumperPlan(q[0], q[1], s, hd, v, look, opt); return { x: q[0], y: q[1], s, hd };
 }
 function groundShadow(c, x, z, r, a) { const g = P(c, [x, hillY(x) + 0.03, z]); if (!g) return; const s = c.f / g[2]; ctx.fillStyle = `rgba(20,40,80,${a})`; ctx.beginPath(); ctx.ellipse(g[0], g[1], r * s, r * s * 0.35, 0, 0, 7); ctx.fill(); }
@@ -59,11 +59,11 @@ const FL_B = flight(106), FL_P = flight(90);
 function flyX(t, t0, x0 = 2, v = 24) { return x0 + v * (t - t0); }
 function shot3(t) {
   const x = flyX(t, T.s3, 1.5, 21), y = FL_B(x), z = 0;
-  const c = lookCam(x - 7, y + 3.6, -0.6, x + 8, y - 3.2, 0, 1050, H * 0.42);
+  const c = lookCam(x - 7, y + 3.6, 0, x + 8, y - 3.2, 0, 1050, H * 0.42);
   hillWorld(c, t);
   groundShadow(c, x + 2, 0, 1.4, 0.18);
   const v = 14 * eOut(seg(t, 4.95, 5.35)), glow = seg(t, 5.2, 5.5) * (1 - 0.6 * seg(t, 5.9, 6.3));
-  const p = placePlan(c, [x, y, z], [1, -0.4, 0], v, {}, { glow, num: '7' }, 1.7);
+  const p = placePlan(c, [x, y, z], [1, -0.4, 0], v, {}, { glow, num: '7', hd: -90 }, 1.7);
   if (p) { const k = seg(t, 5.25, 5.45); bigText(p.x + 10, p.y - 330, 'V', k, 260, '#ffd23f', -3); }
   speedLines(0.45, W / 2, H * 0.42, 9);
   snowfall(t, 0.5);

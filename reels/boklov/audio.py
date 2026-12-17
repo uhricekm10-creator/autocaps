@@ -60,17 +60,17 @@ def murmur(d,lvl=1.0):
         out+=lp(np.sign(np.sin(2*np.pi*f0*t))*0.3+lp(R.standard_normal(n),0.2),0.08)*g
     return out*fade(n,0.1,0.3)*lvl*0.25
 def card_flip(): n=int(0.08*sr); return hp(R.standard_normal(n),0.3)*env(n,0.001,0.015)*0.5
-add(0,wind(32.6,0.06)); add(0,crowd(4.3,0.04))
-add(3.25,whoosh(0.35,0.3),0.6); add(3.3,hiss(1.05,1.0),1.0)
-add(4.3,whoosh(0.6,0.4),0.9); add(4.35,wind(2.0,0.35,0.06),1.0)
+
+add(3.25,whoosh(0.35,0.3),0.6); 
+add(4.3,whoosh(0.6,0.4),0.9); 
 add(5.0,whoosh(0.4,0.45),0.7)
-add(6.35,wind(2.1,0.12,0.04)); add(8.45,murmur(1.3,1.0))
+
 for i in range(5): add(9.8+i*0.12,card_flip(),1.0); add(9.82+i*0.12,pop(R.uniform(600,900)),0.6)
-add(11.35,wind(1.4,0.3,0.06)); add(12.68,thud(),1.0); add(12.7,crowd(1.6,0.3,True))
-add(13.5,wind(1.85,0.35,0.06)); add(15.35,wind(2.1,0.12,0.03))
-add(17.5,crowd(1.8,0.05)); add(19.3,crowd(3.5,0.28,True))
-add(22.8,crowd(4.0,0.12,True)); add(26.85,wind(2.5,0.3,0.06))
-add(29.4,crowd(3.2,0.05))
+add(12.68,thud(),1.0); add(12.7,crowd(1.6,0.3,True))
+
+add(19.3,crowd(3.5,0.28,True))
+add(22.8,crowd(4.0,0.12,True))
+
 for t0 in [2.1,4.35,6.35,8.45,11.35,13.5,15.35,17.5,19.3,22.8,26.85,29.4]: add(t0-0.15,whoosh(0.3,0.35),0.5)
 for t0 in [0.3,1.05,2.95,5.25,6.45,7.0,7.55,10.35,11.45,11.75,12.7,14.0,15.45,16.25,17.65,18.45,21.0,23.4,25.0,26.95,27.8,29.55]: add(t0,pop(R.uniform(700,1100)))
 add(19.9,ding(1320),0.9); add(30.6,ding(1760),0.7); add(16.25,ding(990),0.5)
