@@ -25,7 +25,7 @@ const PCAM = (u, side) => lookCam(lerp(30.4, 31.2, u), 4.5, side * 1.3, 50, 1.0,
 const scr = (c, p) => P(c, p) || [0, 0, 1];
 
 // ---------- daytime training ground (Bohemians, Prague) ----------
-const TREES = (() => { const R = rng(41), a = []; for (let i = 0; i < 70; i++) { const side = i % 4; const u = R(); let x, z; if (side === 0) { x = 64 + R() * 10; z = (u < 0.5 ? -1 : 1) * (38 + R() * 14); } else if (side === 1) { x = -64 - R() * 10; z = lerp(-50, 50, u); } else { x = lerp(-70, 70, u); z = (side === 2 ? 1 : -1) * (46 + R() * 8); } a.push({ x, z, h: 7 + R() * 6, r: 3 + R() * 2.5, k: R() }); } return a; })();
+const TREES = (() => { const R = rng(41), a = []; for (let i = 0; i < 36; i++) { const side = i % 4; const u = R(); let x, z; if (side === 0) { x = 64 + R() * 10; z = (u < 0.5 ? -1 : 1) * (38 + R() * 14); } else if (side === 1) { x = -64 - R() * 10; z = lerp(-50, 50, u); } else { x = lerp(-70, 70, u); z = (side === 2 ? 1 : -1) * (46 + R() * 8); } a.push({ x, z, h: 7 + R() * 6, r: 3 + R() * 2.5, k: R() }); } return a; })();
 const SKYLINE = (() => { // Prague silhouette far behind the +x end: [z, height] pairs; spires marked
   const R = rng(77), pts = []; let z = -420;
   while (z < 420) { const w = 6 + R() * 12; const h = 9 + R() * 14 + (Math.abs(z + 30) < 120 ? 8 : 0); pts.push([z, h]); pts.push([z + w, h]); z += w; }
@@ -46,18 +46,6 @@ function daySky(c, sunset = 0) {
   return hy;
 }
 function mixC(a, b, u) { const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16)); return `rgb(${pa.map((v, i) => Math.round(lerp(v, pb[i], u))).join(',')})`; }
-function pragueSkyline(c, sunset) {
-  const X = 300, col = sunset ? '#8a6f9e' : '#bccbdc', col2 = sunset ? '#6e5a86' : '#a5b8cd';
-  const pts = SKYLINE.map(([z, h]) => [X, h, z]);
-  poly3(c, [[X, -5, -420], ...pts, [X, -5, 420]], col);
-  // castle + cathedral spires (Hradčany) slightly left of centre
-  const cz = -30, B = (x0, x1, h) => poly3(c, [[X - 2, 0, cz + x0], [X - 2, h, cz + x0], [X - 2, h, cz + x1], [X - 2, 0, cz + x1]], col2);
-  B(-90, 70, 30); B(-20, 10, 52);
-  for (const [z, h, w] of [[-14, 96, 5], [4, 96, 5], [40, 80, 4], [-60, 62, 3.5]]) poly3(c, [[X - 3, 40, cz + z - w], [X - 3, h, cz + z], [X - 3, 40, cz + z + w]], col2);
-  poly3(c, [[X - 3, 50, cz + 55], [X - 3, 74, cz + 60], [X - 3, 50, cz + 65]], col2);
-  // distant hill
-  poly3(c, [[X + 20, -5, -500], [X + 20, 14, -300], [X + 20, 24, -60], [X + 20, 12, 200], [X + 20, -5, 500]], sunset ? '#9a7aa8' : '#b4c8da');
-}
 function tree(c, tr) {
   const b = P(c, [tr.x, 0, tr.z]), top = P(c, [tr.x, tr.h, tr.z]); if (!b || !top) return;
   const r = c.f * tr.r / top[2];
@@ -66,27 +54,6 @@ function tree(c, tr) {
   ctx.beginPath(); ctx.arc(top[0], top[1], r, 0, 7); ctx.arc(top[0] - r * 0.6, top[1] + r * 0.35, r * 0.75, 0, 7); ctx.arc(top[0] + r * 0.6, top[1] + r * 0.3, r * 0.8, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(top[0] - r * 0.25, top[1] - r * 0.3, r * 0.45, 0, 7); ctx.fill();
 }
-function trainingF(c, t, opt = {}, extra = []) {
-  const sunset = opt.sunset || 0;
-  daySky(c, sunset);
-  pragueSkyline(c, sunset);
-  const hz = P(c, [c.x + 1000 * c.sy, 0, c.z + 1000 * c.cy]); const hy = hz ? hz[1] : H * 0.5;
-  ctx.fillStyle = sunset ? '#3c6a3a' : '#4f9a48'; ctx.fillRect(0, hy - 2, W, H);
-  const trs = TREES.map(tr => ({ tr, d: depth(c, [tr.x, 4, tr.z]) })).filter(o => o.d > 1).sort((a, b) => b.d - a.d);
-  for (const o of trs) tree(c, o.tr);
-  pitchGround(c);
-  // fence
-  for (const [a, b] of [[[-58, -40], [58, -40]], [[58, -40], [58, 40]], [[58, 40], [-58, 40]], [[-58, 40], [-58, -40]]]) {
-    const n = 12; for (let i = 0; i < n; i++) { const p0 = [lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)], p1 = [lerp(a[0], b[0], (i + 1) / n), lerp(a[1], b[1], (i + 1) / n)];
-      const mid = [(p0[0] + p1[0]) / 2, 0.6, (p0[1] + p1[1]) / 2]; if (depth(c, mid) < 1) continue;
-      poly3(c, [[p0[0], 0, p0[1]], [p1[0], 0, p1[1]], [p1[0], 1.1, p1[1]], [p0[0], 1.1, p0[1]]], 'rgba(40,70,50,0.55)', INK, 1.2); }
-  }
-  if (sunset) { ctx.fillStyle = `rgba(255,140,60,${0.12 * sunset})`; ctx.fillRect(0, 0, W, H); }
-  const items = [...goal3(c, 1), ...extra];
-  items.sort((a, b) => b.d - a.d);
-  for (const it of items) if (it.d > NEAR) it.draw();
-}
-
 // ---------- characters in the world ----------
 function fig(c, p, pose, look, scl = 1, shadow = 0.25) { // p = [x, y_hip_extra, z] ; hip at 0.74*scl + p[1]
   return { d: depth(c, [p[0], 1, p[2]]), draw: () => {
@@ -275,7 +242,7 @@ const BEL = { crowd: 'final', boards: ['EURO 76', 'BEOGRAD'], flags: ['tch', 'fr
 function shot6(t) {
   const t0 = T.s6, u = ease(seg(t, t0, T.s7));
   const c = lookCam(lerp(-40, -33, u), lerp(19, 16, u), lerp(-34, -29, u), lerp(2, 6, u), 0, 6, 950, H * 0.56);
-  stadiumF(c, t, BEL, []);
+  belgradeF(c, t, BEL, []);
   tag(540, 240, 'EURO ’76 FINAL', seg(t, t0 + 0.1, t0 + 0.3), '#ffd23f', INK, 84, -4);
   const k = seg(t, 15.75, 15.95); if (k > 0) { tag(600, 400, 'BELGRADE', k, '#ffffff', INK, 54, 3); flagBox(345, 398, 84, 'yug', 3, k); }
   tag(540, 1600, '20 JUNE 1976', seg(t, 16.0, 16.2), '#ffffff', INK, 52, -3);
@@ -287,7 +254,7 @@ function shot7(t) {
   ex.push(fig(c, [-0.95, 0, 0], F_STAND, Object.assign(kit('tch'), { dir: 1, expr: 'focus' }, PANENKA), 1));
   ex.push(fig(c, [0.95, 0, 0], t > 18.3 ? { tor: -90, head: -6, fx: -0.4, lL1: 100, lL2: 92, lR1: 80, lR2: 88, aL1: 60, aL2: -140, aR1: 50, aR2: -150 } : F_STAND, Object.assign(kit('frg'), { dir: -1, expr: t > 18.3 ? 'smug' : 'focus' }, HOENESS), 1));
   ex.push(ballItem(c, [0, 0.17, 0.25], 0));
-  stadiumF(c, t, BEL, ex);
+  belgradeF(c, t, BEL, ex);
   const k1 = seg(t, t0 + 0.05, t0 + 0.25); if (k1 > 0) { flagBox(290, 330, 150, 'tch', -4, k1); tag(290, 470, 'TCH', k1, '#d8202f', '#fff', 54, -4); }
   const k2 = seg(t, t0 + 0.25, t0 + 0.45); if (k2 > 0) { flagBox(790, 330, 150, 'frg', 4, k2); tag(790, 470, 'FRG', k2, '#ffffff', INK, 54, 4); }
   ctx.save(); ctx.globalAlpha = k1; ctx.fillStyle = '#fff'; ctx.font = 'italic 900 64px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 12; ctx.strokeText('VS', 540, 340); ctx.fillText('VS', 540, 340); ctx.restore();
@@ -297,7 +264,7 @@ function shot7(t) {
 function shot8(t) {
   const t0 = T.s8, u = seg(t, t0, T.s9);
   const c = lookCam(lerp(-6, -4, u), 6, -22, 0, 1, 0, 900, H * 0.5);
-  stadiumF(c, t, Object.assign({}, BEL), []);
+  belgradeF(c, t, Object.assign({}, BEL), []);
   blurAll(7, 0.35);
   const k = seg(t, t0 + 0.02, t0 + 0.22); if (k > 0) { const s = eBack(k); ctx.save(); ctx.translate(540, 470); ctx.rotate(-3 * D2R); ctx.scale(s, s);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; rrect(-400 + 10, -110 + 12, 800, 220, 30); ctx.fill();
@@ -320,7 +287,7 @@ function shot9(t) {
   const k = seg(t, kickT, kickT + 0.9); const bp = t < kickT ? [SPOT, 0.17, 0] : path(k);
   if (k < 0.99) ex.push(ballItem(c, bp, t * 12));
   ex.push(takerF(c, t, { run0, kickT, kit: 'frg', look: HOENESS, cad: 15 }));
-  stadiumF(c, t, Object.assign({}, BEL, { cheer: t > kickT + 0.35 }), ex);
+  belgradeF(c, t, Object.assign({}, BEL, { cheer: t > kickT + 0.35 }), ex);
   tag(540, 230, 'OVER THE BAR!', seg(t, kickT + 0.3, kickT + 0.5), '#e23b2e', '#fff', 80, -4);
   tracker(540, 1620, 1, [{ name: 'TCH', flag: 'tch', marks: ['o', 'o', 'o', 'o'] }, { name: 'FRG', flag: 'frg', marks: ['o', 'o', 'o', t > kickT + 0.4 ? 'x' : ''] }]);
 }
@@ -332,7 +299,7 @@ function shot10(t) {
   ex.push(keeperF(c, t, { look: MAIER, expr: () => 'focus' }));
   ex.push(ballItem(c, [SPOT, 0.17, 0], 0));
   ex.push(takerF(c, t, { run0: 99, kickT: 100, kit: 'tch', look: PANENKA, x0: SPOT - 2.6, z0: -1.0 }));
-  stadiumF(c, t, BEL, ex);
+  belgradeF(c, t, BEL, ex);
   tracker(540, 260, 1, [{ name: 'TCH', flag: 'tch', marks: ['o', 'o', 'o', 'o', '?'] }, { name: 'FRG', flag: 'frg', marks: ['o', 'o', 'o', 'x'] }]);
   const qp = P(c, [SPOT - 2.6, 2.2, -1.0]), qk = P(c, [52.1, 2.45, 0]);
   if (qp) nameTag(qp[0], qp[1], 'PANENKA', seg(t, t0 + 0.1, t0 + 0.3), '#ffd23f');
@@ -351,7 +318,7 @@ function shot11(t) {
   const kk = seg(t, kickT, endT); const sl = kk; const bp = t < kickT ? [SPOT, 0.17, 0] : (t < endT ? path(sl) : [53.7 + 0.2 * seg(t, endT, endT + 0.3), 0.17 + 0.5 * (1 - seg(t, endT, endT + 0.25)), 0]);
   ex.push(ballItem(c, bp, t * 2.5));
   ex.push(takerF(c, t, { run0, kickT, kit: 'tch', look: Object.assign({}, PANENKA, { expr: t > 26.5 ? 'joy' : 'focus' }), soft: true, x0: SPOT - 2.6, z0: -1.0, cad: 12 }));
-  stadiumF(c, t, Object.assign({}, BEL, { cheer: t > endT }), ex);
+  belgradeF(c, t, Object.assign({}, BEL, { cheer: t > endT }), ex);
   if (t > kickT && t < endT + 0.4) trail(c, path, Math.min(1, kk));
   // net ripple flash
   if (t > endT) { const q = P(c, [53.6, 1.0, 0]); if (q) { const k = seg(t, endT, endT + 0.4); ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - k)})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(q[0], q[1], 30 + k * 160, 0, 7); ctx.stroke(); } }
@@ -368,7 +335,7 @@ function shot12(t) {
   ex.push(fig(c, [0, hop(0), 0], F_JUMP, Object.assign(kit('tch'), PANENKA, { front: true, expr: 'joy' }), 1));
   ex.push(fig(c, [-1.7, hop(2), 1.3], F_ARMS, Object.assign(kit('tch'), { front: true, expr: 'joy', hair: 'curly', hairCol: '#6a4422' }), 1));
   ex.push(fig(c, [1.7, hop(4), 1.3], F_ARMS, Object.assign(kit('tch'), { front: true, expr: 'joy', hair: 'flat', hairCol: '#c9a24a' }), 1));
-  stadiumF(c, t, Object.assign({}, BEL, { cheer: true, scarf: '#d8202f', crowd: 'final' }), ex);
+  belgradeF(c, t, Object.assign({}, BEL, { cheer: true, scarf: '#d8202f', crowd: 'final' }), ex);
   tag(540, 250, 'CHAMPIONS OF EUROPE', seg(t, t0 + 0.05, t0 + 0.25), '#ffd23f', INK, 64, -4);
   const k = seg(t, 27.6, 27.8); if (k > 0) { flagBox(300, 420, 110, 'tch', -4, k); tag(640, 420, '5–3 ON PENS', k, '#ffffff', INK, 52, -3); }
   confetti(t, t0 - 0.2);
@@ -416,7 +383,7 @@ function shot14(t) { // Pirlo vs England, Euro 2012
 function shot15(t) {
   const t0 = T.s15, u = ease(seg(t, t0, T.end));
   const c = lookCam(lerp(40, 41, u), 2.2, -7, 50, 2.5, 0, 900, H * 0.5);
-  stadiumF(c, t, Object.assign({}, BEL, { cheer: true }), []);
+  belgradeF(c, t, Object.assign({}, BEL, { cheer: true }), []);
   blurAll(8, 0.45);
   const g = ctx.createRadialGradient(540, 880, 50, 540, 880, 620); g.addColorStop(0, 'rgba(255,215,90,0.55)'); g.addColorStop(1, 'rgba(255,215,90,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // rays

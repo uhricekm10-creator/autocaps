@@ -6,7 +6,7 @@ function renderCover() {
   ex.push(keeperF(c2, 30, { look: MAIER, dir: 1, diveT: 29, expr: () => 'shock', gaze: () => [-0.6, -0.5] }));
   const path = k => chipPath(k, 1.9, 53.7);
   ex.push(ballItem(c2, path(0.72), 0.4));
-  stadiumF(c2, 40, { crowd: 'final', boards: ['EURO 76', 'BEOGRAD'], flags: ['tch'], cheer: true }, ex);
+  belgradeF(c2, 40, { crowd: 'final', boards: ['EURO 76', 'BEOGRAD'], flags: ['tch'], cheer: true }, ex);
   trail(c2, path, 0.72);
   const g = ctx.createRadialGradient(560, 1250, 60, 560, 1250, 700); g.addColorStop(0, 'rgba(255,220,90,0.25)'); g.addColorStop(1, 'rgba(255,140,40,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // top: Prague training – lost every bet

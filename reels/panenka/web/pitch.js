@@ -96,9 +96,9 @@ function mast(c, m) {
 }
 
 function spot(c, x, z) { const pts = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; pts.push([x + Math.cos(a) * 0.15, 0.012, z + Math.sin(a) * 0.15]); } poly3(c, pts, 'rgba(255,255,255,0.92)'); }
-function pitchGround(c) {
+function pitchGround(c, noApron) {
   // surrounding apron
-  poly3(c, [[-STAND.ex, 0, -STAND.ez], [STAND.ex, 0, -STAND.ez], [STAND.ex, 0, STAND.ez], [-STAND.ex, 0, STAND.ez]], '#2f6b34');
+  if (!noApron) poly3(c, [[-STAND.ex, 0, -STAND.ez], [STAND.ex, 0, -STAND.ez], [STAND.ex, 0, STAND.ez], [-STAND.ex, 0, STAND.ez]], '#2f6b34');
   const n = 20, w = 2 * PL / n;
   for (let i = 0; i < n; i++) poly3(c, [[-PL + i * w, 0, -PW - 3], [-PL + (i + 1) * w, 0, -PW - 3], [-PL + (i + 1) * w, 0, PW + 3], [-PL + i * w, 0, PW + 3]], i % 2 ? '#3f9a45' : '#47a84d');
   const Lc = 'rgba(255,255,255,0.92)', lw = 0.12;
@@ -131,10 +131,10 @@ function adBoards(c, opt) {
   const words = opt.boards || ['EURO 92', 'SVERIGE'];
   const cols = [['#d8202f', '#fff'], ['#123a8a', '#fff'], ['#f5c518', '#141414'], ['#ffffff', '#123a8a']];
   const items = [];
-  const BW = 6, BH = 0.9;
+  const BW = 6, BH = 0.9, BO = opt.bo ?? 4;
   for (const sg of [-1, 1]) {
-    for (let x = -PL; x < PL; x += BW) items.push({ p: [[x, 0, sg * (PW + 4)], [x + BW, 0, sg * (PW + 4)]], i: Math.round((x + PL) / BW) });
-    for (let z = -PW; z < PW; z += BW) items.push({ p: [[sg * (PL + 4), 0, z], [sg * (PL + 4), 0, z + BW]], i: Math.round((z + PW) / BW) + 3 });
+    for (let x = -PL; x < PL; x += BW) items.push({ p: [[x, 0, sg * (PW + BO)], [x + BW, 0, sg * (PW + BO)]], i: Math.round((x + PL) / BW) });
+    for (let z = -PW; z < PW; z += BW) items.push({ p: [[sg * (PL + BO), 0, z], [sg * (PL + BO), 0, z + BW]], i: Math.round((z + PW) / BW) + 3 });
   }
   return items.map(it => ({ d: depth(c, [(it.p[0][0] + it.p[1][0]) / 2, 0.5, (it.p[0][2] + it.p[1][2]) / 2]), draw: () => {
     const [a, b] = it.p, [bg, fg] = cols[it.i % cols.length];
