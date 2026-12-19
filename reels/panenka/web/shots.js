@@ -48,11 +48,18 @@ function daySky(c, sunset = 0) {
 function mixC(a, b, u) { const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16)); return `rgb(${pa.map((v, i) => Math.round(lerp(v, pb[i], u))).join(',')})`; }
 function tree(c, tr) {
   const b = P(c, [tr.x, 0, tr.z]), top = P(c, [tr.x, tr.h, tr.z]); if (!b || !top) return;
-  const r = c.f * tr.r / top[2];
-  ctx.strokeStyle = '#5a3d24'; ctx.lineWidth = Math.max(2, c.f * 0.5 / b[2]); ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(top[0], top[1]); ctx.stroke();
-  ctx.fillStyle = tr.k < 0.5 ? '#2f7a3a' : '#3a8a45'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, r * 0.06);
-  ctx.beginPath(); ctx.arc(top[0], top[1], r, 0, 7); ctx.arc(top[0] - r * 0.6, top[1] + r * 0.35, r * 0.75, 0, 7); ctx.arc(top[0] + r * 0.6, top[1] + r * 0.3, r * 0.8, 0, 7); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(top[0] - r * 0.25, top[1] - r * 0.3, r * 0.45, 0, 7); ctx.fill();
+  const r = c.f * tr.r / top[2], R = rng(Math.round(tr.x * 13 + tr.z * 7) + 99), tw = Math.max(2, c.f * 0.5 / b[2]);
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#5a3d24'; ctx.lineWidth = tw; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(top[0], top[1] + r * 0.2); ctx.stroke();
+  ctx.lineWidth = tw * 0.55; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(top[0], top[1] + r * 0.75); ctx.lineTo(top[0] + s * r * 0.55, top[1] + r * 0.1); ctx.stroke(); }
+  const base = tr.k < 0.5 ? '#2f7a3a' : '#3a8a45', dark = shade(base, 0.78), light = shade(base, 1.22);
+  const bl = [[0, -0.15, 0.78], [-0.62, 0.3, 0.68], [0.62, 0.28, 0.7], [-0.3, -0.55, 0.55], [0.32, -0.5, 0.55], [0, 0.45, 0.62], [-0.85, -0.05, 0.45], [0.85, -0.1, 0.45]];
+  // outline pass, then fill pass (one merged silhouette)
+  ctx.fillStyle = INK; ctx.beginPath(); for (const [x, y, k] of bl) { ctx.moveTo(top[0] + x * r + k * r + 2, top[1] + y * r); ctx.arc(top[0] + x * r, top[1] + y * r, k * r + Math.max(1.5, r * 0.05), 0, 7); } ctx.fill();
+  ctx.fillStyle = dark; ctx.beginPath(); for (const [x, y, k] of bl) { ctx.moveTo(top[0] + x * r + k * r, top[1] + y * r); ctx.arc(top[0] + x * r, top[1] + y * r, k * r, 0, 7); } ctx.fill();
+  ctx.fillStyle = base; ctx.beginPath(); for (const [x, y, k] of bl) { ctx.moveTo(top[0] + x * r + k * r * 0.85, top[1] + (y - 0.08) * r); ctx.arc(top[0] + x * r, top[1] + (y - 0.08) * r, k * r * 0.85, 0, 7); } ctx.fill();
+  ctx.fillStyle = light; ctx.beginPath(); for (const [x, y, k] of bl) if (y < 0.35) { ctx.moveTo(top[0] + (x - 0.12) * r + k * r * 0.42, top[1] + (y - 0.22) * r); ctx.arc(top[0] + (x - 0.12) * r, top[1] + (y - 0.22) * r, k * r * 0.42, 0, 7); } ctx.fill();
+  if (r > 25) { ctx.strokeStyle = dark; ctx.lineWidth = Math.max(1, r * 0.025); for (let i = 0; i < 22; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * 0.85, x = top[0] + Math.cos(a) * d * r, y = top[1] + Math.sin(a) * d * r * 0.8; ctx.beginPath(); ctx.arc(x, y, r * 0.07, 3.6, 5.8); ctx.stroke(); } }
+  ctx.lineCap = 'butt';
 }
 // ---------- characters in the world ----------
 function fig(c, p, pose, look, scl = 1, shadow = 0.25) { // p = [x, y_hip_extra, z] ; hip at 0.74*scl + p[1]

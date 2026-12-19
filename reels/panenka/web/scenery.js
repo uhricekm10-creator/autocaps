@@ -57,13 +57,67 @@ const TENEMENTS = (() => { const R = rng(55), a = [];
   let x = -60; while (x < 80) { const w = 11 + R() * 9, h = 15 + Math.floor(R() * 3) * 3.4; a.push({ k: 'z', Z: 62 + R() * 2, x0: x, x1: x + w, h, col: TEN_COLS[(a.length + 3) % TEN_COLS.length], shop: R() < 0.5 }); x += w; }
   x = -60; while (x < 80) { const w = 11 + R() * 9, h = 15 + Math.floor(R() * 3) * 3.4; a.push({ k: 'zs', Z: -62 - R() * 2, x0: x, x1: x + w, h, col: TEN_COLS[(a.length + 5) % TEN_COLS.length], shop: R() < 0.5 }); x += w; }
   return a; })();
+// complete tenement block in a local frame: m(u, y, v) -> world; u along facade 0..L, v depth 0..D (v<0 = street side)
+function block(c, m, L, D, h, col, o = {}) {
+  const F = (pts, fill, st, lw) => poly3(c, pts.map(p => m(p[0], p[1], p[2])), fill, st, lw);
+  const Ln = (a, b, col2, w, lw) => line3(c, m(a[0], a[1], a[2]), m(b[0], b[1], b[2]), col2, w, lw);
+  const r = h + D * 0.45, rc = o.roof || '#b5482f', sc = shade(col, 0.8), dk = shade(col, 0.72), lt = shade(col, 1.08);
+  const q = P(c, m(L / 2, h / 2, 0)); if (!q) return; const px = c.f / q[2];
+  const fl = Math.max(2, Math.round(h / 3.4)), fh = h / fl, nw = Math.max(1, Math.round(L / 3.1)), R = rng(o.seed || 1);
+  const win = (u0, u1, y0, y1, v, lit) => {
+    if (px > 4) F([[u0 - 0.18, y0 - 0.18, v + 0.02], [u1 + 0.18, y0 - 0.18, v + 0.02], [u1 + 0.18, y1 + 0.18, v + 0.02], [u0 - 0.18, y1 + 0.18, v + 0.02]], '#f4efe2');
+    F([[u0, y0, v], [u1, y0, v], [u1, y1, v], [u0, y1, v]], lit ? '#e9d9a0' : (R() < 0.25 ? '#6f8fb0' : '#3b4a63'));
+    if (px > 6) { const ym = lerp(y0, y1, 0.66), um = (u0 + u1) / 2; Ln([um, y0, v - 0.01], [um, y1, v - 0.01], '#f4efe2', 0.1, 1); Ln([u0, ym, v - 0.01], [u1, ym, v - 0.01], '#f4efe2', 0.1, 1); }
+    if (px > 3) F([[u0 - 0.3, y0 - 0.32, v - 0.12], [u1 + 0.3, y0 - 0.32, v - 0.12], [u1 + 0.3, y0 - 0.12, v - 0.12], [u0 - 0.3, y0 - 0.12, v - 0.12]], lt, px > 8 ? INK : null, 0.6);
+    if (o.ped && px > 5) F([[u0 - 0.3, y1 + 0.3, v - 0.1], [u1 + 0.3, y1 + 0.3, v - 0.1], [(u0 + u1) / 2, y1 + 0.95, v - 0.1]], lt, INK, 0.6);
+    else if (px > 5) F([[u0 - 0.25, y1 + 0.25, v - 0.1], [u1 + 0.25, y1 + 0.25, v - 0.1], [u1 + 0.25, y1 + 0.5, v - 0.1], [u0 - 0.25, y1 + 0.5, v - 0.1]], lt);
+  };
+  // gable / fire walls on the ends the camera can see
+  for (const [uu, vis] of [[0, o.cu < 0], [L, o.cu > L]]) if (vis) {
+    F([[uu, 0, 0], [uu, 0, D], [uu, h, D], [uu, r, D / 2], [uu, h, 0]], sc, INK, 1.2);
+    F([[uu, 0, -0.01], [uu, 0, D], [uu, 0.9, D], [uu, 0.9, -0.01]], shade(col, 0.6));
+    if (px > 1.5) for (let f = 1; f < fl; f++) for (const k of [0.3, 0.7]) { const a = D * k - 0.55, b = D * k + 0.55, y0 = f * fh + fh * 0.3, y1 = f * fh + fh * 0.75;
+      poly3(c, [m(uu, y0, a), m(uu, y0, b), m(uu, y1, b), m(uu, y1, a)], '#3b4a63'); }
+    if (px > 2) { const y0 = h * 0.35, a = D * 0.12; poly3(c, [m(uu, y0, a), m(uu, y0, a + 1.6), m(uu, y0 + 2.2, a + 1.6), m(uu, y0 + 2.2, a)], shade(col, 0.88)); }
+    line3(c, m(uu, h - 0.2, -0.5), m(uu, r + 0.25, D / 2), rc, 0.45, 2); line3(c, m(uu, r + 0.25, D / 2), m(uu, h - 0.2, D + 0.5), rc, 0.45, 2);
+  }
+  // street facade
+  F([[0, 0, 0], [L, 0, 0], [L, h, 0], [0, h, 0]], col, INK, 1.2);
+  F([[0, 0, -0.03], [L, 0, -0.03], [L, 0.9, -0.03], [0, 0.9, -0.03]], dk);
+  for (const uu of [0.35, L - 0.35]) F([[uu - 0.35, 0.9, -0.05], [uu + 0.35, 0.9, -0.05], [uu + 0.35, h - 0.5, -0.05], [uu - 0.35, h - 0.5, -0.05]], shade(col, 0.9));
+  if (px > 1.3) {
+    for (let f = 1; f < fl; f++) for (let i = 0; i < nw; i++) win(lerp(0.7, L - 0.7, (i + 0.25) / nw), lerp(0.7, L - 0.7, (i + 0.75) / nw), f * fh + fh * 0.22, f * fh + fh * 0.78, -0.06, ((i * 7 + f * 3 + (o.seed | 0)) % 9) === 0);
+    const door = Math.floor(nw / 2);
+    for (let i = 0; i < nw; i++) { const a = lerp(0.7, L - 0.7, (i + 0.15) / nw), b = lerp(0.7, L - 0.7, (i + 0.85) / nw);
+      if (i === door) { F([[a + 0.3, 0, -0.06], [b - 0.3, 0, -0.06], [b - 0.3, fh * 0.82, -0.06], [a + 0.3, fh * 0.82, -0.06]], '#5a3d2a', INK, 1); if (px > 5) F([[a + 0.1, fh * 0.82, -0.1], [b - 0.1, fh * 0.82, -0.1], [(a + b) / 2, fh * 0.98, -0.1]], lt, INK, 0.6); }
+      else if (o.shop) { F([[a, 0.5, -0.06], [b, 0.5, -0.06], [b, fh * 0.74, -0.06], [a, fh * 0.74, -0.06]], '#2f4a5e', INK, 1);
+        if (px > 3) for (let k = 0; k < 4; k++) F([[lerp(a, b, k / 4), fh * 0.76, -0.1], [lerp(a, b, (k + 1) / 4), fh * 0.76, -0.1], [lerp(a, b, (k + 1) / 4), fh * 0.92, -0.6], [lerp(a, b, k / 4), fh * 0.92, -0.6]], k % 2 ? '#f4efe2' : (o.awn || '#c23b2e')); }
+      else win(a + 0.2, b - 0.2, fh * 0.3, fh * 0.75, -0.06, false); }
+    if (px > 2) { Ln([0, fh, -0.12], [L, fh, -0.12], dk, 0.25, 1.2); Ln([0, h - 0.4, -0.2], [L, h - 0.4, -0.2], dk, 0.5, 1.5); }
+  }
+  // roof: front slope with eave overhang, tiles, ridge, gutter
+  F([[-0.15, h, -0.5], [L + 0.15, h, -0.5], [L + 0.15, r, D / 2], [-0.15, r, D / 2]], rc, INK, 1.2);
+  if (px > 1.5) for (let k = 1; k < 7; k++) Ln([0, lerp(h, r, k / 7), lerp(-0.5, D / 2, k / 7)], [L, lerp(h, r, k / 7), lerp(-0.5, D / 2, k / 7)], shade(rc, 0.78), 0.12, 1);
+  if (px > 3) for (let u = 1.2; u < L; u += 1.2) Ln([u, h, -0.5], [u, r, D / 2], shade(rc, 0.88), 0.06, 0.6);
+  Ln([-0.15, r, D / 2], [L + 0.15, r, D / 2], shade(rc, 0.6), 0.35, 2);
+  Ln([-0.15, h - 0.05, -0.55], [L + 0.15, h - 0.05, -0.55], '#8b8f94', 0.22, 1.5);
+  const nd = Math.max(1, Math.floor(L / 6.5)), s = (r - h) / (D / 2 + 0.5);
+  for (let i = 0; i < nd; i++) { const uc = lerp(0, L, (i + 0.5) / nd), v = 1.4, yb = h + s * (v + 0.5);
+    F([[uc - 0.9, yb, v], [uc + 0.9, yb, v], [uc + 0.9, yb + 1.5, v], [uc - 0.9, yb + 1.5, v]], '#efe6d2', INK, 1);
+    F([[uc - 0.5, yb + 0.25, v - 0.02], [uc + 0.5, yb + 0.25, v - 0.02], [uc + 0.5, yb + 1.25, v - 0.02], [uc - 0.5, yb + 1.25, v - 0.02]], '#3b4a63');
+    F([[uc - 1.15, yb + 1.5, v - 0.1], [uc + 1.15, yb + 1.5, v - 0.1], [uc, yb + 2.4, v + 0.3]], rc, INK, 1); }
+  for (let i = 0; i < Math.max(1, Math.floor(L / 8)); i++) { const uc = lerp(0, L, (i + 0.5) / Math.max(1, Math.floor(L / 8))) + 2.2, v = D * 0.36, yb = h + s * (v + 0.5) - 0.3;
+    F([[uc - 0.45, yb, v], [uc + 0.45, yb, v], [uc + 0.45, r + 1.4, v], [uc - 0.45, r + 1.4, v]], '#8a4a36', INK, 1);
+    F([[uc - 0.6, r + 1.4, v - 0.1], [uc + 0.6, r + 1.4, v - 0.1], [uc + 0.6, r + 1.75, v - 0.1], [uc - 0.6, r + 1.75, v - 0.1]], '#5d3a2c', INK, 1); }
+}
 function tenementItems(c) {
-  return TENEMENTS.map(b => b.k === 'x' ? { d: depth(c, [b.X, 8, (b.z0 + b.z1) / 2]), draw: () => {
-      poly3(c, [[b.X, 0, b.z1], [b.X + 12, 0, b.z1], [b.X + 12, b.h, b.z1], [b.X, b.h, b.z1]], shade(b.col, 0.78), INK, 1.2);
-      facadeX(c, b.X, b.z0, b.z1, 0, b.h, b.col, { shop: b.shop, cornice: true }); roofX(c, b.X, b.z0, b.z1, b.h, 12); } }
-    : { d: depth(c, [(b.x0 + b.x1) / 2, 8, b.Z]), draw: () => { const f = b.k === 'z' ? -1 : 1;
-      poly3(c, [[b.x0, 0, b.Z], [b.x0, 0, b.Z - f * 12], [b.x0, b.h, b.Z - f * 12], [b.x0, b.h, b.Z]], shade(b.col, 0.78), INK, 1.2);
-      facadeZ(c, b.Z, b.x0, b.x1, 0, b.h, b.col, { face: f, shop: b.shop }); roofZ(c, b.Z, b.x0, b.x1, b.h, 12, f); } });
+  const AW = ['#c23b2e', '#2f7d4a', '#2f5a9a', '#d08a1c'];
+  return TENEMENTS.map((b, i) => {
+    const o = { shop: b.shop, seed: i + 3, ped: i % 3 === 0, awn: AW[i % 4] };
+    if (b.k === 'x') { const L = b.z1 - b.z0; o.cu = c.z - b.z0; return { d: depth(c, [b.X, 8, (b.z0 + b.z1) / 2]), draw: () => block(c, (u, y, v) => [b.X + v, y, b.z0 + u], L, 12, b.h, b.col, o) }; }
+    const L = b.x1 - b.x0; o.cu = c.x - b.x0; const sg = b.k === 'z' ? 1 : -1;
+    return { d: depth(c, [(b.x0 + b.x1) / 2, 8, b.Z]), draw: () => block(c, (u, y, v) => [b.x0 + u, y, b.Z + sg * v], L, 12, b.h, b.col, o) };
+  });
 }
 // distant landmarks (illustrative placement): Prague Castle + St Vitus, Petřín tower, Vyšehrad basilica, St Wenceslas (Vršovice)
 function hill(c, X, z0, z1, h, col) { const pts = [[X, -2, z0]]; for (let i = 0; i <= 16; i++) { const u = i / 16; pts.push([X, h * Math.pow(Math.sin(u * Math.PI), 0.6) * (0.9 + 0.1 * Math.sin(u * 23)), lerp(z0, z1, u)]); } pts.push([X, -2, z1]); poly3(c, pts, col); }
@@ -121,7 +175,9 @@ function pragueBackdrop(c, sunset) {
   hill(c, 460, 210, 330, 62, dusk ? '#6a6276' : '#7b9a80'); petrin(c, 458, 270, 58, dusk);
   hill(c, 300, -150, -20, 20, dusk ? '#6e6a7a' : '#86a08a'); vysehrad(c, 300, -85, 19, dusk);
   // city roofs between (small houses with windows)
-  const R = rng(91); for (let z = -220; z < 220; z += 9) { const X = 230 + R() * 40, h = 10 + R() * 12; facadeX(c, X, z, z + 9, 0, h, dusk ? shade(TEN_COLS[Math.floor(R() * 8)], 0.7) : TEN_COLS[Math.floor(R() * 8)], { lw: 0.6 }); poly3(c, [[X, h, z], [X, h, z + 9], [X + 3, h + 4, z + 4.5]], dusk ? '#7a4a44' : '#b5482f', INK, 0.6); }
+  const R = rng(91), far = []; for (let z = -220; z < 220; z += 10) far.push({ X: 230 + R() * 40, z, h: 10 + R() * 12, col: TEN_COLS[Math.floor(R() * 8)] });
+  far.sort((a, b) => b.X - a.X);
+  for (const b of far) block(c, (u, y, v) => [b.X + v, y, b.z + u], 10, 10, b.h, dusk ? shade(b.col, 0.72) : b.col, { cu: c.z - b.z, seed: b.z, roof: dusk ? '#7a4a44' : '#b5482f' });
   stWenceslas(c, 165, -35, dusk);
 }
 // textured ground: tufts / clover / gravel path outside the pitch
