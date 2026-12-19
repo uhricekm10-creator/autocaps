@@ -131,10 +131,10 @@ function adBoards(c, opt) {
   const words = opt.boards || ['EURO 92', 'SVERIGE'];
   const cols = [['#d8202f', '#fff'], ['#123a8a', '#fff'], ['#f5c518', '#141414'], ['#ffffff', '#123a8a']];
   const items = [];
-  const BW = 6, BH = 0.9, BO = opt.bo ?? 4;
+  const BW = 6, BH = 0.9, BO = opt.bo ?? 4, BE = opt.boe ?? BO;
   for (const sg of [-1, 1]) {
     for (let x = -PL; x < PL; x += BW) items.push({ p: [[x, 0, sg * (PW + BO)], [x + BW, 0, sg * (PW + BO)]], i: Math.round((x + PL) / BW) });
-    for (let z = -PW; z < PW; z += BW) items.push({ p: [[sg * (PL + BO), 0, z], [sg * (PL + BO), 0, z + BW]], i: Math.round((z + PW) / BW) + 3 });
+    for (let z = -PW; z < PW; z += BW) if (!(opt.gap && z + BW > -opt.gap && z < opt.gap)) items.push({ p: [[sg * (PL + BE), 0, z], [sg * (PL + BE), 0, z + BW]], i: Math.round((z + PW) / BW) + 3 });
   }
   return items.map(it => ({ d: depth(c, [(it.p[0][0] + it.p[1][0]) / 2, 0.5, (it.p[0][2] + it.p[1][2]) / 2]), draw: () => {
     const [a, b] = it.p, [bg, fg] = cols[it.i % cols.length];

@@ -370,7 +370,7 @@ function belgradeF(c, t, opt = {}, extra = []) {
   trackSurface(c);
   pitchGround(c, true);
   grassLight(c);
-  const items = [...adBoards(c, Object.assign({ bo: 1.6 }, opt)), ...goal3(c, -1), ...goal3(c, 1), ...extra];
+  const items = [...adBoards(c, Object.assign({ bo: 1.6, boe: 4.5, gap: 10 }, opt)), ...goal3(c, -1), ...goal3(c, 1), ...extra];
   items.sort((a, b) => b.d - a.d);
   for (const it of items) if (it.d > NEAR) it.draw();
 }
