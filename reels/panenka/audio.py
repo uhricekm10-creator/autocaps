@@ -185,13 +185,13 @@ for i,m in enumerate([72,76,79,84,88]): madd(34.95+i*0.09,glock(m),0.8)
 # duck under the voice
 venv=np.abs(np.interp(np.arange(N),np.arange(len(vo)),vo,right=0)) if len(vo)>=1 else np.zeros(N)
 venv=lfilter([1-np.exp(-1/(0.05*sr))],[1,-np.exp(-1/(0.05*sr))],venv); venv=np.minimum(1,venv/ (venv.max()*0.25+1e-9))
-duck=1-0.45*venv
+duck=1-0.6*venv
 mus=lowp(mus,9000,2)*duck
 vo_r=np.zeros(N); L=min(len(vo),N); vo_r[:L]=vo[:L]
 vo_n=vo_r/np.abs(vo_r).max()
 fx_n=fx/max(1e-6,np.abs(fx).max())
 mus_n=mus/max(1e-6,np.abs(mus).max())
-mix=vo_n*1.0+fx_n*0.42+mus_n*0.36
+mix=vo_n*1.0+fx_n*0.42+mus_n*0.2
 mix/=max(1e-6,np.abs(mix).max())/0.9
 sf.write('audio/mix.wav',np.stack([mix,mix],1),sr)
 sf.write('audio/music.wav',mus_n,sr)
