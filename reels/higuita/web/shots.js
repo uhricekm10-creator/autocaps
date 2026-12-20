@@ -31,6 +31,7 @@ function trailPts(c, pts) { for (const p of pts) { const q = P(c, p); if (!q) co
 // ---------- kits & looks ----------
 Object.assign(KITS, {
   gkhig: { top: '#2a62c9', shorts: '#141414', sockCol: '#2a62c9', numCol: '#ffffff', shoe: '#141414', glove: '#f4f4f4', collar: '#f5c518' },
+  colk: { top: '#f5c518', shorts: '#1f3f9a', sockCol: '#d8202f', numCol: '#1f3f9a', shoe: '#141414', collar: '#1f3f9a' },
   cmr: { top: '#1f8f4a', shorts: '#d8202f', sockCol: '#f5c518', numCol: '#f5c518', shoe: '#141414', collar: '#f5c518' },
   eng95: { top: '#f4f4f4', shorts: '#1d2f6b', sockCol: '#f4f4f4', numCol: '#1d2f6b', shoe: '#141414', collar: '#1d2f6b' },
   gkgen: { top: '#8a93a6', shorts: '#2c3140', sockCol: '#8a93a6', numCol: '#ffffff', shoe: '#141414', glove: '#f4f4f4' },
@@ -111,6 +112,8 @@ function shot1(t) {
   stamp(560, 1620, 'GOALKEEPER?!', seg(t, 3.0, 3.15), '#e23b2e', -6, 62);
 }
 // ---------- S2: World Cup 1990 – way out of his box ----------
+const S2_PL = [[-6, -7, 'colk', 2.6, 1, '#1d140c'], [-3, 4.5, 'cmr', 3.0, 2, '#120c08'], [2, -2.5, 'cmr', 2.4, 3, '#120c08'], [5, 9.5, 'colk', 2.8, 4, '#2b1d12'],
+  [-9, 12, 'cmr', 3.2, 5, '#120c08'], [-12, -12, 'colk', 3.0, 6, '#3a2616'], [8, -9, 'colk', 2.2, 7, '#1d140c'], [11, 3, 'cmr', 2.0, 8, '#120c08'], [-1, -14, 'cmr', 2.6, 9, '#120c08'], [14, -4, 'colk', 1.8, 10, '#c9a24a']];
 function shot2(t) {
   const t0 = T.s2, u = ease(seg(t, t0, T.s3));
   const c = lookCam(lerp(-36, -33, u), 1.7, 1.2, -19, 1.0, -0.6, 1250, H * 0.5);
@@ -118,9 +121,15 @@ function shot2(t) {
   const hx = lerp(-26, -18.5, seg(t, t0, T.s3)), mx = lerp(-6, -15.3, seg(t, t0, T.s3));
   ex.push(fig(c, [hx, 0, -1], runFront(t * 10), Object.assign(kit('gkhig'), HIG, { back: true, front: true }), 1.15));
   ex.push(ballItem(c, [hx + 0.6, 0.17, -1], t * 5));
+  // the rest of the players, all drifting back towards Colombia's goal
+  for (const [px, pz, team, sp, ph, hc] of S2_PL) {
+    const x = px - sp * (t - t0), lat = Math.abs(pz) > 9;
+    const look = Object.assign(kit(team), { hair: ph % 2 ? 'curly' : 'flat', hairCol: hc, expr: 'focus' }, lat ? { dir: -1 } : { front: true });
+    ex.push(fig(c, [x, 0, pz + Math.sin(t * 0.7 + ph) * 0.6], lat ? runPose(t * 10 + ph, -80) : runFront(t * 10 + ph), look, 1.1));
+  }
   ex.push(fig(c, [mx, 0, -0.6], runFront(t * 11), Object.assign(kit('cmr'), MILLA, { front: true, expr: 'focus' }), 1.15));
-  const qh2 = P(c, [hx, 2.6, -1]); if (qh2) nameTag(qh2[0], qh2[1], 'HIGUITA', seg(t, 6.05, 6.25), '#ffffff', INK, 34);
   naplesF(c, t, {}, ex);
+  { const qh2 = P(c, [hx, 2.6, -1]); if (qh2) nameTag(qh2[0], qh2[1], 'HIGUITA', seg(t, 6.05, 6.25), '#ffffff', INK, 34); }
   tag(540, 230, 'WORLD CUP 1990', seg(t, t0 + 0.05, t0 + 0.25), '#ffd23f', INK, 76, -4);
   const k = seg(t, 4.9, 5.1); if (k > 0) { flagBox(300, 390, 110, 'col', -4, k); flagBox(780, 390, 110, 'cmr', 4, k); ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = '#fff'; ctx.font = 'italic 900 56px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 12; ctx.strokeText('VS', 540, 395); ctx.fillText('VS', 540, 395); ctx.restore(); }
   tag(540, 520, 'EXTRA TIME', seg(t, 5.3, 5.5), '#ffffff', INK, 44, 3);

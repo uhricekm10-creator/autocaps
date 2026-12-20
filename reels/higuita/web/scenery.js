@@ -71,16 +71,21 @@ function bowlSegG(c, G, g, t, opt) {
   if (G.wallBand) poly3(c, [D(0, -0.02, G.y0 * 0.45), D(1, -0.02, G.y0 * 0.45), D(1, -0.02, G.y0 * 0.75), D(0, -0.02, G.y0 * 0.75)], G.wallBand);
 }
 // roof over a bowl segment (drawn after the stands so it covers the upper rows)
-function roofSeg(c, G, g, t) {
+function roofSeg(c, G, g, t, kfo) {
   const { rows, td } = G;
   const D = (u, k, y) => { const x = lerp(g.a[0], g.b[0], u), z = lerp(g.a[1], g.b[1], u), nx = lerp(g.a[2], g.b[2], u), nz = lerp(g.a[3], g.b[3], u); return [x + nx * k * td, y, z + nz * k * td]; };
-  const kf = G.roofFront, yf = G.roofY, yb = G.roofBack + 1.5;
+  const kf = kfo != null ? kfo : G.roofFront, yf = G.roofY, yb = G.roofBack + 1.5;
   // underside (dark steel) and top (translucent panels)
   const camAbove = c.y > yf + 2;
   if (camAbove) {
-    poly3(c, [D(0, kf, yf + 1.6), D(1, kf, yf + 1.6), D(1, rows + 1, yb), D(0, rows + 1, yb)], '#b8c4cf', INK, 1);
-    for (let k = kf + 4; k < rows; k += 5) line3(c, D(0, k, lerp(yf + 1.6, yb, (k - kf) / (rows + 1 - kf))), D(1, k, lerp(yf + 1.6, yb, (k - kf) / (rows + 1 - kf))), '#93a1ae', 0.12, 1);
-    line3(c, D(0, kf, yf + 1.6), D(0, rows + 1, yb), '#8695a3', 0.2, 1);
+    // solid roof seen from the air: metal sheeting, translucent inner band lit from below, radial ribs
+    const Y = k => lerp(yf + 1.6, yb, (k - kf) / (rows + 1 - kf)), kb = kf + 7;
+    poly3(c, [D(0, kf, yf + 1.6), D(1, kf, yf + 1.6), D(1, kb, Y(kb)), D(0, kb, Y(kb))], '#e8e2c8');
+    poly3(c, [D(0, kb, Y(kb)), D(1, kb, Y(kb)), D(1, rows + 1.4, yb), D(0, rows + 1.4, yb)], g.i % 2 ? '#8f99a6' : '#97a1ad');
+    for (let k = kb + 3; k < rows; k += 4) line3(c, D(0, k, Y(k)), D(1, k, Y(k)), '#7d8794', 0.1, 1);
+    for (const u of [0, 0.5]) line3(c, D(u, kf, yf + 1.6), D(u, rows + 1.4, yb), '#6b7480', u ? 0.12 : 0.25, 1);
+    line3(c, D(0, kb, Y(kb)), D(1, kb, Y(kb)), '#6b7480', 0.15, 1);
+    line3(c, D(0, rows + 1.4, yb), D(1, rows + 1.4, yb), '#e2ddd2', 0.5, 1);
   } else {
     poly3(c, [D(0, kf, yf), D(1, kf, yf), D(1, rows + 1, yb - 1), D(0, rows + 1, yb - 1)], '#242936');
     // girders
@@ -181,27 +186,113 @@ function scoreboard(c, txt) { // electronic board hanging under the east-end roo
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffcf4a'; ctx.font = `800 ${h * 0.32}px "JetBrains Mono", monospace`;
   ctx.fillText(txt[0], 0, -h * 0.2); ctx.fillText(txt[1], 0, h * 0.2); ctx.restore();
 }
+
+// ---------- night-time north-west London around Wembley (aerial shots only, illustrative) ----------
+const CITY = (() => {
+  const R = rng(4242), B = [], lamps = [], S = 64, RW = 9;
+  const inStadium = (x, z) => (Math.abs(x + 4) < 128 && Math.abs(z) < 90) || (x < -100 && x > -170 && Math.abs(z) < 40);
+  for (let gx = -20; gx <= 20; gx++) for (let gz = -16; gz <= 16; gz++) {
+    const x0 = gx * S + RW / 2, z0 = gz * S + RW / 2, x1 = x0 + S - RW, z1 = z0 + S - RW, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    if (Math.hypot(cx, cz) > 1250) continue;
+    for (const [a, b] of [[x0, z0], [x1, z0]]) if (R() < 0.8 && !inStadium(a, b)) lamps.push([a - RW / 2, b - RW / 2]);
+    if (inStadium(cx, cz)) continue;
+    if (Math.abs(cz) < 40 && cx < -200 && cx > -700) continue; // Olympic Way boulevard
+    const r = R(), far = Math.hypot(cx - 80, cz + 170);
+    if (Math.hypot(cx, cz) < 300 && R() < 0.45) { B.push({ k: 'cpark', x0, x1, z0, z1 }); continue; }
+    if (r < 0.1) { B.push({ k: 'park', x0, x1, z0, z1, trees: Array.from({ length: 9 }, () => [lerp(x0 + 4, x1 - 4, R()), lerp(z0 + 4, z1 - 4, R()), 3 + R() * 3]) }); continue; }
+    if (r < 0.2 && Math.hypot(cx, cz) < 520) { B.push({ k: 'shed', x0: x0 + 3, x1: x1 - 3, z0: z0 + 6, z1: z1 - 6, h: 9 + R() * 4, wall: '#4a4d57', roof: '#5a5f6b' }); continue; }
+    if (r < 0.27) { const w = 16 + R() * 10, h = 24 + R() * 40; B.push({ k: 'block', x0: cx - w / 2, x1: cx + w / 2, z0: cz - w / 2, z1: cz + w / 2, h, wall: R() < 0.5 ? '#4b4a58' : '#565262', roof: '#33343f', seed: R() }); continue; }
+    // two rows of terraced houses with pitched roofs and gardens between
+    const wall = ['#5a4038', '#614a3e', '#55453f', '#6a5244'][Math.floor(R() * 4)], roof = ['#3b3036', '#3a3a44', '#45343a'][Math.floor(R() * 3)];
+    B.push({ k: 'yard', x0, x1, z0: z0 + 9, z1: z1 - 9, trees: Array.from({ length: 10 }, () => [lerp(x0 + 3, x1 - 3, R()), lerp(z0 + 12, z1 - 12, R()), 2.2 + R() * 2]) });
+    for (const zz of [[z0, z0 + 9], [z1 - 9, z1]]) {
+      let x = x0; while (x < x1 - 6) { const w = Math.min(x1 - x, 14 + R() * 12); B.push({ k: 'terr', x0: x, x1: x + w - 0.6, z0: zz[0], z1: zz[1], h: 6.5 + R() * 1.5, wall, roof, seed: R() }); x += w; }
+    }
+  }
+  // stadium surroundings: car parks with bays
+  const parks = [];
+  return { B, lamps, S, RW, parks };
+})();
+function cbox(c, b, far) {
+  const { x0, x1, z0, z1, h } = b, faces = [];
+  if (c.x < x0) faces.push(['x', x0, z1, z0]); if (c.x > x1) faces.push(['x', x1, z0, z1]);
+  if (c.z < z0) faces.push(['z', z0, x0, x1]); if (c.z > z1) faces.push(['z', z1, x1, x0]);
+  for (const f of faces) {
+    const pt = (u, y) => f[0] === 'x' ? [f[1], y, u] : [u, y, f[1]];
+    poly3(c, [pt(f[2], 0), pt(f[3], 0), pt(f[3], h), pt(f[2], h)], f[0] === 'x' ? b.wall : shade(b.wall, 0.82), INK, 0.6);
+    // windows
+    const len = Math.abs(f[3] - f[2]), n = Math.max(1, Math.floor(len / 3.6)), fl = Math.max(1, Math.floor(h / 3.2)), Rw = rng(Math.floor((b.seed || 0.3) * 1e6) + f[1]);
+    for (let j = 0; j < fl; j++) for (let i = 0; i < n; i++) {
+      const lit = Rw() < (b.k === 'block' ? 0.55 : 0.4); if (far && !lit) continue;
+      const u = lerp(f[2], f[3], (i + 0.5) / n), y = 1.3 + j * 3.2, du = Math.sign(f[3] - f[2]) * 0.6, o = 0.08;
+      const off = (q) => f[0] === 'x' ? [q[0] + (c.x > f[1] ? o : -o), q[1], q[2]] : [q[0], q[1], q[2] + (c.z > f[1] ? o : -o)];
+      if (far) { const q = P(c, off(pt(u, y + 0.7))); if (q) { ctx.fillStyle = 'rgba(255,214,130,0.85)'; ctx.fillRect(q[0] - 1, q[1] - 1, 2, 2); } continue; }
+      poly3(c, [off(pt(u - du, y)), off(pt(u + du, y)), off(pt(u + du, y + 1.5)), off(pt(u - du, y + 1.5))], lit ? (Rw() < 0.3 ? '#ffe9b0' : '#ffc96b') : '#1b1e28');
+    }
+  }
+  if (b.k === 'terr') { // pitched roof, ridge along x
+    const zm = (z0 + z1) / 2, hr = h + 3.2;
+    if (c.z < zm) poly3(c, [[x0, h, z0], [x1, h, z0], [x1, hr, zm], [x0, hr, zm]], shade(b.roof, 1.15), INK, 0.6);
+    if (c.z > zm) poly3(c, [[x0, h, z1], [x1, h, z1], [x1, hr, zm], [x0, hr, zm]], b.roof, INK, 0.6);
+    if (c.x > x1) poly3(c, [[x1, h, z0], [x1, h, z1], [x1, hr, zm]], b.wall, INK, 0.6); else if (c.x < x0) poly3(c, [[x0, h, z0], [x0, h, z1], [x0, hr, zm]], b.wall, INK, 0.6);
+    if (!far) { const q = P(c, [x0 + 1.5, hr + 0.8, zm]); if (q && (b.seed * 10) % 1 < 0.5) { const s = c.f / q[2]; ctx.fillStyle = '#2a2026'; ctx.fillRect(q[0] - s * 0.4, q[1] - s, s * 0.8, s * 1.2); } }
+  } else {
+    poly3(c, [[x0, h, z0], [x1, h, z0], [x1, h, z1], [x0, h, z1]], b.roof, INK, 0.6);
+    if (b.k === 'shed') for (let k = 1; k < 4; k++) line3(c, [lerp(x0, x1, k / 4), h + 0.05, z0], [lerp(x0, x1, k / 4), h + 0.05, z1], '#6c7280', 0.4, 1);
+    if (b.k === 'block') { const q = P(c, [(x0 + x1) / 2, h + 0.6, (z0 + z1) / 2]); if (q) { ctx.fillStyle = '#ff4a3a'; ctx.beginPath(); ctx.arc(q[0], q[1], 2.2, 0, 7); ctx.fill(); } }
+  }
+}
+function londonF(c, t) {
+  const { B, lamps, S, RW, parks } = CITY;
+  // ground + far haze of the city lights on the horizon
+  poly3(c, [[-4000, -0.3, -4000], [4000, -0.3, -4000], [4000, -0.3, 4000], [-4000, -0.3, 4000]], '#141821');
+  const Rh = rng(91); for (let i = 0; i < 900; i++) { const a = Rh() * 6.28, d = 1250 + Rh() * 2600; const q = P(c, [Math.cos(a) * d, 0, Math.sin(a) * d]); if (!q) continue; ctx.fillStyle = Rh() < 0.6 ? 'rgba(255,200,120,0.75)' : 'rgba(255,240,215,0.55)'; ctx.fillRect(q[0], q[1], 1.6, 1.2); }
+  const hz = P(c, [c.x + 3000 * c.sy, 0, c.z + 3000 * c.cy]); if (hz) { const g = ctx.createLinearGradient(0, hz[1] - 90, 0, hz[1] + 60); g.addColorStop(0, 'rgba(255,150,80,0)'); g.addColorStop(0.6, 'rgba(255,170,100,0.28)'); g.addColorStop(1, 'rgba(255,150,80,0)'); ctx.fillStyle = g; ctx.fillRect(0, hz[1] - 90, W, 150); }
+  // block pavements and roads
+  const lim = 21 * S;
+  for (let g = -20; g <= 21; g++) { const v = g * S; line3(c, [-lim, 0, v], [lim, 0, v], '#2b2f39', RW, 1); line3(c, [v, 0, -17 * S], [v, 0, 17 * S], '#2b2f39', RW, 1); }
+  for (let g = -20; g <= 21; g += 3) { const v = g * S; line3(c, [-lim, 0.02, v], [lim, 0.02, v], '#4a4e58', 0.4, 1); }
+  // Olympic Way – wide boulevard from the twin towers
+  poly3(c, [[-130, 0.03, -16], [-760, 0.03, -16], [-760, 0.03, 16], [-130, 0.03, 16]], '#3a3a40');
+  for (let x = -140; x > -760; x -= 14) for (const z of [-15, 15]) { const q = P(c, [x, 5, z]); if (q) { const s = Math.max(1.4, c.f / q[2] * 0.9); ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(q[0], q[1], s, 0, 7); ctx.fill(); } }
+  // railway line on an embankment, with a lit train
+  line3(c, [-1400, 0.05, 260], [1400, 0.05, -60], '#3d3631', 12, 1); line3(c, [-1400, 0.1, 257], [1400, 0.1, -63], '#6c6f78', 0.6, 1); line3(c, [-1400, 0.1, 263], [1400, 0.1, -57], '#6c6f78', 0.6, 1);
+  { const k = ((t * 0.02) % 1) * 2 - 0.4; for (let i = 0; i < 6; i++) { const u = k + i * 0.016, x = lerp(-1400, 1400, u), z = lerp(260, -60, u); cbox(c, { k: 'shed', x0: x - 20, x1: x + 20, z0: z - 2, z1: z + 2, h: 3.6, wall: '#c9cdd6', roof: '#9aa0ab', seed: 0.2 + i * 0.1 }, false); } }
+  // car parks around the stadium
+  for (const [x0, x1, z0, z1] of parks) { poly3(c, [[x0, 0.04, z0], [x1, 0.04, z0], [x1, 0.04, z1], [x0, 0.04, z1]], '#2e323c', INK, 0.8);
+    const n = Math.floor(Math.abs(z1 - z0) / 3); for (let i = 0; i < n; i++) { const z = lerp(z0, z1, i / n); line3(c, [x0 + 2, 0.06, z], [lerp(x0, x1, 0.45), 0.06, z], '#565b66', 0.15, 1); line3(c, [lerp(x0, x1, 0.55), 0.06, z], [x1 - 2, 0.06, z], '#565b66', 0.15, 1);
+      const Rc = rng(i * 7 + x0); if (Rc() < 0.75) { const q = P(c, [lerp(x0, x1, Rc() < 0.5 ? 0.25 : 0.75), 0.8, z + 1.5]); if (q) { const s = c.f / q[2]; ctx.fillStyle = ['#8a2b2b', '#2b4a8a', '#c9c9c9', '#3a3a3a', '#7a6a2a'][Math.floor(Rc() * 5)]; ctx.fillRect(q[0] - s * 2, q[1] - s * 0.9, s * 4, s * 1.8); } } } }
+  // street lamps
+  for (const [x, z] of lamps) { const q = P(c, [x, 6, z]); if (!q) continue; const s = c.f / q[2]; if (s < 0.25) continue; ctx.fillStyle = 'rgba(255,190,110,0.9)'; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(1.2, s * 0.7), 0, 7); ctx.fill();
+    if (s > 0.6) { const r = s * 9; const gg = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], r); gg.addColorStop(0, 'rgba(255,180,100,0.22)'); gg.addColorStop(1, 'rgba(255,180,100,0)'); ctx.fillStyle = gg; ctx.fillRect(q[0] - r, q[1] - r, 2 * r, 2 * r); } }
+  // buildings, parks: far → near
+  // flat ground first: pavements, back gardens
+  for (const b of B) { if (b.k !== 'yard') continue; const d = depth(c, [(b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2]); if (d < 1 || d > 900) continue;
+    poly3(c, [[b.x0, 0.03, b.z0 - 9], [b.x1, 0.03, b.z0 - 9], [b.x1, 0.03, b.z1 + 9], [b.x0, 0.03, b.z1 + 9]], '#23272f');
+    poly3(c, [[b.x0 + 1, 0.04, b.z0], [b.x1 - 1, 0.04, b.z0], [b.x1 - 1, 0.04, b.z1], [b.x0 + 1, 0.04, b.z1]], '#1f2b22', d < 400 ? INK : null, 0.5);
+    if (d < 400) for (let x = b.x0 + 8; x < b.x1 - 2; x += 8) line3(c, [x, 0.05, b.z0], [x, 0.05, b.z1], '#2c3a2e', 0.2, 1); }
+  const items = B.map(b => ({ b, d: depth(c, [(b.x0 + b.x1) / 2, 3, (b.z0 + b.z1) / 2]) })).filter(o => o.d > 1).sort((a, b) => b.d - a.d);
+  for (const { b, d } of items) {
+    if (b.k === 'yard') { if (d > 450) continue; for (const [x, z, r] of b.trees) { const q = P(c, [x, r, z]); if (!q) continue; const sz = c.f / q[2] * r; ctx.fillStyle = '#243b2c'; ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(q[0], q[1], sz, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#2f4d38'; ctx.beginPath(); ctx.arc(q[0] - sz * 0.3, q[1] - sz * 0.3, sz * 0.45, 0, 7); ctx.fill(); } continue; }
+    if (b.k === 'park') { poly3(c, [[b.x0, 0.05, b.z0], [b.x1, 0.05, b.z0], [b.x1, 0.05, b.z1], [b.x0, 0.05, b.z1]], '#1d2b22', INK, 0.6);
+      for (const [x, z, r] of b.trees) { const q = P(c, [x, r, z]); if (!q) continue; const s = c.f / q[2] * r; ctx.fillStyle = '#22382a'; ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(q[0], q[1], s, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#2d4a36'; ctx.beginPath(); ctx.arc(q[0] - s * 0.3, q[1] - s * 0.3, s * 0.5, 0, 7); ctx.fill(); }
+      continue; }
+    if (b.k === 'cpark') { poly3(c, [[b.x0, 0.04, b.z0], [b.x1, 0.04, b.z0], [b.x1, 0.04, b.z1], [b.x0, 0.04, b.z1]], '#3b404b', INK, 0.8);
+      const n = Math.floor((b.z1 - b.z0) / 3); for (let i = 1; i < n; i++) { const z = lerp(b.z0, b.z1, i / n); line3(c, [b.x0 + 2, 0.06, z], [lerp(b.x0, b.x1, 0.45), 0.06, z], '#8a909c', 0.15, 1); line3(c, [lerp(b.x0, b.x1, 0.55), 0.06, z], [b.x1 - 2, 0.06, z], '#8a909c', 0.15, 1);
+        const Rc = rng(i * 7 + Math.round(b.x0 * 3 + b.z0)); for (const side of [0.25, 0.75]) if (Rc() < 0.7) { const cx = lerp(b.x0, b.x1, side), cz = z + 1.5; cbox(c, { k: 'shed', x0: cx - 2.2, x1: cx + 2.2, z0: cz - 1, z1: cz + 1, h: 1.4, wall: ['#8a2b2b', '#2b4a8a', '#b9b9b9', '#3a3a3a', '#7a6a2a'][Math.floor(Rc() * 5)], roof: '#1c1f27', seed: 0 }, true); } }
+      for (const [x, z] of [[b.x0 + 2, b.z0 + 2], [b.x1 - 2, b.z1 - 2]]) { const q = P(c, [x, 8, z]); if (q) { const sc = c.f / q[2]; const r = sc * 14; const gg = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], r); gg.addColorStop(0, 'rgba(255,200,120,0.3)'); gg.addColorStop(1, 'rgba(255,200,120,0)'); ctx.fillStyle = gg; ctx.fillRect(q[0] - r, q[1] - r, 2 * r, 2 * r); ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(1.5, sc * 0.8), 0, 7); ctx.fill(); } }
+      continue; }
+    cbox(c, b, d > 520);
+  }
+}
 function wembleyF(c, t, opt = {}, extra = []) {
   nightSkyF(c);
   const hz = P(c, [c.x + 1000 * c.sy, c.y, c.z + 1000 * c.cy]); if (hz) { const g = ctx.createLinearGradient(0, hz[1] - 260, 0, hz[1] + 40); g.addColorStop(0, 'rgba(255,160,80,0)'); g.addColorStop(1, 'rgba(255,160,80,0.25)'); ctx.fillStyle = g; ctx.fillRect(0, hz[1] - 260, W, 300); }
-  // London around (aerial shots only): ground, roads, low roofs + lights
-  if (c.y > 40) {
-    poly3(c, [[-900, -0.2, -900], [900, -0.2, -900], [900, -0.2, 900], [-900, -0.2, 900]], '#161b26');
-    poly3(c, [[-180, -0.1, -125], [180, -0.1, -125], [180, -0.1, 125], [-180, -0.1, 125]], '#1f2633');
-    for (const z of [-140, 140]) line3(c, [-700, 0, z], [700, 0, z], '#3a3f4a', 6, 1);
-    line3(c, [-150, 0, -700], [-150, 0, 700], '#3a3f4a', 6, 1);
-    { const R2 = rng(77); for (let i = 0; i < 90; i++) { const x = -600 + R2() * 1200, z = -600 + R2() * 1200; if (Math.abs(x) < 200 && Math.abs(z) < 150) continue; const w = 8 + R2() * 14, h = 4 + R2() * 10; poly3(c, [[x, h, z], [x + w, h, z], [x + w, h, z + w * 0.6], [x, h, z + w * 0.6]], '#2a303c', '#11141b', 1); } }
-    // entrance building between the twin towers
-    poly3(c, [[-127, 14, -15], [-127, 14, 15], [-112, 14, 15], [-112, 14, -15]], '#d6d2c6', INK, 1);
-    poly3(c, [[-112, 0, -15], [-112, 0, 15], [-112, 14, 15], [-112, 14, -15]], '#e8e5dc', INK, 1);
-  }
-  if (c.y > 40) { const R = rng(5); for (let i = 0; i < 260; i++) { const a = R() * 6.28, d = 140 + R() * 300; const q = P(c, [Math.cos(a) * d, 0, Math.sin(a) * d * 0.8]); if (!q) continue; const s = c.f / q[2]; ctx.fillStyle = R() < 0.5 ? 'rgba(255,210,140,0.8)' : 'rgba(255,240,210,0.6)'; ctx.fillRect(q[0], q[1], Math.max(1.5, s * 1.2), Math.max(1.5, s * 0.8)); } }
+  if (c.y > 40) londonF(c, t);
   const o = Object.assign({ crowd: 'wem', flags: ['eng', 'col'], flashes: true }, opt);
   const tw = TOWERS.map(p => ({ p, d: depth(c, [p[0], 20, p[1]]) })).sort((a, b) => b.d - a.d);
   for (const x of tw) if (x.d > 0) tower(c, x.p[0], x.p[1], t);
-  const segs = WEM_BOWL.map(g => ({ g, d: depth(c, [(g.a[0] + g.b[0]) / 2 + g.a[2] * 14, 12, (g.a[1] + g.b[1]) / 2 + g.a[3] * 14]) })).filter(s => s.d > -30).sort((a, b) => b.d - a.d);
-  for (const s of segs) { bowlSegG(c, WEM, s.g, t, o); roofSeg(c, WEM, s.g, t); }
-  if (o.score) scoreboard(c, o.score);
+  const ground = () => {
   // greyhound track (sand) with the inner rail, then grass and pitch
   trackRing(c, WEM, 42, 48.6, '#c49a62', 0, 'rgba(90,60,30,0.28)');
   { const N = 96; for (let i = 0; i < N; i++) { const p0 = ovalP(WEM, i / N, 48.3), p1 = ovalP(WEM, (i + 1) / N, 48.3); line3(c, [p0[0], 0.8, p0[1]], [p1[0], 0.8, p1[1]], '#e9e7df', 0.08, 1); if (i % 2 === 0) line3(c, [p0[0], 0, p0[1]], [p0[0], 0.8, p0[1]], '#9a978e', 0.05, 1); } }
@@ -210,4 +301,21 @@ function wembleyF(c, t, opt = {}, extra = []) {
   const items = [...adBoards(c, Object.assign({ bo: 3, boe: 4.5, gap: 9, boards: ['WEMBLEY', 'ENGLAND v COLOMBIA', '1995'] }, opt)), ...goal3(c, -1), ...goal3(c, 1), ...extra];
   items.sort((a, b) => b.d - a.d);
   for (const it of items) if (it.d > NEAR) it.draw();
+  };
+  if (c.y > 40) ground();
+  const segs = WEM_BOWL.map(g => ({ g, d: depth(c, [(g.a[0] + g.b[0]) / 2 + g.a[2] * 14, 12, (g.a[1] + g.b[1]) / 2 + g.a[3] * 14]) })).filter(s => s.d > -30).sort((a, b) => b.d - a.d);
+  const aerial = c.y > 40;
+  for (const s of segs) { bowlSegG(c, WEM, s.g, t, o); if (!aerial) roofSeg(c, WEM, s.g, t); }
+  if (aerial) {
+    for (const s of segs) { const g = s.g, { rows, td } = WEM; const m = [(g.a[0] + g.b[0]) / 2 + g.a[2] * (rows + 1) * td, (g.a[1] + g.b[1]) / 2 + g.a[3] * (rows + 1) * td];
+      if ((c.x - m[0]) * g.a[2] + (c.z - m[1]) * g.a[3] <= 0) continue; // outer wall faces the camera → hide the seats behind it
+      const D = (u, k, y) => [lerp(g.a[0], g.b[0], u) + lerp(g.a[2], g.b[2], u) * k * td, y, lerp(g.a[1], g.b[1], u) + lerp(g.a[3], g.b[3], u) * k * td];
+      poly3(c, [D(0, rows + 1, 0), D(1, rows + 1, 0), D(1, rows + 1, WEM.roofBack + 1.5), D(0, rows + 1, WEM.roofBack + 1.5)], '#d9d4c8', INK, 1);
+      for (const u of [0.25, 0.75]) line3(c, D(u, rows + 1.05, 0), D(u, rows + 1.05, WEM.roofBack + 1.5), '#b9b3a6', 0.5, 1);
+      poly3(c, [D(0, rows + 1.05, 6), D(1, rows + 1.05, 6), D(1, rows + 1.05, 8), D(0, rows + 1.05, 8)], '#3a4152');
+      if (g.i % 3 === 0) { const q = P(c, D(0.5, rows + 1.1, 3.2)); if (q) { const sc = c.f / q[2]; ctx.fillStyle = 'rgba(255,214,140,0.9)'; ctx.fillRect(q[0] - sc * 1.2, q[1] - sc * 1.6, sc * 2.4, sc * 3.2); } } }
+    for (const s of segs) roofSeg(c, WEM, s.g, t, 4);
+  }
+  if (o.score) scoreboard(c, o.score);
+  if (c.y <= 40) ground();
 }
