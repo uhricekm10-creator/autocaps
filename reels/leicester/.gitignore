@@ -1,0 +1,6 @@
+frames/
+stills/
+*.jpg
+!thumb.jpg
+audio/mix.wav
+review/
