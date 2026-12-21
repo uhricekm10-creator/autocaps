@@ -555,7 +555,11 @@ function shot13(t) {
 // ---------- S14: the trophy – 5000-1 ----------
 const F_LIFT_SIDE = { tor: -90, head: -8, fx: 0.2, lL1: 100, lL2: 92, lR1: 80, lR2: 88, aL1: -130, aL2: -115, aR1: -40, aR2: -78 };
 function shot14(t) {
-  const t0 = T.s14;
+  trophyScene(t, T.s14);
+  bigText(540, 1600, '5000–1', seg(t, 46.75, 46.95), 200, '#ffd23f', -4);
+  tag(540, 1800, 'PREMIER LEAGUE CHAMPIONS', seg(t, 47.6, 47.8), '#ffffff', INK, 46, 2);
+}
+function trophyScene(t, t0) {
   const c = lookCam(-2, 1.7, 30, 0, 6, 0, 900, H * 0.42);
   kpF(c, t, { cheer: true, flashes: true }, []);
   blurAll(6, 0.2);
@@ -565,14 +569,12 @@ function shot14(t) {
   const lift = eOut(seg(t, t0 + 0.1, t0 + 0.6)), gl = seg(t, t0 + 0.6, t0 + 1.0) * (1 - seg(t, t0 + 1.0, t0 + 1.4));
   man(620, 1200, 2.0, mixPose(F_STAND, F_LIFT_SIDE, lift), LEI(MORGAN, { front: true, expr: 'joy', holdItem: h => trophy(h[0] + 4, h[1] + 30, 0.62, gl) }));
   blueConfetti(t, t0 + 0.2);
-  bigText(540, 1600, '5000–1', seg(t, 46.75, 46.95), 200, '#ffd23f', -4);
-  tag(540, 1800, 'PREMIER LEAGUE CHAMPIONS', seg(t, 47.6, 47.8), '#ffffff', INK, 46, 2);
 }
 // ---------- timeline ----------
 const CUTS = [T.s2, T.s3, T.s4, T.s5, T.s6, T.s7, T.s8, T.s9, T.s10, T.s11, T.s12, T.s13, T.s14];
 const SHOTS = [shot1, shot2, shot3, shot4, shot5, shot6, shot7, shot8, shot9, shot10, shot11, shot12, shot13, shot14];
 const SUBCUTS = [T.s5b, T.s5c, T.s8b];
-function renderAt(t) {
+function renderMain(t) {
   ctx.save();
   let tc = -1; for (const x of [...CUTS, ...SUBCUTS]) if (t >= x && x > tc) tc = x;
   if (tc > 0) { const z = 1 + 0.07 * (1 - eOut(seg(t, tc, tc + 0.35))); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); }
@@ -583,4 +585,32 @@ function renderAt(t) {
   vignette(0.3);
   for (const x of [...CUTS, ...SUBCUTS]) flash(t, x, 0.08);
   captions(t);
+}
+
+// ---------- HOOK: flash-forward to the trophy ----------
+const HK = 4.2;
+const HOOK_GROUPS = (() => { const g = []; for (const ln of HOOK_LINES) { const w = ln.words; let i = 0; while (i < w.length) { const n = (w[i][0].length + (w[i + 1] ? w[i + 1][0].length : 0) > 13) ? 1 : 2; const part = w.slice(i, i + n); g.push({ text: part.map(x => x[0]).join(' '), t0: part[0][1], t1: part[part.length - 1][2] }); i += n; } }
+  for (let i = 0; i < g.length - 1; i++) g[i].t1 = Math.min(Math.max(g[i].t1, g[i + 1].t0 - 0.25), g[i + 1].t0); return g; })();
+function hookCaptions(t) {
+  const g = HOOK_GROUPS.find(x => t >= x.t0 - 0.03 && t < x.t1 + 0.12); if (!g) return;
+  const k = seg(t, g.t0 - 0.03, g.t0 + 0.1), s = 0.82 + 0.18 * eBack(k), num = /[0-9]/.test(g.text);
+  ctx.save(); ctx.translate(W / 2, 1310); ctx.scale(s, s); ctx.font = 'italic 900 104px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK; ctx.lineWidth = 22; ctx.strokeText(g.text, 0, 0); ctx.fillStyle = num ? '#ffd23f' : '#ffffff'; ctx.fillText(g.text, 0, 0); ctx.restore();
+}
+function shotHook(t) {
+  const z = 1.12 - 0.12 * eOut(seg(t, 0, 0.6)); ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+  trophyScene(t, -0.45);
+  ctx.restore();
+  bigText(540, 1590, '0.02%', seg(t, 1.25, 1.45), 210, '#ffd23f', -4);
+  tag(540, 1790, 'CHANCE TO WIN THE LEAGUE', seg(t, 1.9, 2.1), '#ffffff', INK, 46, 2);
+  stamp(540, 230, '…AND WON!', seg(t, 3.1, 3.25), '#2fa36b', -6, 96);
+  // rewind to 2015
+  const rw = seg(t, 3.75, HK);
+  if (rw > 0) { filterAll(`grayscale(${rw}) contrast(${1 + rw * 0.3})`); ctx.save(); ctx.globalAlpha = rw; ctx.fillStyle = 'rgba(255,255,255,0.12)'; for (let y = (t * 2400) % 60; y < H; y += 60) ctx.fillRect(0, y, W, 6);
+    ctx.translate(540, 820); ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 10; ctx.lineJoin = 'round'; for (const dx of [-70, 50]) { ctx.beginPath(); ctx.moveTo(dx + 60, -70); ctx.lineTo(dx - 60, 0); ctx.lineTo(dx + 60, 70); ctx.closePath(); ctx.stroke(); ctx.fill(); }
+    ctx.restore(); tag(540, 1000, 'BACK TO 2015', rw, '#ffd23f', INK, 64, -3); }
+}
+function renderAt(t) {
+  if (t >= HK) return renderMain(t - HK);
+  shotHook(t); vignette(0.3); flash(t, 0, 0.1); hookCaptions(t);
 }
