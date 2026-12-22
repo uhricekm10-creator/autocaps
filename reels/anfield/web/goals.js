@@ -170,7 +170,7 @@ function shot10(t) {
 }
 
 // ---------- 79': the corner – taken from the right (Kenny Dalglish Stand side, Kop end) ----------
-const CK2 = [PL - 0.3, PW - 0.3], TSPOT = [PL - 1.05, PW - 0.95], ORP2 = [PL - 6.9, 2.6], BB2 = [PL + 2.2, PW + 1.2];
+const CK2 = [PL - 0.3, PW - 0.3], TSPOT = [PL - 1.6, PW - 0.35], ORP2 = [PL - 6.9, 2.6], BB2 = [PL + 2.2, PW + 1.2];
 const CBALL = [CK2[0] - 0.35, 0.17, CK2[1] - 0.35];
 // Barcelona players turned away, organising themselves
 const BW2 = [[PL - 8.2, -0.8, PIQUE], [PL - 10.2, 5.8, LENGLET], [PL - 12.6, 2.6, BUSQ], [PL - 9.2, -1.6, ALBA], [PL - 14.2, 8.4, VIDAL], [PL - 11.6, 10.2, SERGI]];
@@ -184,7 +184,7 @@ function barWalkers(c, t, ex, opt = {}) {
 function shotHook(t) {
   const c = lookCam(PL - 17, 15, -8, PL - 6, 0, 9, 1150, H * 0.38);
   const ex = []; barWalkers(c, 0, ex, { frozen: true, w0: 47.0 });
-  actor(c, 0, { keys: [[0, PL - 3.4, PW - 2.3]], look: LIV2(TRENT, { expr: 'smug' }), face: CK2 }, ex);
+  actor(c, 0, { keys: [[0, PL - 4.6, PW - 0.7]], look: LIV2(TRENT, { expr: 'smug' }), face: CK2 }, ex);
   actor(c, 0, { keys: [[0, ORP2[0], ORP2[1]]], look: LIV2(ORIGI, { expr: 'focus' }), face: CK2, act: () => ({ pose: READY }) }, ex);
   actor(c, 0, { keys: [[0, PL - 7.4, PW - 4.6]], look: LIV2(SHAQIRI, { expr: 'focus' }), face: CK2, act: () => ({ pose: runCyc(1.2, 0.3) }) }, ex);
   keeper(c, 0, { x: PL - 0.7, z: 1.0, look: LIVP(TERST, 'gkbar') }, ex);
@@ -196,10 +196,11 @@ function shotHook(t) {
   const lab = (p, txt, k, col) => { const q = P(c, p); if (!q) return; const x = 540 + (q[0] - 540) * (1 + 0.05 * t), y = 760 + (q[1] - 760) * (1 + 0.05 * t); nameTag(x, y, txt, k, col, col === '#ffffff' ? INK : '#fff', 30); };
   const nl = typeof REW !== 'undefined' && REW ? 0 : 1; const k1 = nl * seg(t, 1.0, 1.2), k2 = nl * seg(t, 1.7, 1.9), k3 = nl * seg(t, 2.4, 2.6);
   lab([BW2[0][0], 2.45, BW2[0][1]], 'NOT LOOKING', k1, '#e23b2e'); lab([BW2[1][0], 2.45, BW2[1][1]], 'NOT LOOKING', k1, '#e23b2e');
-  lab([ORP2[0], 2.45, ORP2[1]], 'UNMARKED', k2, '#2fa36b'); lab([PL - 3.4, 2.45, PW - 2.3], 'TRENT', k3, '#ffffff');
+  lab([ORP2[0], 2.45, ORP2[1]], 'UNMARKED', k2, '#2fa36b'); lab([PL - 4.6, 2.45, PW - 0.7], 'TRENT', k3, '#ffffff');
   tag(540, 1580, "79'", seg(t, 0.25, 0.45), '#ffd23f', INK, 90, -4);
   if (t > 3.6) { const rw = seg(t, 3.6, T.s1b + 1.75); filterAll(`grayscale(${rw}) contrast(${1 + rw * 0.3})`); }
 }
+const CROUCH_PLACE = { tor: -66, head: 24, fx: 0.7, lL1: 70, lL2: 112, lR1: 86, lR2: 116, aL1: 55, aL2: 70, aR1: 45, aR2: 60 };
 // ---------- S11: the ball boy gets it back to Trent ----------
 function shot11(t) {
   const t0 = T.s11, u = ease(seg(t, t0, T.s12));
@@ -209,10 +210,10 @@ function shot11(t) {
   const bbPose = t < thr - 0.35 ? mixPose(IDLE, { aR1: 60, aR2: 0 }, seg(t, 42.6, 42.9)) : t < thr + 0.25 ? keyT([[thr - 0.35, { tor: -80, head: -6, fx: 0.6, lL1: 104, lL2: 90, lR1: 76, lR2: 90, aL1: 110, aL2: 90, aR1: -150, aR2: -130 }], [thr, { tor: -100, head: 6, fx: 0.6, lL1: 96, lL2: 92, lR1: 84, lR2: 88, aL1: 120, aL2: 90, aR1: 10, aR2: 20 }], [thr + 0.25, IDLE]], t) : mixPose(IDLE, F_ARMS_UP, seg(t, 45.0, 45.3));
   ex.push(fig(c, [BB2[0], 0, BB2[1]], bbPose, LIVP({ hair: 'flat', hairCol: '#6a4422', skin: SK.fair }, 'ballboy', { dir: faceDir(c, BB2, TSPOT), expr: t > land ? 'joy' : 'focus' }), 0.85));
   // Trent jogs to the flag, takes the ball, places it
-  actor(c, t, { keys: [[t0, PL - 6.2, PW - 3.6], [42.9, TSPOT[0], TSPOT[1]]], look: LIV2(TRENT, { expr: t > land ? 'smug' : 'focus' }), face: (tt) => tt < 42.9 ? null : tt < place ? BB2 : [PL - 7, 2],
-    act: (tt, st, lo) => tt > 43.3 && tt < land + 0.1 ? { pose: mixPose(IDLE, F_HOLD_OUT, seg(tt, 43.3, 43.6)) } : tt >= land + 0.1 && tt < place + 0.5 ? { pose: keyT([[land + 0.1, F_HOLD_OUT], [place, { tor: -30, head: 30, fx: 0.7, lL1: 70, lL2: 110, lR1: 95, lR2: 120, aL1: 60, aL2: 80, aR1: 50, aR2: 75 }], [place + 0.5, IDLE]], tt) } : null }, ex);
+  actor(c, t, { keys: [[t0, PL - 6.2, PW - 3.6], [42.9, TSPOT[0], TSPOT[1]]], look: LIV2(TRENT, { expr: t > land ? 'smug' : 'focus' }), face: (tt) => tt < 42.9 ? null : tt < land + 0.15 ? BB2 : tt < place + 0.45 ? [CBALL[0], CBALL[2]] : [PL - 7, 2],
+    act: (tt, st, lo) => tt > 43.3 && tt < land + 0.1 ? { pose: mixPose(IDLE, F_HOLD_OUT, seg(tt, 43.3, 43.6)) } : tt >= land + 0.1 && tt < place + 0.5 ? { pose: keyT([[land + 0.1, F_HOLD_OUT], [place - 0.1, CROUCH_PLACE], [place + 0.1, CROUCH_PLACE], [place + 0.5, IDLE]], tt), hy: -0.12 * Math.sin(Math.PI * seg(tt, land + 0.1, place + 0.5)) } : null }, ex);
   BW2.slice(0, 4).forEach(([x, z, who], j) => actor(c, t, { keys: [[t0, x + 3, z + 0.6], [T.s12, x + 0.6, z + 0.1]], look: BAR2(who, { expr: 'think' }), seed: j }, ex));
-  const p0 = [BB2[0] - 0.3, 1.9, BB2[1] + 0.2], p1 = [TSPOT[0] - 0.05, 1.05, TSPOT[1] + 0.3];
+  const p0 = [BB2[0] - 0.3, 1.9, BB2[1] + 0.2], p1 = [TSPOT[0] + 0.3, 1.0, TSPOT[1] - 0.15];
   const bp = t < thr ? [BB2[0] + 0.25, 1.15, BB2[1]] : t < land ? (k => [lerp(p0[0], p1[0], k), lerp(p0[1], p1[1], k) + 1.2 * Math.sin(k * Math.PI), lerp(p0[2], p1[2], k)])(seg(t, thr, land)) : t < place ? p1 : CBALL;
   ex.push(ballItem(c, t > land && t < place ? [lerp(p1[0], CBALL[0], seg(t, place - 0.3, place)), lerp(p1[1], 0.17, seg(t, place - 0.3, place)), lerp(p1[2], CBALL[2], seg(t, place - 0.3, place))] : bp, t < land ? t * 6 : 0));
   anfF(c, t, {}, ex);
@@ -226,8 +227,8 @@ function shot12(t) {
   const t0 = T.s12, kick = 48.4, arrive = 49.75;
   const c = lookCam(PL - 17, 15, -8, PL - 6, 0, 9, 1150, H * 0.38);
   const ex = []; barWalkers(c, t, ex, { w0: t0 - 1.6, kick });
-  const trK = [[t0, TSPOT[0], TSPOT[1]], [t0 + 0.2, TSPOT[0], TSPOT[1]], [47.1, PL - 3.4, PW - 2.3], [47.6, PL - 3.4, PW - 2.3], [kick - 0.02, CBALL[0] - 0.5, CBALL[1] - 0.25], [kick + 0.5, CBALL[0] - 0.1, CBALL[1] - 0.4]];
-  actor(c, t, { keys: trK, look: LIV2(TRENT, { expr: t > 47.2 ? 'smug' : 'focus' }), face: (tt) => tt < 46.95 ? null : tt < kick + 0.4 ? [CK2[0], CK2[1]] : ORP2,
+  const trK = [[t0, TSPOT[0], TSPOT[1]], [t0 + 0.2, TSPOT[0], TSPOT[1]], [47.1, PL - 4.6, PW - 0.7], [47.75, PL - 4.6, PW - 0.7], [kick - 0.02, CBALL[0] - 0.45, CBALL[2] + 0.05], [kick + 0.5, CBALL[0] - 0.05, CBALL[2] - 0.35]];
+  actor(c, t, { keys: trK, look: LIV2(TRENT, { expr: t > 47.2 ? 'smug' : 'focus' }), face: (tt) => tt < 47.1 ? null : tt < kick + 0.3 ? [CBALL[0], CBALL[2]] : ORP2,
     act: (tt, st, lo) => tt > kick - 0.32 && tt < kick + 0.75 ? { pose: kickPose(tt - kick, runCyc(lo.ph, 0.8), { power: 0.7 }) } : null }, ex);
   actor(c, t, { keys: [[t0, PL - 10.2, PW - 7.2], [kick, PL - 6.0, PW - 4.0], [49.6, PL - 5.4, PW - 3.6]], look: LIV2(SHAQIRI, { expr: 'focus' }), face: (tt) => tt < kick ? CK2 : ORP2 }, ex);
   actor(c, t, { keys: [[t0, ORP2[0] - 0.5, ORP2[1]], [kick, ORP2[0] - 0.5, ORP2[1]], [arrive, ORP2[0] - 0.05, ORP2[1] - 0.1]], look: LIV2(ORIGI, { expr: 'focus' }), face: (tt) => tt < kick ? [PL - 3, PW - 2] : CK2,
