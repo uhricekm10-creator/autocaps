@@ -353,7 +353,7 @@ function shot9(t) {
   const ex = [];
   const rx = lerp(-0.3, -1.3, seg(t, t0, 35.0)), wx = lerp(2.6, 1.0, seg(t, 35.0, T.s10));
   ex.push(fig(c, [rx, 0, -PW + 1.2], mixPose(F_STAND, { tor: -84, head: 18, fx: 0.3, lL1: 100, lL2: 96, lR1: 70, lR2: 92, aL1: 140, aL2: 60, aR1: 60, aR2: 90 }, 0.5 + 0.5 * Math.sin(t * 6)), LIVP(ROBBO, 'liv', { dir: -1, expr: 'strain' }), 1.1));
-  ex.push(fig(c, [wx, 0, -PW - 1.6], t > 35.0 ? runPose(t * 9, -80) : F_STAND, LIVP(WIJNAL, 'liv', { dir: -1, front: t <= 35, expr: 'focus' }), 1.1));
+  ex.push(fig(c, [wx, 0, -PW - 1.6], t > 35.0 ? runCyc(t * 9, 0.55) : F_STAND, LIVP(WIJNAL, 'liv', { dir: -1, front: t <= 35, expr: 'focus' }), 1.1));
   ex.push(fig(c, [3.4, 0, -PW - 2.2], mixPose(F_STAND, F_ARMS_UP, 0.3 + 0.3 * Math.sin(t * 4)), LIVP(KLOPP, 'klopp', { front: true, expr: 'laugh' }), 1.12));
   anfF(c, t, {}, ex);
   tag(540, 140, 'HALF-TIME', seg(t, t0 + 0.05, t0 + 0.25), '#ffffff', INK, 60, -3);

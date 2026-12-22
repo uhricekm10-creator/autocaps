@@ -27,3 +27,15 @@ const HENDO = { hair: 'flat', hairCol: '#7a5230', skin: SK.pale, stubble: 'rgba(
 const LIVP = (who, kitId = 'liv', extra = {}) => Object.assign(kit(kitId), who, extra);
 const GEN = [['flat', '#2a1a10', SK.fair], ['curly', '#120c08', SK.med], ['flat', '#a07840', SK.pale], ['buzz', '#120c08', SK.dark], ['slick', '#1a120c', SK.olive]];
 const genLook = (kitId, i, extra) => Object.assign(kit(kitId), { hair: GEN[i % 5][0], hairCol: GEN[i % 5][1], skin: GEN[i % 5][2], num: [3, 4, 8, 18, 20, 21, 5, 6][i % 8] }, extra);
+// supporting cast for the real build-ups
+const VVD = { hair: 'buzz', hairCol: '#120c08', skin: SK.brown, beard: 'short', beardCol: '#120c08', num: 4 };
+const MATIP = { hair: 'buzz', hairCol: '#120c08', skin: SK.deep, num: 32 };
+const MANE = { hair: 'buzz', hairCol: '#120c08', skin: SK.deep, beard: 'thin', beardCol: '#120c08', num: 10 };
+const SHAQIRI = { hair: 'flat', hairCol: '#1a120c', skin: SK.fair, beard: 'short', beardCol: '#1a120c', num: 23 };
+const ALBA = { hair: 'slick', hairCol: '#2a1a10', skin: SK.olive, beard: 'short', beardCol: '#2a1a10', num: 18 };
+const PIQUE = { hair: 'flat', hairCol: '#3a2614', skin: SK.fair, beard: 'short', beardCol: '#3a2614', num: 3 };
+const LENGLET = { hair: 'slick', hairCol: '#1a120c', skin: SK.fair, stubble: 'rgba(40,25,15,0.5)', num: 15 };
+const BUSQ = { hair: 'flat', hairCol: '#1a120c', skin: SK.olive, beard: 'thin', beardCol: '#1a120c', num: 5 };
+const SERGI = { hair: 'slick', hairCol: '#2a1a10', skin: SK.olive, num: 20 };
+const VIDAL = { hair: 'buzz', hairCol: '#120c08', skin: SK.tan, beard: 'short', beardCol: '#120c08', num: 22 };
+const COUTINHO = { hair: 'flat', hairCol: '#1a120c', skin: SK.olive, num: 7 };
