@@ -1,6 +1,7 @@
 // YouTube thumbnails in the "split + two scoreboards" style
 const BADGE = { LIV: ['#c8102e', '#fff'], BAR: ['#a50044', '#ffd23f'], PSG: ['#1d2a5a', '#e30613'], MIL: ['#141414', '#d0021b'], MUN: ['#da291c', '#ffd23f'], BAY: ['#7c1631', '#ffffff'] };
-function badge(x, y, r, ab) { const [c1, c2] = BADGE[ab]; ctx.save(); ctx.translate(x, y);
+function badge(x, y, r, ab) { const CI = (window.CREST || {})[ab]; if (CI) { const k = Math.min(2.25 * r / CI.width, 2.25 * r / CI.height), w = CI.width * k, h = CI.height * k; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 14; ctx.drawImage(CI, x - w / 2, y - h / 2, w, h); ctx.restore(); return; }
+  const [c1, c2] = BADGE[ab]; ctx.save(); ctx.translate(x, y);
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
   ctx.fillStyle = c1; ctx.beginPath(); ctx.arc(0, 0, r * 0.88, 0, 7); ctx.fill();
   ctx.strokeStyle = c2; ctx.lineWidth = r * 0.1; ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, 7); ctx.stroke();
@@ -35,12 +36,12 @@ function renderThumb(o) {
   // neon divider
   ctx.save(); const dg = ctx.createLinearGradient(0, 0, 0, H); ['#00e5ff', '#ffe600', '#ff8a00', '#ff3df2', '#7a5cff'].forEach((c, i) => dg.addColorStop(i / 4, c));
   ctx.strokeStyle = dg; ctx.lineWidth = 10; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 25; ctx.beginPath(); ctx.moveTo(975, 0); ctx.lineTo(945, H); ctx.stroke(); ctx.restore();
-  bigTitle(o.title, 170, o.size || 250);
+  bigTitle(o.title, o.ty || 170, o.size || 250);
   board(470, 790, o.b1[0], o.b1[1], o.b1[2], o.b1[3]); board(1450, 790, o.b2[0], o.b2[1], o.b2[2], o.b2[3]);
   if (o.chibi) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(960, 1060, 150, 22, 0, 0, 7); ctx.fill(); drawMan(960, 830, 1.35, F_STAND, Object.assign({}, o.chibi, { front: true, expr: 'shock' })); }
 }
 const THUMBS = {
-  A: { title: 'INSANE COMEBACKS!', L: ['p2', 1.0, 0.3, 0.2, 200], R: ['p5', 1.1, 0.6, 0.3], b1: ['FIRST LEG', 'BAR', '3-0', 'LIV'], b2: ['SECOND LEG', 'LIV', '4-0', 'BAR'] },
+  A: { title: 'INSANE COMEBACKS!', size: 175, ty: 125, L: ['p2', 1.0, 0.3, 0.2, 200], R: ['p5', 1.1, 0.6, 0.3], b1: ['FIRST LEG', 'BAR', '3-0', 'LIV'], b2: ['SECOND LEG', 'LIV', '4-0', 'BAR'] },
   B: { title: 'INSANE COMEBACK!', L: ['p7', 1.05, 0.5, 0.15, 230], R: ['p14', 1.0, 0.5, 0.2, 220], b1: ['FIRST LEG', 'PSG', '4-0', 'BAR'], b2: ['SECOND LEG', 'BAR', '6-1', 'PSG'] },
   C: { title: '0-3 AT HALF-TIME…', size: 230, L: ['p13', 1.15, 0.5, 0.35], R: ['p18', 1.2, 0.5, 0.3], b1: ['HALF-TIME', 'MIL', '3-0', 'LIV'], b2: ['FULL TIME', 'MIL', '3-3', 'LIV'] },
   D: { title: 'IN 3 MINUTES!', L: ['m25', 1.1, 0.5, 0.3, 120], R: ['m21', 1.2, 0.5, 0.35], b1: ["90TH MINUTE", 'MUN', '0-1', 'BAY'], b2: ['FULL TIME', 'MUN', '2-1', 'BAY'] },
