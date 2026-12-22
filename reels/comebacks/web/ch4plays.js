@@ -264,3 +264,11 @@ function A_shot13(t) {
   scoreBug(t, 1, 'LIV', t > 49.97 ? 4 : 3, 0, 'BAR', "79'", t > 49.97 ? 'AGG 4–3' : 'AGG 3–3');
   const k = seg(t, 49.97, 50.12); if (k > 0) { bigTextP(540, 420, '4–0!', k, 220, '#ffd23f', -5); stampP(540, 1610, 'ORIGI!', seg(t, 50.05, 50.2), '#c8102e', -5, 100); }
 }
+// sound events on the old TA timeline
+A_shot3.ev = [['soft', 11.42], ['kick', 11.76], ['net', 11.98], ['cheer', 12.0]];
+A_shot4.ev = [['kick', 13.66], ['clang', 13.92], ['kick', 14.48], ['net', 14.72], ['cheer', 14.75], ['kick', 16.25], ['net', 17.2], ['roar', 17.2]];
+A_shot8.ev = [['soft', 30.02], ['kick', 30.48], ['save', 30.64], ['kick', 31.0], ['net', 31.2], ['roar', 31.2]];
+A_shot10.ev = [['soft', 37.2], ['kick', 37.62], ['net', 37.88], ['roar', 37.95], ['soft', 38.52], ['head', 38.9], ['net', 39.2], ['roar', 39.2]];
+A_shot11.ev = [['save', 44.25]];
+A_shot12.ev = [['ooh', 45.6], ['soft', 48.4]];
+A_shot13.ev = [['kick', 49.75], ['net', 49.95], ['roar', 50.0]];

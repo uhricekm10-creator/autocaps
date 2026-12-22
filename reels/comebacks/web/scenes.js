@@ -193,3 +193,33 @@ function collapse(t, t0) {
   ex.push(fig(c, [5, 0, 2], runCyc(t * 9, 1), Object.assign(MUL(SOLSKJAER), { dir: 1, expr: 'joy' }), 1.05));
   camp99F(c, t, { cheer: true }, ex);
 }
+// ---------- Trent carries the ball down the right before his 54' cross (leads straight into A_shot10 at old t=37.0) ----------
+function trentRun(t, t0, t1) {
+  const D = t1 - t0, u = clamp((t - t0) / D) * D, k = clamp((t - t0) / D);
+  const tx = lerp(PL - 33, PL - 17.0, k), tz = lerp(19.5, 16.2, k);
+  const c = lookCam(tx - 9, 4.2, tz - 9.5, tx + 3, 0.6, tz - 1.5, 1500, H * 0.52); const ex = [];
+  const trK = [[0, PL - 33, 19.5], [D, PL - 17.0, 16.2]];
+  actor(c, u, { keys: trK, look: LIV2(TRENT, { expr: 'focus' }), face: null }, ex);
+  actor(c, u, { keys: [[0, PL - 31, 15.5], [D, PL - 18.4, 12.4]], look: BAR2(ALBA, { expr: 'focus' }), face: null }, ex);
+  actor(c, u, { keys: [[0, PL - 30, 2.5], [D, PL - 15.4, 0.6]], look: LIV2(WIJNAL, { expr: 'focus' }), face: null }, ex);
+  actor(c, u, { keys: [[0, PL - 25, -6.5], [D, PL - 11.0, -4.4]], look: LIV2(MANE, { expr: 'focus' }), face: null }, ex);
+  actor(c, u, { keys: [[0, PL - 22, 5], [D, PL - 11.6, 3.0]], look: BAR2(LENGLET, { expr: 'focus' }), face: null }, ex);
+  ex.push(ballItemR(c, dribble(trk(trK, u), 0.6), t));
+  stage(c, t, anfF, ex, false);
+  scoreBug(t, 1, 'LIV', 1, 0, 'BAR', "54'", 'AGG 1–3');
+  const q = P(c, [tx, 2.6, tz]); if (q) nameTag(q[0], q[1], 'TRENT', seg(t, WD('a8', 'trent') - 0.15, WD('a8', 'trent') + 0.1), '#ffffff', INK, 30);
+  matchClock(W - 300, 150, seg(t, t0, t0 + 0.3) * (1 - seg(t, t1 - 0.6, t1 - 0.3)), "54'", '#ffcf4a');
+}
+// ---------- "two minutes later" bridge ----------
+function minutesLater(t, t0, min, txt, bug) {
+  const u = t - t0; stadBG(anfF, u, -2.4 + u * 0.05); ctx.fillStyle = 'rgba(8,10,22,0.35)'; ctx.fillRect(0, 0, W, H);
+  matchClock(W / 2, 420, seg(u, 0, 0.25), min, '#ffcf4a'); ribbon(W / 2, 650, txt, seg(u, 0.15, 0.4), '#ffffff', INK, 80, -3);
+  scoreBug(t, 1, ...bug);
+}
+// ---------- minute bridge: live stadium sweep + the match clock (covers "54th minute…" before the action) ----------
+function clockBridge(t, t0, stad, min, bug) {
+  const u = t - t0; stad(orbitCam(u, 0, 0, 44 - u * 2.5, 14 - u * 1.2, -1.75, 0.06, 1150, 5), t, { cheer: false });
+  const g = ctx.createLinearGradient(0, 0, 0, H * 0.5); g.addColorStop(0, 'rgba(8,10,22,0.45)'); g.addColorStop(1, 'rgba(8,10,22,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.5);
+  matchClock(W / 2, 300, seg(u, 0, 0.25), min, '#ffcf4a');
+  if (bug) scoreBug(t, 1, ...bug);
+}

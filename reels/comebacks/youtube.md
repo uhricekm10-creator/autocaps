@@ -15,10 +15,10 @@ Istanbul, La Remontada, Anfield or 1999 – which comeback is the greatest? 👇
 ## Kapitoly (vlož pod popisek)
 0:00 Intro
 0:19 #4 Liverpool 4–0 Barcelona (2019)
-2:05 #3 Barcelona 6–1 PSG (2017)
+2:04 #3 Barcelona 6–1 PSG (2017)
 3:39 #2 AC Milan 3–3 Liverpool, Istanbul (2005)
-5:24 #1 Man Utd 2–1 Bayern Munich (1999)
-6:54 Honourable mentions
+5:23 #1 Man Utd 2–1 Bayern Munich (1999)
+6:52 Honourable mentions
 
 ## Hashtagy
 #football #comeback #championsleague #liverpool #barcelona #manchesterunited #istanbul2005 #laremontada #soccer #footballhistory
