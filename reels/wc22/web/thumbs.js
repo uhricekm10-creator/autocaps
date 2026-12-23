@@ -97,3 +97,23 @@ const ALT = {
     ctx.strokeStyle = '#ffe600'; ctx.lineWidth = 12; for (const x of [680, 1320]) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - 80, H); ctx.stroke(); } vign(0.5);
     stroked('6 GOALS.', 330, 150, 130, '#ffffff', '#0b1440', 18, 'center', -4, 560); stroked('2 COMEBACKS.', 960, 150, 120, '#9cc8ff', '#0b1440', 18, 'center', -4, 560); stroked('PENALTIES.', 1600, 150, 130, '#ffe600', '#0b1440', 18, 'center', -4, 560); miniBoard(W / 2, 930, 0.9); },
 };
+// ---- minimalist set ----
+function mtext(txt, x, y, size, fill = '#fff', align = 'center') { ctx.save(); ctx.font = `900 ${size}px Inter`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 6; ctx.fillStyle = fill; ctx.fillText(txt, x, y); ctx.restore(); }
+function dimEdge(side, a = 0.75) { const g = side === 'b' ? ctx.createLinearGradient(0, H * 0.45, 0, H) : side === 't' ? ctx.createLinearGradient(0, H * 0.55, 0, 0) : side === 'l' ? ctx.createLinearGradient(W * 0.6, 0, 0, 0) : ctx.createLinearGradient(W * 0.4, 0, W, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+function photo(key, z, fx, fy, f = 'contrast(1.1) saturate(1.2)') { ctx.save(); ctx.filter = f; full(key, z, fx, fy); ctx.restore(); }
+Object.assign(ALT, {
+  M1: () => { photo('w11hd', 1.06, 0.62, 0.5); const sp = ctx.createRadialGradient(1500, 620, 150, 1500, 620, 1300); sp.addColorStop(0, 'rgba(0,0,0,0)'); sp.addColorStop(1, 'rgba(0,0,0,0.8)'); ctx.fillStyle = sp; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.shadowColor = '#ff2a2a'; ctx.shadowBlur = 30; ctx.strokeStyle = '#ff3030'; ctx.lineWidth = 14; ctx.beginPath(); ctx.ellipse(1560, 700, 215, 135, -0.15, 0, 7); ctx.stroke(); ctx.restore();
+    mtext('THIS SAVE.', 80, 150, 160, '#fff', 'left'); },
+  M2: () => { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W / 2, H); ctx.clip(); ctx.filter = 'contrast(1.1) saturate(1.2)'; coverDraw(ctx, PHI.w14, W / 4, H / 2, W / 2, H, 1.25, 0.7, 0.25); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(W / 2, 0, W / 2, H); ctx.clip(); ctx.filter = 'contrast(1.1) saturate(1.2)'; coverDraw(ctx, PHI.x15, W * 0.75, H / 2, W / 2, H, 1.15, 0.66, 0.3); ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.fillRect(W / 2 - 3, 0, 6, H); dimEdge('t', 0.75); mtext('3–3', W / 2, 175, 230); },
+  M3: () => { photo('w21', 1.2, 0.0, 0.1); dimEdge('l', 0.9); mtext('LAST', 70, 430, 150, '#fff', 'left'); mtext('CHANCE.', 70, 580, 150, '#ffd21a', 'left'); },
+  M4: () => { photo('w19', 1.1, 0.5, 0.2); dimEdge('t', 0.6); mtext('FINALLY.', 60, 120, 150, '#fff', 'left'); },
+  M5: () => { const g = ctx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 1100); g.addColorStop(0, '#24366e'); g.addColorStop(1, '#070c22'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const gl = ctx.createRadialGradient(W / 2, 560, 20, W / 2, 560, 500); gl.addColorStop(0, 'rgba(255,214,90,0.45)'); gl.addColorStop(1, 'rgba(255,214,90,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+    wcTrophy(W / 2, 1000, 1.9, 1, 1);
+    for (const x of [430, 1490]) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, 905, 170, 26, 0, 0, 7); ctx.fill(); }
+    drawMan(430, 700, 1.6, F_STAND, ARG(MESSI22, { dir: 1, front: true, expr: 'serious' })); drawMan(1490, 700, 1.6, F_STAND, FRA(MBAPPE, { dir: -1, front: true, expr: 'serious' })); mtext('WHO WINS?', W / 2, 140, 150); },
+  M6: () => { photo('w13', 1.1, 0.5, 0.5); dimEdge('t', 0.75); mtext('4–2', W / 2, 190, 260, '#fff'); },
+});
