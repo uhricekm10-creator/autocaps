@@ -47,3 +47,31 @@ const THUMBS = {
   A: { title: 'GREATEST FINAL EVER!', size: 190, ty: 130, L: ['w21', 1.05, 0.5, 0.15], R: ['x15', 1.15, 0.62, 0.3], b1: ['FULL TIME', 'ARG', '3-3', 'FRA'], b2: ['PENALTIES', 'ARG', '4-2', 'FRA'] },
   B: { title: 'MESSI vs MBAPPÉ', size: 220, ty: 140, L: ['w19', 1.1, 0.5, 0.2], R: ['w0', 1.15, 0.62, 0.3], b1: ['FULL TIME', 'ARG', '3-3', 'FRA'], b2: ['PENALTIES', 'ARG', '4-2', 'FRA'] },
 };
+// ---- alternative layouts ----
+function stroked(txt, x, y, size, fill, stroke = '#0b1440', lw = 18, align = 'left', rot = -4, maxW = 1800) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot * D2R); ctx.font = `italic 900 ${size}px Inter`; const w = ctx.measureText(txt).width; if (w > maxW) ctx.scale(maxW / w, maxW / w);
+  ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 30; ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeText(txt, 0, 0); ctx.shadowBlur = 0; ctx.fillStyle = fill; ctx.fillText(txt, 0, 0); ctx.restore(); }
+function full(key, z, fx, fy) { coverDraw(ctx, PHI[key], W / 2, H / 2, W, H, z, fx, fy); }
+function miniBoard(x, y, s) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 30; ctx.fillStyle = '#0b1440'; ctx.fillRect(-330, -80, 660, 160); ctx.shadowBlur = 0;
+  badge(-250, 0, 62, 'ARG'); badge(250, 0, 62, 'FRA'); ctx.fillStyle = '#fff'; ctx.font = '900 120px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('3-3', 0, 6);
+  ctx.fillStyle = '#ffe600'; ctx.fillRect(-330, 80, 660, 56); ctx.fillStyle = '#0b1440'; ctx.font = '900 40px Inter'; ctx.fillText('4-2 ON PENALTIES', 0, 110); ctx.restore(); }
+function circleArrow(cx, cy, r, ax, ay) { ctx.save(); ctx.strokeStyle = '#ff2a2a'; ctx.lineWidth = 16; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.8, -0.2, 0, 7); ctx.stroke();
+  const a = Math.atan2(cy - ay, cx - ax), ex = cx - Math.cos(a) * r * 1.05, ey = cy - Math.sin(a) * r * 0.85; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.fillStyle = '#ff2a2a'; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - 60 * Math.cos(a - 0.45), ey - 60 * Math.sin(a - 0.45)); ctx.lineTo(ex - 60 * Math.cos(a + 0.45), ey - 60 * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); ctx.restore(); }
+function vign(a = 0.65) { const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${a})`); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); }
+const ALT = {
+  C: () => { full('w21', 1.12, 0.12, 0.08); const g = ctx.createLinearGradient(0, 0, W * 0.65, 0); g.addColorStop(0, 'rgba(5,10,30,0.92)'); g.addColorStop(1, 'rgba(5,10,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); vign(0.4);
+    stroked('5 WORLD CUPS.', 70, 250, 140, '#ffffff', '#0b1440', 18, 'left', -4, 900); stroked('0 TROPHIES.', 70, 430, 150, '#9cc8ff', '#0b1440', 18, 'left', -4, 900); stroked('LAST CHANCE.', 70, 640, 175, '#ffe600', '#0b1440', 22, 'left', -4, 820); miniBoard(470, 900, 0.95); },
+  D: () => { full('w11', 1.12, 0.62, 0.45); vign(0.55); const g = ctx.createLinearGradient(0, 0, 0, 380); g.addColorStop(0, 'rgba(0,0,0,0.7)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 380);
+    stroked('THIS SAVE', W / 2, 140, 190, '#ffffff', '#0b1440', 22, 'center', -3); stroked('WON A WORLD CUP', W / 2, 960, 150, '#ffe600', '#0b1440', 20, 'center', -3); circleArrow(1520, 680, 170, 1820, 330);
+    ctx.save(); ctx.fillStyle = '#ff2a2a'; ctx.translate(250, 520); ctx.rotate(-6 * D2R); ctx.fillRect(-180, -60, 360, 120); ctx.fillStyle = '#fff'; ctx.font = 'italic 900 80px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText("120+3'", 0, 4); ctx.restore(); },
+  E: () => { navyBG(0); const gl = ctx.createRadialGradient(W / 2, 600, 30, W / 2, 600, 560); gl.addColorStop(0, 'rgba(255,214,90,0.55)'); gl.addColorStop(1, 'rgba(255,214,90,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+    wcTrophy(W / 2, 1010, 1.75, 1, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(420, 1040, 220, 34, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(1500, 1040, 220, 34, 0, 0, 7); ctx.fill();
+    drawMan(420, 830, 1.85, Object.assign({}, F_POINT, { aL1: -40 }), ARG(MESSI22, { dir: 1, front: true, expr: 'serious' })); drawMan(1500, 830, 1.85, F_CROSS, FRA(MBAPPE, { dir: -1, front: true, expr: 'smug' }));
+    stroked('MESSI vs MBAPPÉ', W / 2, 135, 170, '#ffffff', '#0b1440', 22, 'center', -3); stroked('3-3', W / 2 - 540, 330, 120, '#ffe600', '#0b1440', 20, 'center', -8); stroked('PENS!', W / 2 + 540, 330, 110, '#ff4a4a', '#ffffff', 16, 'center', 6); },
+  F: () => { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); const cols = [['w14', 0.85, 0.2], ['x15', 0.6, 0.3], ['w11', 0.9, 0.4]];
+    cols.forEach(([k, fx, fy], i) => { ctx.save(); ctx.beginPath(); ctx.moveTo(i * 640 + 40, 0); ctx.lineTo(i * 640 + 680 + 40, 0); ctx.lineTo(i * 640 + 640 - 40, H); ctx.lineTo(i * 640 - 40 - 40, H); ctx.closePath(); ctx.clip(); coverDraw(ctx, PHI[k], i * 640 + 320, H / 2, 760, H, 1.1, fx, fy); ctx.restore(); });
+    ctx.strokeStyle = '#ffe600'; ctx.lineWidth = 12; for (const x of [680, 1320]) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - 80, H); ctx.stroke(); } vign(0.5);
+    stroked('6 GOALS.', 330, 150, 130, '#ffffff', '#0b1440', 18, 'center', -4, 560); stroked('2 COMEBACKS.', 960, 150, 120, '#9cc8ff', '#0b1440', 18, 'center', -4, 560); stroked('PENALTIES.', 1600, 150, 130, '#ffe600', '#0b1440', 18, 'center', -4, 560); miniBoard(W / 2, 930, 0.9); },
+};
