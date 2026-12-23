@@ -32,11 +32,11 @@ function messiTrophy(t, t0, o = {}) {
 function vsScene(t, t0) {
   const u = t - t0; lusBG(t, -1.9, 0.5);
   for (const [i, lk, nm, sub, col] of [[0, ARG(MESSI22), 'LIONEL MESSI', 'ARGENTINA · 35', '#75aadb'], [1, FRA(MBAPPE), 'KYLIAN MBAPPÉ', 'FRANCE · 23', '#1f2a52']]) {
-    const k = seg(u, 0.1 + i * 0.25, 0.45 + i * 0.25); if (k <= 0) continue; const x = i ? 1460 : 460, s = eBack(k);
+    const k = seg(u, 0 + i * 0.12, 0.3 + i * 0.12); if (k <= 0) continue; const x = i ? 1460 : 460, s = eBack(k);
     ctx.save(); ctx.translate(x, 0); ctx.scale(s, 1); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0, 940, 200, 32, 0, 0, 7); ctx.fill();
     drawMan(0, 700, 1.9, F_CROSS, Object.assign({}, lk, { dir: i ? -1 : 1, front: true, expr: 'serious' })); ctx.restore();
-    tag(x, 110, nm, k, col, i ? '#ffffff' : INK, 56, i ? 3 : -3); tag(x, 192, sub, seg(u, 0.5 + i * 0.25, 0.8 + i * 0.25), '#ffffff', INK, 36, i ? 3 : -3); }
-  bigText(W / 2, 520, 'VS', seg(u, 0.6, 0.9), 200, '#ffd23f', -4);
+    tag(x, 110, nm, k, col, i ? '#ffffff' : INK, 56, i ? 3 : -3); tag(x, 192, sub, seg(u, 0.2 + i * 0.12, 0.45 + i * 0.12), '#ffffff', INK, 36, i ? 3 : -3); }
+  bigText(W / 2, 520, 'VS', seg(u, 0.25, 0.5), 200, '#ffd23f', -4);
   const kh = seg(t, WD('c3', 'holders') - 0.15, WD('c3', 'holders') + 0.15); if (kh > 0) ribbon(1460, 1000, 'THE HOLDERS · WORLD CHAMPIONS 2018', kh, '#1f2a52', '#ffffff', 34, -2);
   const kp = seg(t, WD('c3', 'teammate') - 0.15, WD('c3', 'teammate') + 0.15); if (kp > 0) ribbon(W / 2, 730, 'TEAMMATES AT PSG', kp, '#e23b2e', '#ffffff', 52, -3);
 }

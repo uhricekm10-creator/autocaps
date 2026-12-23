@@ -5,7 +5,7 @@ function vinv(p, K) { if (p <= K[0][1]) return K[0][0] + (p - K[0][1]); for (let
 const PLOG = []; function PLAY(fn, t0, t1, K, o = {}) {
   K = K.slice(); let tS = t0;
   if (!o.raw) { const tB = Math.min(vinv(-0.12, K), t1 - 0.5);
-    if (pmap(t0, K) < -0.35 && o.pre && tB - t0 > 0.9) { tS = tB; const [mn, stad] = o.pre, b0 = o.bug ? o.bug(-9) : null, ta = t0; S(ta, t => clockBridge(t, ta, stad, mn, b0)); }
+    if (pmap(t0, K) < -0.35 && o.pre && tB - t0 > 0.9) { tS = Math.min(tB, t0 + 1.2); if (tS < tB) K = [[tS, 0], ...K.filter(k => k[0] > tS + 0.05)]; const [mn, stad] = o.pre, b0 = o.bug ? o.bug(-9) : null, ta = t0; S(ta, t => clockBridge(t, ta, stad, mn, b0)); }
     else if (pmap(t0, K) < 0) K = [[t0, 0], ...K.filter(k => k[0] > t0 + 0.05)]; }
   PLOG.push([fn.name, +tS.toFixed(2), +t1.toFixed(2), +pmap(tS, K).toFixed(2), +pmap(t1, K).toFixed(2), +(fn.dur || 0)]);
   S(tS, t => { const pt = pmap(t, K); CAMX = o.cam || null; fn(pt); CAMX = null; if (o.bug) { const b = o.bug(pt); if (b) scoreBug(t, 1, ...b); } if (o.replay) replayBug(t, seg(t, tS, tS + 0.15)); if (o.over) o.over(t, pt); });
@@ -34,8 +34,8 @@ PH_('w2', LT('c0') - 0.15, WD('c0', 'lionel') - 0.15, { cap: 'QATAR 2022', sub: 
   ribbon(W / 2 + 60, 90, 'RIO DE JANEIRO · 2014 WORLD CUP FINAL', seg(t, t0 + 0.2, t0 + 0.5), '#ffffff', INK, 48, -2);
   if (t > kg) { scoreboardLED(1480, 520, seg(t, kg, kg + 0.3), [['GERMANY', 1], ['ARGENTINA', 0]], 'AFTER EXTRA TIME'); } }); }
 { const t0 = LT('c0c') - 0.3, k19 = WD('c0c', '19') - 0.2; S(t0, t => { lusBG(t, -2.2, 0.55); const sh = ease(seg(t, k19 - 0.3, k19 + 0.2));
-  scoreboardLED(lerp(W / 2, 560, sh), 500, seg(t, t0 + 0.2, t0 + 0.5), [['FRANCE', 4], ['ARGENTINA', 3]], '2018 · ROUND OF 16');
-  ribbon(W / 2, 120, 'RUSSIA 2018', seg(t, t0 + 0.1, t0 + 0.4), '#ffffff', INK, 60, -2);
+  scoreboardLED(lerp(W / 2, 560, sh), 500, seg(t, t0, t0 + 0.25), [['FRANCE', 4], ['ARGENTINA', 3]], '2018 · ROUND OF 16');
+  ribbon(W / 2, 120, 'RUSSIA 2018', seg(t, t0, t0 + 0.25), '#ffffff', INK, 60, -2);
   playerCard(1380, 560, seg(t, k19, k19 + 0.35), FRA(MBAPPE), 'MBAPPÉ', 'AGE 19 · 2 GOALS', 0, 4); }); fx('whoosh', k19); }
 PH_('x12', LT('c1') - 0.3, WD('c1', 'to') - 0.1, { cap: 'GAME 1 · 22 NOVEMBER', sub: 'ARGENTINA v SAUDI ARABIA', capCol: '#1f6b3a', fy0: 0.5 });
 PH_('x13', WD('c1', 'to') - 0.1, LT('c2') - 0.2, { fy0: 0.4, over: t => tag(W / 2, 140, 'SAUDI ARABIA 2–1 ARGENTINA', seg(t, WD('c1', '21') - 0.15, WD('c1', '21') + 0.1), '#1f6b3a', '#ffffff', 60, -3) });
@@ -52,18 +52,18 @@ PH_('w3', WD('c4', 'lusail') - 0.15, WD('c4', '88966') - 0.25, { cap: 'LUSAIL ST
 { const t0 = LT('f1') - 0.1, kk = WD('f1', 'goes') - 0.05, t1 = WD('f1', '10') - 0.15; PLAY(P_messipen22, t0, t1, [[t0, 1.3 - (kk - t0)], [kk, 1.3]], { bug: pt => ['ARG', pt > 1.65 ? 1 : 0, 0, 'FRA', "23'"] });
   PH_('x14', t1, LT('f2') + 0.1, { fy0: 0.4, over: t => tag(W - 380, 150, 'MESSI 1–0', seg(t, t1 + 0.1, t1 + 0.35), '#75aadb', INK, 60, -4) }); }
 { const t0 = LT('f3') - 0.1, fl = WD('f3', 'flicks') + 0.05, pA = WD('f3', 'finds') + 0.05, sq = WD('f3', 'squares') + 0.05, sh = WD('f3', 'finishes') + 0.05, t1 = LT('f4') - 0.35;
-  PLAY(P_teamgoal, LT('f2') + 0.1, t1, [[t0, 0.1], [fl, 0.5], [pA, 3.8], [sq, 6.5], [sh, 7.9], [t1, 9.5]], { pre: ["36'", lusF], bug: pt => ['ARG', pt > 8.15 ? 2 : 1, 0, 'FRA', "36'"],
+  PLAY(P_teamgoal, LT('f2') + 0.1, t1, [[t0, 0.1], [fl, 0.5], [pA, 3.8], [sq, 6.5], [sh, 7.9], [t1, 9.5]], { bug: pt => ['ARG', pt > 8.15 ? 2 : 1, 0, 'FRA', "36'"],
     over: t => { const k = seg(t, WD('f2', 'one') - 0.1, WD('f2', 'one') + 0.2) * (1 - seg(t, LE('f2') - 0.1, LE('f2') + 0.1)); if (k > 0) ribbon(W / 2, H - 160, 'ONE OF THE GREATEST TEAM GOALS IN A FINAL', k, '#ffffff', INK, 54, -2); } }); }
 { const t0 = LT('f4') - 0.35; S(t0, t => statCard(t, t0, '0', 'FRANCE SHOTS', 'AFTER 40 MINUTES', t => lusBG(t, -1.3, 0.55))); fx('stamp', t0 + 0.1); }
 PH_('x3', WD('f4', 'didier') - 0.15, WD('f4', 'olivier') - 0.2, { cap: 'DIDIER DESCHAMPS', sub: 'FRANCE COACH', capCol: '#1f2a52', fy0: 0.3 });
-{ const t0 = WD('f4', 'olivier') - 0.2; S(t0, t => subScene(t, t0, lusF, -1.6, [[9, 15, WD('f4', 'olivier') - 0.1, 'GIROUD', 'THURAM'], [11, 12, WD('f4', 'ousmane') - 0.15, 'DEMBÉLÉ', 'KOLO MUANI']], 'DIDIER DESCHAMPS', "DOUBLE SUBSTITUTION · 41'", '#1f2a52')); fx('whoosh', WD('f4', 'olivier') - 0.15); fx('whoosh', WD('f4', 'ousmane') - 0.15); }
+{ const t0 = WD('f4', 'olivier') - 0.2; S(t0, t => subScene(t, t0, lusF, -1.6, [[9, 15, t0, 'GIROUD', 'THURAM'], [11, 12, WD('f4', 'ousmane') - 0.15, 'DEMBÉLÉ', 'KOLO MUANI']], 'DIDIER DESCHAMPS', "DOUBLE SUBSTITUTION · 41'", '#1f2a52')); fx('whoosh', WD('f4', 'olivier') - 0.15); fx('whoosh', WD('f4', 'ousmane') - 0.15); }
 { const t0 = LT('f5') - 0.4, t1 = WD('f5', 'still') - 0.15, t2 = WD('f5', 'messi') - 0.15;
   S(t0, t => clockBridge(t, t0, lusF, "79'", ['ARG', 2, 0, 'FRA', "79'"]));
   S(t1, t => statCard(t, t1, '0', 'FRENCH SHOTS ON TARGET', 'AFTER 79 MINUTES', t => lusBG(t, -1.1, 0.55))); fx('stamp', t1 + 0.1);
-  S(t2, t => { messiTrophy(t, t2, { mx: 600, expr: 'proud' }); matchClock(1560, 470, seg(t, t2 + 0.2, t2 + 0.5), '11 MIN', '#ffcf4a'); ribbon(W / 2, 90, '11 MINUTES FROM THE TROPHY', seg(t, WD('f5', '11') - 0.1, WD('f5', '11') + 0.2), '#ffd23f', INK, 50, -3); }); }
+  S(t2, t => { messiTrophy(t, t2, { mx: 600, expr: 'proud' }); matchClock(1560, 470, seg(t, t2, t2 + 0.25), '11 MIN', '#ffcf4a'); ribbon(W / 2, 90, '11 MINUTES FROM THE TROPHY', seg(t, WD('f5', '11') - 0.1, WD('f5', '11') + 0.2), '#ffd23f', INK, 50, -3); }); }
 
 // ================= THE COMEBACK =================
-{ const fall = WD('m0', 'kolo') - 0.05; PLAY(P_otafoul, LT('m0') - 0.1, LT('m1') - 0.45, [[WD('m0', 'otamendi') - 0.2, 0.2], [fall, 1.45], [WD('m0', 'penalty') + 0.0, 2.4]], { pre: ["80'", lusF], bug: BUG(2, 0, "80'") }); }
+{ const fall = WD('m0', 'kolo') - 0.05; PLAY(P_otafoul, LT('m0') - 0.1, LT('m1') - 0.45, [[WD('m0', 'otamendi') - 0.2, 0.2], [fall, 1.45], [WD('m0', 'penalty') + 0.0, 2.4]], { bug: BUG(2, 0, "80'") }); }
 { const t0 = LT('m1') - 0.45, kk = WD('m1', 'mbappe') + 0.05, t1 = LT('m2') - 0.05; PLAY(P_mbapen1, t0, t1, [[t0, 1.3 - (kk - t0)], [kk, 1.3], [WD('m1', '21') - 0.05, 2.0], [t1, 2.9]], { bug: pt => ['ARG', 2, pt > 1.65 ? 1 : 0, 'FRA', "80'"] }); }
 { const t0 = LT('m2') - 0.05, t1 = WD('m2', 'mbappe') - 0.45; S(t0, t => { stopwatch(t, t0, t1 + 0.4); ribbon(W / 2, 120, '97 SECONDS LATER…', seg(t, t0, t0 + 0.25), '#ffffff', INK, 64, -2); }); fx('whoosh', t0); }
 { const t0 = WD('m2', 'mbappe') - 0.45, ps = WD('m2', 'plays'), hd = WD('m2', 'back') - 0.1, vo = WD('m2', 'volleys') + 0.05, t1 = LT('m3') - 0.1;
@@ -77,7 +77,7 @@ PH_('w0', LT('m3') - 0.1, LT('m4') - 0.15, { fy0: 0.4, over: t => { tag(W - 400,
   PLAY(P_108, LT('e0') - 0.1, t1, [[sh - 0.6, 0], [sh, 0.6], [sv, 0.86], [pk, 1.6], [t1, 2.05]], { pre: ["108'", lusF], bug: pt => ['ARG', 2, 2, 'FRA', "108'"] });
   PLAY(P_108, t1, t3, [[t1, 1.55], [t2, 2.0], [t3, 2.2]], { raw: true, replay: true, cam: { a: -0.93, d: 0.6, f: 1.1 }, over: t => glPanel(t, t2) });
   PH_('w14', t3, LT('e1') - 0.15, { fy0: 0.4, over: t => { stamp(W / 2, 150, '3–2!', seg(t, WD('e0', '32') - 0.05, WD('e0', '32') + 0.1), '#75aadb', -6, 110); tag(W - 380, H - 130, "MESSI · 108'", seg(t, t3 + 0.3, t3 + 0.6), '#ffffff', INK, 50, -3); } }); fx('roar', WD('e0', '32')); }
-{ const t0 = LT('e1') - 0.15; S(t0, t => { messiTrophy(t, t0, { mx: 600, expr: 'joy' }); matchClock(1560, 470, seg(t, t0 + 0.2, t0 + 0.5), '10 MIN', '#ffcf4a'); ribbon(W / 2, 90, '10 MINUTES FROM THE TROPHY', seg(t, WD('e1', '10') - 0.1, WD('e1', '10') + 0.2), '#ffd23f', INK, 50, -3); stamp(1560, 720, 'AGAIN.', seg(t, WD('e1', 'again') - 0.05, WD('e1', 'again') + 0.1), '#e23b2e', -8, 120); }); fx('stamp', WD('e1', 'again')); }
+{ const t0 = LT('e1') - 0.15; S(t0, t => { messiTrophy(t, t0, { mx: 600, expr: 'joy' }); matchClock(1560, 470, seg(t, t0, t0 + 0.25), '10 MIN', '#ffcf4a'); ribbon(W / 2, 90, '10 MINUTES FROM THE TROPHY', seg(t, t0, t0 + 0.25), '#ffd23f', INK, 50, -3); stamp(1560, 720, 'AGAIN.', seg(t, WD('e1', 'again') - 0.05, WD('e1', 'again') + 0.1), '#e23b2e', -8, 120); }); fx('stamp', WD('e1', 'again')); }
 { const sh = WD('e2', 'shoots'), hit = WD('e2', 'hits'), t1 = LT('e3') - 0.15; PLAY(P_handball, LT('e2') - 0.1, t1, [[sh - 0.6, 0], [sh, 0.6], [hit, 0.74], [WD('e2', 'arm'), 0.8], [WD('e2', 'penalty') - 0.25, 1.9], [t1, 2.6]], { pre: ["116'", lusF], bug: BUG(3, 2, "116'") }); }
 { const t0 = LT('e3') - 0.15, kk = WD('e3', 'mbappe') + 0.2, t1 = WD('e3', 'the') - 0.2; PLAY(P_mbapen2, t0, t1, [[t0, 1.3 - (kk - t0)], [kk, 1.3], [WD('e3', '33'), 2.0]], { bug: pt => ['ARG', 3, pt > 1.65 ? 3 : 2, 'FRA', "118'"] });
   PH_('x15', t1, LT('e4') - 0.1, { fy0: 0.35, over: t => { tag(W - 420, 150, 'HAT-TRICK', seg(t, WD('e3', 'hattrick') - 0.1, WD('e3', 'hattrick') + 0.15), '#ffd23f', INK, 76, -4); lowerThird(t, WD('e3', 'since') - 0.1, 1e9, 'FIRST IN A FINAL SINCE 1966', 'GEOFF HURST · ENGLAND 4–2 WEST GERMANY', '#1f2a52'); } }); }

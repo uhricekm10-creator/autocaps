@@ -15,7 +15,7 @@ for w in WORDS:
 if cur: CH.append(cur)
 def ease(x): x = max(0, min(1, x)); return 1 - (1 - x) ** 3
 def src_frame(st):
-    i = max(0, min(12973, int(round(st * FPS)))); return Image.open(FR % i).convert('RGB')
+    i = max(0, min(6776, int(round(st * FPS)))); return Image.open(FR % i).convert('RGB')
 def shot_at(t):
     for s in SHOTS:
         if s[0] <= t < s[1]: return s
@@ -32,10 +32,12 @@ def pill(img, cx, cy, txt, font, bg, fg, pad=(26, 12), skew=-0.18):
 def header(img, t):
     sec = [h for h in HEAD if h[0] <= t][-1]; k = (t - sec[0]); a = ease(k / 0.25)
     d = ImageDraw.Draw(img)
-    pill(img, W / 2, 150, 'TOP 4 GREATEST COMEBACKS', EB(34), (226, 35, 46, 255), (255, 255, 255, 255))
+    pill(img, W / 2, 150, 'ARGENTINA vs FRANCE', EB(34), (226, 35, 46, 255), (255, 255, 255, 255))
     lay = Image.new('RGBA', (W, 230), (0, 0, 0, 0)); ld = ImageDraw.Draw(lay)
     if sec[1] == 'hook':
-        text_c(ld, (W / 2, 70), sec[2], BI(110), '#ffd23f', 10, '#0b1440')
+        fz = 110
+        while ld.textlength(sec[2], font=BI(fz)) > W - 60: fz -= 4
+        text_c(ld, (W / 2, 70), sec[2], BI(fz), '#ffd23f', 10, '#0b1440')
         text_c(ld, (W / 2, 170), sec[3], BI(54), '#ffffff', 8, '#0b1440')
     else:
         text_c(ld, (50, 112), sec[2], BI(190), '#ffd23f', 12, '#0b1440', 'lm')
@@ -61,10 +63,15 @@ def panel(img, t, fr, s):
     zz = s[4]
     for h in HITS:
         if 0 <= t - h < 0.45: zz *= 1 + 0.12 * (1 - ease((t - h) / 0.45))
-    cw = PS / zz; cx = max(cw / 2, min(1920 - cw / 2, s[3])); cy = max(cw / 2, min(540, 985 - cw / 2))
-    p = fr.crop((int(cx - cw / 2), int(cy - cw / 2), int(cx + cw / 2), int(cy + cw / 2))).resize((PS, PS), Image.BICUBIC)
-    img.paste(p, (0, PY))
-    d = ImageDraw.Draw(img); d.rectangle([0, PY - 6, W, PY], fill='#ffd23f'); d.rectangle([0, PY + PS, W, PY + PS + 6], fill='#ffd23f')
+    cw = min(1920, PS / zz)
+    if cw > 1080:
+        cx = max(cw / 2, min(1920 - cw / 2, s[3])); ph = int(PS * 1080 / cw)
+        p = fr.crop((int(cx - cw / 2), 0, int(cx + cw / 2), 1080)).resize((PS, ph), Image.BICUBIC); y0 = PY + (PS - ph) // 2
+    else:
+        cx = max(cw / 2, min(1920 - cw / 2, s[3])); cy = max(cw / 2, min(540, 985 - cw / 2)); ph = PS; y0 = PY
+        p = fr.crop((int(cx - cw / 2), int(cy - cw / 2), int(cx + cw / 2), int(cy + cw / 2))).resize((PS, PS), Image.BICUBIC)
+    img.paste(p, (0, y0))
+    d = ImageDraw.Draw(img); d.rectangle([0, y0 - 6, W, y0], fill='#ffd23f'); d.rectangle([0, y0 + ph, W, y0 + ph + 6], fill='#ffd23f')
 def bg(fr):
     b = fr.resize((64, 36), Image.BILINEAR).resize((3413, 1920), Image.BILINEAR).crop((1166, 0, 1166 + W, H))
     return Image.blend(b, Image.new('RGB', (W, H), (8, 12, 30)), 0.55)
@@ -72,9 +79,9 @@ THUMB = Image.open('../thumb.jpg').convert('RGB')
 def endcard(t):
     k = t - END; fr = src_frame(SHOTS[-1][2] + (SHOTS[-1][1] - SHOTS[-1][0]))
     img = bg(fr).convert('RGBA'); d = ImageDraw.Draw(img)
-    pill(img, W / 2, 150, 'TOP 4 GREATEST COMEBACKS', EB(34), (226, 35, 46, 255), (255, 255, 255, 255))
+    pill(img, W / 2, 150, 'ARGENTINA vs FRANCE', EB(34), (226, 35, 46, 255), (255, 255, 255, 255))
     a = ease(k / 0.35)
-    text_c(d, (W / 2, 330), 'WHAT HAPPENED', BI(96), '#ffffff', 10, '#0b1440'); text_c(d, (W / 2, 440), 'NEXT?', BI(130), '#ffd23f', 12, '#0b1440')
+    text_c(d, (W / 2, 330), 'HOW DOES', BI(96), '#ffffff', 10, '#0b1440'); text_c(d, (W / 2, 440), 'IT END?', BI(130), '#ffd23f', 12, '#0b1440')
     tw = int(960 * (0.7 + 0.3 * a)); th = int(tw * 9 / 16); tb = THUMB.resize((tw, th), Image.BICUBIC)
     card = Image.new('RGBA', (tw + 24, th + 24), (255, 255, 255, 255)); card.paste(tb, (12, 12))
     card = card.rotate(-3 + 3 * (1 - a), Image.BICUBIC, expand=True)
