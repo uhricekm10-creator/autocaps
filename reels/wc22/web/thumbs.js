@@ -62,9 +62,31 @@ function vign(a = 0.65) { const v = ctx.createRadialGradient(W / 2, H / 2, H * 0
 const ALT = {
   C: () => { full('w21', 1.12, 0.12, 0.08); const g = ctx.createLinearGradient(0, 0, W * 0.65, 0); g.addColorStop(0, 'rgba(5,10,30,0.92)'); g.addColorStop(1, 'rgba(5,10,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); vign(0.4);
     stroked('5 WORLD CUPS.', 70, 250, 140, '#ffffff', '#0b1440', 18, 'left', -4, 900); stroked('0 TROPHIES.', 70, 430, 150, '#9cc8ff', '#0b1440', 18, 'left', -4, 900); stroked('LAST CHANCE.', 70, 640, 175, '#ffe600', '#0b1440', 22, 'left', -4, 820); miniBoard(470, 900, 0.95); },
-  D: () => { full('w11', 1.12, 0.62, 0.45); vign(0.55); const g = ctx.createLinearGradient(0, 0, 0, 380); g.addColorStop(0, 'rgba(0,0,0,0.7)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 380);
-    stroked('THIS SAVE', W / 2, 140, 190, '#ffffff', '#0b1440', 22, 'center', -3); stroked('WON A WORLD CUP', W / 2, 960, 150, '#ffe600', '#0b1440', 20, 'center', -3); circleArrow(1520, 680, 170, 1820, 330);
-    ctx.save(); ctx.fillStyle = '#ff2a2a'; ctx.translate(250, 520); ctx.rotate(-6 * D2R); ctx.fillRect(-180, -60, 360, 120); ctx.fillStyle = '#fff'; ctx.font = 'italic 900 80px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText("120+3'", 0, 4); ctx.restore(); },
+  D: () => { ctx.save(); ctx.filter = 'contrast(1.12) saturate(1.3) brightness(1.04)'; full('w11hd', 1.06, 0.62, 0.5); ctx.restore();
+    // spotlight on Martínez, darker edges
+    const sp = ctx.createRadialGradient(1350, 560, 150, 1350, 560, 1300); sp.addColorStop(0, 'rgba(0,0,0,0)'); sp.addColorStop(0.55, 'rgba(0,0,0,0.25)'); sp.addColorStop(1, 'rgba(0,0,0,0.85)'); ctx.fillStyle = sp; ctx.fillRect(0, 0, W, H);
+    const gt = ctx.createLinearGradient(0, 0, 0, 330); gt.addColorStop(0, 'rgba(0,0,0,0.75)'); gt.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gt; ctx.fillRect(0, 0, W, 330);
+    const gb = ctx.createLinearGradient(0, H - 330, 0, H); gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,0.8)'); ctx.fillStyle = gb; ctx.fillRect(0, H - 330, W, 330);
+    // glowing circle around the leg + ball
+    const cx = 1560, cy = 700; ctx.save(); ctx.shadowColor = '#ff2a2a'; ctx.shadowBlur = 40; ctx.strokeStyle = '#ff3030'; ctx.lineWidth = 18; ctx.beginPath(); ctx.ellipse(cx, cy, 215, 135, -0.15, 0, 7); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(cx, cy, 215, 135, -0.15, 0, 7); ctx.stroke(); ctx.restore();
+    // arrow from the title down to the circle
+    ctx.save(); ctx.strokeStyle = '#ff3030'; ctx.fillStyle = '#ff3030'; ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 14;
+    const ax0 = 1870, ay0 = 400, ex = 1770, ey = 620, qx = 1880, qy = 560; ctx.beginPath(); ctx.moveTo(ax0, ay0); ctx.quadraticCurveTo(qx, qy, ex, ey); ctx.stroke();
+    const an = Math.atan2(ey - qy, ex - qx); ctx.beginPath(); ctx.moveTo(ex + 30 * Math.cos(an), ey + 30 * Math.sin(an)); ctx.lineTo(ex - 45 * Math.cos(an - 0.5), ey - 45 * Math.sin(an - 0.5)); ctx.lineTo(ex - 45 * Math.cos(an + 0.5), ey - 45 * Math.sin(an + 0.5)); ctx.closePath(); ctx.fill(); ctx.restore();
+    // title
+    bigTitle('THIS SAVE…', 150, 230);
+    // bottom line: trophy + WON A WORLD CUP
+    const gl = ctx.createRadialGradient(200, 800, 10, 200, 800, 300); gl.addColorStop(0, 'rgba(255,214,90,0.55)'); gl.addColorStop(1, 'rgba(255,214,90,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+    wcTrophy(200, 1050, 1.0, 1, 1);
+    ctx.save(); ctx.translate(1060, 975); ctx.rotate(-3 * D2R); ctx.font = 'italic 900 150px Inter'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    const t1 = 'WON A ', t2 = 'WORLD CUP', w1 = ctx.measureText(t1).width, w2 = ctx.measureText(t2).width, x0 = -(w1 + w2) / 2;
+    ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 30; ctx.strokeStyle = '#0b1440'; ctx.lineWidth = 22; ctx.strokeText(t1 + t2, x0, 0); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff'; ctx.fillText(t1, x0, 0); const gy = ctx.createLinearGradient(0, -70, 0, 70); gy.addColorStop(0, '#fff6a0'); gy.addColorStop(0.5, '#ffd21a'); gy.addColorStop(1, '#f0a000'); ctx.fillStyle = gy; ctx.fillText(t2, x0 + w1, 0); ctx.restore();
+    // 120+3' badge
+    ctx.save(); ctx.translate(250, 330); ctx.rotate(-6 * D2R); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 20; ctx.fillStyle = '#e01b1b'; rrect(-200, -62, 400, 124, 20); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; rrect(-200, -62, 400, 124, 20); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = 'italic 900 84px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText("120+3'", 0, 5); ctx.restore();
+    },
   E: () => { navyBG(0); const gl = ctx.createRadialGradient(W / 2, 600, 30, W / 2, 600, 560); gl.addColorStop(0, 'rgba(255,214,90,0.55)'); gl.addColorStop(1, 'rgba(255,214,90,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
     wcTrophy(W / 2, 1010, 1.75, 1, 1);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(420, 1040, 220, 34, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(1500, 1040, 220, 34, 0, 0, 7); ctx.fill();
