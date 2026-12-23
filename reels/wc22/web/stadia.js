@@ -17,10 +17,11 @@ const KOP_FLAGS = [['#c8102e', '#ffffff'], ['#ffffff', '#c8102e'], ['#c8102e', '
 function bigFlag(c, base, t, p) { // waving two-colour flag on a pole held above a fan
   const top = [base[0], base[1] + 3.0, base[2]], pa = P(c, base), pt = P(c, top); if (!pa || !pt) return;
   ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = Math.max(1, (pa[1] - pt[1]) * 0.03); ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pt[0], pt[1]); ctx.stroke();
-  const L = pa[1] - pt[1], w = L * 0.7, hgt = L * 0.4, [c1, c2] = KOP_FLAGS[p.fc];
+  const FS = window.FLAGSET || KOP_FLAGS, L = pa[1] - pt[1], w = L * 0.7, hgt = L * 0.4, cols = FS[p.fc % FS.length], nb = cols.length;
   const sw = Math.sin(t * 3 + p.ph), dir = Math.sin(p.ph * 3) > 0 ? 1 : -1;
   const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push([pt[0] + dir * u * w * (0.85 + 0.15 * sw), pt[1] + Math.sin(u * 4 + t * 5 + p.ph) * hgt * 0.12 * u]); }
-  for (let half = 0; half < 2; half++) { ctx.fillStyle = half ? c2 : c1; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1] + half * hgt / 2) : ctx.moveTo(q[0], q[1] + half * hgt / 2)); for (let i = 8; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][1] + (half + 1) * hgt / 2); ctx.closePath(); ctx.fill(); }
+  for (let half = 0; half < nb; half++) { ctx.fillStyle = cols[half]; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1] + half * hgt / nb) : ctx.moveTo(q[0], q[1] + half * hgt / nb)); for (let i = 8; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][1] + (half + 1) * hgt / nb); ctx.closePath(); ctx.fill(); }
+  if (nb === 3 && cols[1] === '#ffffff') { const q = pts[4]; ctx.fillStyle = '#f2b430'; ctx.beginPath(); ctx.arc(q[0], q[1] + hgt / 2, Math.max(1, hgt * 0.09), 0, 7); ctx.fill(); }
 }
 function standSeg(c, g, t, opt) {
   const S = g.S, pal = CROWD_PAL[S.crowd || opt.crowd || 'liv'];

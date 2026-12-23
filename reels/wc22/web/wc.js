@@ -63,6 +63,7 @@ const LUS_S = (() => {
   segs.forEach((g, i) => g.i = i);
   return popPeople(segs, 2022, 6);
 })();
+window.FLAGSET = [['#75aadb', '#ffffff', '#75aadb'], ['#75aadb', '#ffffff', '#75aadb'], ['#75aadb', '#ffffff', '#75aadb'], ['#ffffff', '#75aadb'], ['#75aadb', '#ffffff', '#75aadb']];
 const LUS_BOARDS = [['#c2185b', '#ffffff'], ['#6a1b9a', '#ffffff'], ['#c2185b', '#ffffff'], ['#ffffff', '#6a1b9a']];
 function lusF(c, t, opt = {}, extra = []) {
   opt = Object.assign({ crowd: 'lus', flashes: true, scarf: '#75aadb', boards: ['FINAL', 'QATAR 2022', 'LUSAIL', '18.12.2022'], boardCols: LUS_BOARDS }, opt);

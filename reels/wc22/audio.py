@@ -55,7 +55,7 @@ def cheer(t, d, lvl):
     tt = np.arange(n) / sr; y = y * (1 + 0.25 * np.exp(-tt / 0.6)); put(crowdbus, t, y * lvl)
 def ooh(t, lvl): x = lowp(CH_S[1], 1100)[:int(1.4 * sr)]; n = len(x); put(crowdbus, t, x * fade(n, 0.15, 0.8) * lvl * 1.2)
 # 3D scenes get a crowd bed (rough: every chapter, quieter on graphics)
-for a, b in [(0, LT['h2']), (LT['a1'], LT['b0'] - 1.2), (LT['b3'] - 0.3, LT['b12b'] - 0.2), (LT['c2'] - 0.2, LT['c15'] + 0.3), (LT['d3'] - 0.2, LT['d11'] + 1.4)]: bed(a, b, 0.22)
+for a, b in [(0, LT['h3']), (LT['f0'] - 0.3, LT['f4'] - 0.3), (LT['f5'] - 0.4, LT['p0']), (LT['p6'] - 0.2, LT['p8'] - 0.2)]: bed(a, b, 0.22)
 # events
 for ty, t in EV['sfx']:
     rp = ty.startswith('r') and ty not in ('roar', 'rumble'); k = ty[1:] if rp else ty; gm = 0.55 if rp else 1.0
@@ -113,17 +113,16 @@ def triumph(t0, t1, lvl):
 def dark(t0, t1, lvl): chords(t0, t1, MIN, lvl, 1000)
 def stinger(t): put(mus, t, timp(38, 2.0), 1.0); put(mus, t, brass([38, 45, 50, 53], 2.2, 0.03), 0.9)
 # hook
-dark(0, LT['h2'], 0.8); ostinato(LT['h1'] - 0.5, LT['h2'] + 0.5, MIN, 0.7)
-triumph(LT['h2'] + 1.6, LT['a0'] - 1.3, 0.9)
-for ch, s0, dk1, bd0, win, end in [
-    ('a', LT['a0'] - 1.2, LT['a6'] - 0.3, LT['a6'] - 0.3, LT['a11'] + 1.0, LT['b0'] - 1.2),
-    ('b', LT['b0'] - 1.2, LT['b3'] - 0.3, LT['b3'] - 0.3, LT['b12'] + 0.05, LT['b12d'] - 0.2),
-    ('c', LT['c0'] - 1.2, LT['c4'] + 1.5, LT['c5'] - 0.1, LT['c14'] + 1.2, LT['d0'] - 1.2),
-    ('d', LT['d0'] - 1.2, LT['d7'] - 0.2, LT['d7'] - 0.2, LT['d10'], LT['o0'] - 0.6)]:
-    stinger(s0); dark(s0 + 1.0, dk1, 0.75); ostinato(bd0, win, MIN, 0.8); chords(bd0, win, MIN, 0.45, 1300); triumph(win, end, 0.95)
-dark(LT['b12d'] - 0.2, LT['c0'] - 1.2, 0.7)  # Juventus twist
-put(mus, LT['c4'] + 1.5, strings([50, 54, 57, 62], LT['c5'] - LT['c4'] - 1.0, 1.2, 1.0, 1200), 0.8)  # Istanbul half-time hope
-triumph(LT['o0'] - 0.6, DUR, 0.8)
+dark(0, LT['h3'], 0.8); ostinato(LT['h1'] - 0.5, LT['h3'], MIN, 0.75)
+triumph(LT['h3'], LT['c0'] - 0.2, 0.9)
+dark(LT['c0'] - 0.2, LT['c3'] - 0.2, 0.6); stinger(LT['c3'] - 0.2); chords(LT['c3'] + 0.8, LT['f0'], MAJ, 0.5, 1600)
+chords(LT['f0'], LT['f5'] - 0.4, MAJ, 0.42, 1500); ostinato(LT['f2'], LT['f4'] - 0.4, MAJ, 0.5)
+dark(LT['f5'] - 0.4, LT['m4'], 0.7); stinger(LT['m0'] - 0.1); ostinato(LT['m2'], LT['m4'], MIN, 0.8)
+dark(LT['m4'], LT['e0'] + 9.0, 0.6); stinger(LT['m4'] + 3.6)
+triumph(LT['e0'] + 9.6, LT['e2'] - 0.1, 0.8)
+dark(LT['e2'] - 0.1, LT['p0'] - 0.25, 0.7); ostinato(LT['e4'] - 0.2, LT['p0'] - 0.25, MIN, 0.85)
+stinger(LT['p0'] - 0.25); ostinato(LT['p0'], LT['p7'] - 0.2, MIN, 0.8); chords(LT['p0'], LT['p7'] - 0.2, MIN, 0.4, 1200)
+triumph(LT['p7'] - 0.1, LT['z1'], 1.0); chords(LT['z1'], LT['z2'], MIN, 0.5, 1100); triumph(LT['z2'], DUR, 0.85)
 # ---------- mix ----------
 def follow(x, tc): a = np.exp(-1 / (tc * sr)); return lfilter([1 - a], [1, -a], x)
 vo_r = np.zeros(N); L = min(len(vo), N); vo_r[:L] = vo[:L]; vo_n = vo_r / np.abs(vo_r).max()

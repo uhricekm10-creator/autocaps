@@ -1,6 +1,9 @@
 // YouTube thumbnails in the "split + two scoreboards" style
 const BADGE = { LIV: ['#c8102e', '#fff'], BAR: ['#a50044', '#ffd23f'], PSG: ['#1d2a5a', '#e30613'], MIL: ['#141414', '#d0021b'], MUN: ['#da291c', '#ffd23f'], BAY: ['#7c1631', '#ffffff'] };
-function badge(x, y, r, ab) { const CI = (window.CREST || {})[ab]; if (CI) { const k = Math.min(2.25 * r / CI.width, 2.25 * r / CI.height), w = CI.width * k, h = CI.height * k; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 14; ctx.drawImage(CI, x - w / 2, y - h / 2, w, h); ctx.restore(); return; }
+function badge(x, y, r, ab) { if (ab === 'ARG' || ab === 'FRA') { ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(0, 0, r * 0.9, 0, 7); ctx.clip();
+    if (ab === 'ARG') { ctx.fillStyle = '#75aadb'; ctx.fillRect(-r, -r, 2 * r, 2 * r); ctx.fillStyle = '#fff'; ctx.fillRect(-r, -r * 0.3, 2 * r, r * 0.6); ctx.fillStyle = '#f2b430'; ctx.beginPath(); ctx.arc(0, 0, r * 0.2, 0, 7); ctx.fill(); }
+    else { ['#1f3a8a', '#ffffff', '#d8202f'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(-r + i * 2 * r / 3, -r, 2 * r / 3 + 1, 2 * r); }); }
+    ctx.restore(); return; } const CI = (window.CREST || {})[ab]; if (CI) { const k = Math.min(2.25 * r / CI.width, 2.25 * r / CI.height), w = CI.width * k, h = CI.height * k; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 14; ctx.drawImage(CI, x - w / 2, y - h / 2, w, h); ctx.restore(); return; }
   const [c1, c2] = BADGE[ab]; ctx.save(); ctx.translate(x, y);
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
   ctx.fillStyle = c1; ctx.beginPath(); ctx.arc(0, 0, r * 0.88, 0, 7); ctx.fill();
@@ -26,7 +29,7 @@ function bigTitle(txt, y, size = 250) {
 }
 function half(key, x0, x1, z, fx, fy, sad, dy = 0) {
   ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, H); ctx.clip(); if (dy) { ctx.filter = 'blur(30px)'; coverDraw(ctx, PHI[key], (x0 + x1) / 2, H / 2, x1 - x0, H, 1.3, fx, 0.1); ctx.filter = 'none'; } coverDraw(ctx, PHI[key], (x0 + x1) / 2, H / 2 + dy, x1 - x0, H, z, fx, fy);
-  ctx.fillStyle = sad ? 'rgba(10,20,50,0.35)' : 'rgba(0,0,0,0.12)'; ctx.fillRect(x0, 0, x1 - x0, H); ctx.restore();
+  ctx.fillStyle = sad ? 'rgba(10,20,50,0.12)' : 'rgba(0,0,0,0.12)'; ctx.fillRect(x0, 0, x1 - x0, H); ctx.restore();
 }
 function renderThumb(o) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
@@ -41,8 +44,6 @@ function renderThumb(o) {
   if (o.chibi) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(960, 1060, 150, 22, 0, 0, 7); ctx.fill(); drawMan(960, 830, 1.35, F_STAND, Object.assign({}, o.chibi, { front: true, expr: 'shock' })); }
 }
 const THUMBS = {
-  A: { title: 'INSANE COMEBACKS!', size: 175, ty: 125, L: ['p2', 1.0, 0.3, 0.2, 200], R: ['p5', 1.1, 0.6, 0.3], b1: ['FIRST LEG', 'BAR', '3-0', 'LIV'], b2: ['SECOND LEG', 'LIV', '4-0', 'BAR'] },
-  B: { title: 'INSANE COMEBACK!', L: ['p7', 1.05, 0.5, 0.15, 230], R: ['p14', 1.0, 0.5, 0.2, 220], b1: ['FIRST LEG', 'PSG', '4-0', 'BAR'], b2: ['SECOND LEG', 'BAR', '6-1', 'PSG'] },
-  C: { title: '0-3 AT HALF-TIME…', size: 230, L: ['p13', 1.15, 0.5, 0.35], R: ['p18', 1.2, 0.5, 0.3], b1: ['HALF-TIME', 'MIL', '3-0', 'LIV'], b2: ['FULL TIME', 'MIL', '3-3', 'LIV'] },
-  D: { title: 'IN 3 MINUTES!', L: ['m25', 1.1, 0.5, 0.3, 120], R: ['m21', 1.2, 0.5, 0.35], b1: ["90TH MINUTE", 'MUN', '0-1', 'BAY'], b2: ['FULL TIME', 'MUN', '2-1', 'BAY'] },
+  A: { title: 'GREATEST FINAL EVER!', size: 190, ty: 130, L: ['w21', 1.05, 0.5, 0.15], R: ['x15', 1.15, 0.62, 0.3], b1: ['FULL TIME', 'ARG', '3-3', 'FRA'], b2: ['PENALTIES', 'ARG', '4-2', 'FRA'] },
+  B: { title: 'MESSI vs MBAPPÉ', size: 220, ty: 140, L: ['w19', 1.1, 0.5, 0.2], R: ['w0', 1.15, 0.62, 0.3], b1: ['FULL TIME', 'ARG', '3-3', 'FRA'], b2: ['PENALTIES', 'ARG', '4-2', 'FRA'] },
 };
