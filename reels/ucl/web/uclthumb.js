@@ -128,3 +128,19 @@ function thumbStar(fam = 'ArchivoBlack', v = 1) {
   const txt = (s, x, y, size, col) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.86, 1); x = 0; y = 0; ctx.font = `400 ${size}px ${fam}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.11; ctx.strokeStyle = '#05081a'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); ctx.restore(); };
   txt('ALL 71', 80, 320, 250, '#2ee6ff'); txt('FINALS', 80, 640, 250, '#ffffff');
 }
+
+// background from the user-supplied official star artwork: left edge strip mirrored, trophy area excluded
+function thumbStarArt(img, v = 1) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1;
+  const sw = 500, sh = img.height, k = H / sh, dw = sw * k;
+  ctx.filter = 'saturate(1.35) contrast(1.15) brightness(1.05)'; ctx.drawImage(img, 0, 0, sw, sh, 0, 0, dw, H);
+  ctx.save(); ctx.translate(dw * 2, 0); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, sw, sh, 0, 0, dw, H); ctx.restore(); ctx.filter = 'none';
+  ctx.fillStyle = 'rgba(0,10,60,0.12)'; ctx.fillRect(0, 0, W, H);
+  const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const o = oc.getContext('2d');
+  o.save(); o.beginPath(); o.rect(W * 0.42, 0, W * 0.58, H); o.clip(); o.filter = 'saturate(1.2) contrast(1.1)'; coverDraw(o, PHI.y26vitinha, W * 0.71, H / 2, W * 0.58, H, 1.12, 0.55, 0.12); o.restore();
+  o.globalCompositeOperation = 'destination-in'; const g = o.createLinearGradient(W * 0.43, 0, W * 0.58, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); o.fillStyle = g; o.fillRect(0, 0, W, H);
+  ctx.drawImage(oc, 0, 0);
+  const cols = v === 1 ? ['#2ee6ff', '#ffffff'] : v === 2 ? ['#ffffff', '#ffd23f'] : ['#ffffff', '#ffffff'];
+  const txt = (s, x, y, size, col) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.86, 1); ctx.font = `400 ${size}px ArchivoBlack`; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(0,0,30,0.7)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12; ctx.lineWidth = size * 0.11; ctx.strokeStyle = '#020a2e'; ctx.strokeText(s, 0, 0); ctx.shadowColor = 'transparent'; ctx.fillStyle = col; ctx.fillText(s, 0, 0); ctx.restore(); };
+  txt('ALL 71', 80, 320, 250, cols[0]); txt('FINALS', 80, 640, 250, cols[1]);
+}
