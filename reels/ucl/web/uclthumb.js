@@ -103,3 +103,28 @@ function thumbFont(layout, fam, wt = 400, sc = 1, opt = {}) {
     const g = ctx.createLinearGradient(W * 0.45, 0, W * 0.62, 0); g.addColorStop(0, `rgba(${bgr},0)`); g.addColorStop(1, `rgba(${bgr},1)`); ctx.fillStyle = g; ctx.fillRect(W * 0.45, 0, W * 0.17, H);
     txt(opt.l1 || '71', 1530, opt.y1 || 420, opt.s1 || 380, G, 'center'); txt(opt.l2 || 'FINALS', 1530, opt.y2 || 700, opt.s2 || 150, '#ffffff', 'center'); }
 }
+
+// starry "European night" pattern for the empty side (no official logo)
+function starPattern(x0, x1, base) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, H); ctx.clip();
+  const g = ctx.createRadialGradient(x0 + (x1 - x0) * 0.35, H * 0.45, 50, x0 + (x1 - x0) * 0.35, H * 0.45, 1100); g.addColorStop(0, '#0a3a86'); g.addColorStop(0.55, base); g.addColorStop(1, '#000c22'); ctx.fillStyle = g; ctx.fillRect(x0, 0, x1 - x0, H);
+  const star = (x, y, r, a, rot = 0) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * 0.42 : r, an = -Math.PI / 2 + i * Math.PI / 5; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } ctx.closePath(); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fill(); ctx.restore(); };
+  // curved light sweeps
+  ctx.lineWidth = 3; for (let i = 0; i < 7; i++) { ctx.strokeStyle = `rgba(120,190,255,${0.09 + 0.04 * (i % 3)})`; ctx.beginPath(); ctx.ellipse(x0 + (x1 - x0) * 0.2, H * 1.25, 600 + i * 95, 420 + i * 80, -0.25, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
+  // tiled star grid (staggered)
+  const sp = 86; for (let r = -1; r < H / sp + 1; r++) for (let c = -1; c < (x1 - x0) / sp + 1; c++) { const x = x0 + c * sp + (r % 2 ? sp / 2 : 0), y = r * sp + 30; star(x, y, r % 2 ? 13 : 9, 0.13 + 0.06 * ((r + c) % 2)); }
+  // a few bright stars arranged in a ring like a starball, but generic
+  const cx = x0 + (x1 - x0) * 0.78, cy = H * 0.16; for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; star(cx + Math.cos(an) * 120, cy + Math.sin(an) * 120, 24, 0.22, an); }
+  const R = rng(31); for (let i = 0; i < 26; i++) { const x = x0 + R() * (x1 - x0), y = R() * H, r = 1.5 + R() * 3; const gg = ctx.createRadialGradient(x, y, 0, x, y, r * 5); gg.addColorStop(0, 'rgba(200,230,255,0.5)'); gg.addColorStop(1, 'rgba(200,230,255,0)'); ctx.fillStyle = gg; ctx.fillRect(x - r * 5, y - r * 5, r * 10, r * 10); }
+  ctx.restore();
+}
+function thumbStar(fam = 'ArchivoBlack', v = 1) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1;
+  starPattern(0, W, '#001a3d');
+  const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const o = oc.getContext('2d');
+  o.save(); o.beginPath(); o.rect(W * 0.42, 0, W * 0.58, H); o.clip(); o.filter = 'saturate(1.2) contrast(1.1)'; coverDraw(o, PHI.y26vitinha, W * 0.71, H / 2, W * 0.58, H, 1.12, 0.55, 0.12); o.restore();
+  o.globalCompositeOperation = 'destination-in'; const g = o.createLinearGradient(W * 0.43, 0, W * 0.58, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); o.fillStyle = g; o.fillRect(0, 0, W, H);
+  ctx.drawImage(oc, 0, 0);
+  const txt = (s, x, y, size, col) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.86, 1); x = 0; y = 0; ctx.font = `400 ${size}px ${fam}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.11; ctx.strokeStyle = '#05081a'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); ctx.restore(); };
+  txt('ALL 71', 80, 320, 250, '#2ee6ff'); txt('FINALS', 80, 640, 250, '#ffffff');
+}
