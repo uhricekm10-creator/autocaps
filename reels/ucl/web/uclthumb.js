@@ -87,18 +87,19 @@ async function loadThumbFonts() { const F = [['Anton', 'Anton'], ['Bebas', 'Beba
 function thumbFont(layout, fam, wt = 400, sc = 1, opt = {}) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1;
   const txt = (s, x, y, size, col, al = 'left', stroke = true) => { size *= sc; ctx.save(); ctx.font = `${opt.it ? 'italic ' : ''}${wt} ${size}px ${fam}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; if (opt.track) ctx.letterSpacing = opt.track + 'px';
-    if (opt.shadow) { ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10; } if (stroke && !opt.noStroke) { ctx.lineWidth = size * 0.1; ctx.strokeStyle = '#05081a'; ctx.strokeText(s, x, y); } ctx.shadowColor = 'transparent'; ctx.fillStyle = col; ctx.fillText(s, x, y); ctx.restore(); };
+    if (opt.shadow) { ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10; } if (stroke && !opt.noStroke) { ctx.lineWidth = size * 0.1; ctx.strokeStyle = opt.stroke || '#05081a'; ctx.strokeText(s, x, y); } ctx.shadowColor = 'transparent'; ctx.fillStyle = col; ctx.fillText(s, x, y); ctx.restore(); };
   const ph = (k, x, y, w, h, z, fx, fy, f) => { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.filter = f || 'none'; coverDraw(ctx, PHI[k], x + w / 2, y + h / 2, w, h, z, fx, fy); ctx.restore(); };
-  const vgrad = (y0, a) => { const g = ctx.createLinearGradient(0, y0, 0, H); g.addColorStop(0, 'rgba(5,8,26,0)'); g.addColorStop(1, `rgba(5,8,26,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
-  const G = opt.gold || GOLD;
+  
+  const G = opt.gold || GOLD, BG = opt.bg || '#05081a', WT = opt.white || '#ffffff', bgr = (() => { const h = BG.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)).join(','); })();
+  const vgrad = (y0, a) => { const g = ctx.createLinearGradient(0, y0, 0, H); g.addColorStop(0, `rgba(${bgr},0)`); g.addColorStop(1, `rgba(${bgr},${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
   if (layout === 'split') { ph('y60distefano5', 0, 0, W / 2, H, 1.35, 0.42, 0.22, 'grayscale(1) contrast(1.25) brightness(0.9)'); ph('y26vitinha', W / 2, 0, W / 2, H, 1.08, 0.55, 0.05, 'saturate(1.25) contrast(1.1)');
     vgrad(H * 0.5, 0.92); ctx.fillStyle = G; ctx.fillRect(W / 2 - 6, 0, 12, H);
     if (opt.top) txt(opt.top, W / 2, 95, 90, '#ffffff', 'center');
-    txt('1956', W / 4, opt.y || 930, 250, '#ffffff', 'center'); txt('2026', 3 * W / 4, opt.y || 930, 250, G, 'center'); }
-  if (layout === 'vit') { ctx.fillStyle = '#05081a'; ctx.fillRect(0, 0, W, H); ph('y26vitinha', W * 0.42, 0, W * 0.58, H, 1.12, 0.55, 0.12, 'saturate(1.2) contrast(1.1)');
-    const g = ctx.createLinearGradient(W * 0.42, 0, W * 0.62, 0); g.addColorStop(0, 'rgba(5,8,26,1)'); g.addColorStop(1, 'rgba(5,8,26,0)'); ctx.fillStyle = g; ctx.fillRect(W * 0.42, 0, W * 0.2, H);
-    txt(opt.l1 || 'ALL 71', 90, opt.y1 || 400, 230, G); txt(opt.l2 || 'FINALS', 90, opt.y2 || 640, 230, '#ffffff'); }
-  if (layout === 'legend') { ctx.fillStyle = '#05081a'; ctx.fillRect(0, 0, W, H); ph('y60distefano5', 0, 0, W * 0.62, H, 1.0, 0.5, 0.45, 'grayscale(1) contrast(1.2)');
-    const g = ctx.createLinearGradient(W * 0.45, 0, W * 0.62, 0); g.addColorStop(0, 'rgba(5,8,26,0)'); g.addColorStop(1, 'rgba(5,8,26,1)'); ctx.fillStyle = g; ctx.fillRect(W * 0.45, 0, W * 0.17, H);
+    txt('1956', W / 4, opt.y || 930, 250, WT, 'center'); txt('2026', 3 * W / 4, opt.y || 930, 250, G, 'center'); }
+  if (layout === 'vit') { ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H); ph('y26vitinha', W * 0.42, 0, W * 0.58, H, 1.12, 0.55, 0.12, 'saturate(1.2) contrast(1.1)');
+    const g = ctx.createLinearGradient(W * 0.42, 0, W * 0.62, 0); g.addColorStop(0, `rgba(${bgr},1)`); g.addColorStop(1, `rgba(${bgr},0)`); ctx.fillStyle = g; ctx.fillRect(W * 0.42, 0, W * 0.2, H);
+    txt(opt.l1 || 'ALL 71', 90, opt.y1 || 400, 230, G); txt(opt.l2 || 'FINALS', 90, opt.y2 || 640, 230, WT); }
+  if (layout === 'legend') { ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H); ph('y60distefano5', 0, 0, W * 0.62, H, 1.0, 0.5, 0.45, 'grayscale(1) contrast(1.2)');
+    const g = ctx.createLinearGradient(W * 0.45, 0, W * 0.62, 0); g.addColorStop(0, `rgba(${bgr},0)`); g.addColorStop(1, `rgba(${bgr},1)`); ctx.fillStyle = g; ctx.fillRect(W * 0.45, 0, W * 0.17, H);
     txt(opt.l1 || '71', 1530, opt.y1 || 420, opt.s1 || 380, G, 'center'); txt(opt.l2 || 'FINALS', 1530, opt.y2 || 700, opt.s2 || 150, '#ffffff', 'center'); }
 }
