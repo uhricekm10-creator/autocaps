@@ -100,7 +100,7 @@ P_kurzawa.ev = [['soft', 1.0], ['soft', 1.42], ['net', 1.67], ['cheer', 1.7]]; P
 function penalty(t, o) {
   const kick = o.kick ?? 1.3; const c = o.cam || lookCam(PL - 21, 3.2, -3.2, PL, 1.1, 0.4, 1500, H * 0.5); const ex = [];
   const tK = [[0, PL - 13.6, -2.2], [0.25, PL - 13.6, -2.2], [kick - 0.02, PL - 11.45, -0.3], [kick + 0.4, PL - 10.9, 0]];
-  xtra(c, t, tK, Object.assign({}, o.tlook, { back: true }), [PL, 0], ex, ACT.any(ACT.kick(kick, { left: !!o.left, power: 1 }), o.after));
+  xtra(c, t, tK, Object.assign({}, o.tlook, { back: true }), [PL, 0], ex, ACT.any(o.pre, ACT.kick(kick, { left: !!o.left, power: 1 }), o.after));
   keeper(c, t, { x: PL - 0.25, set: o.wobble ? [[0, 0.0], [0.4, 0.35], [0.8, -0.35], [1.2, 0.2], [kick, 0]] : [[0, 0], [kick, 0]], diveT: kick + 0.02, dur: 0.5, tz: o.gz, ty: o.gy ?? 0.8, reach: o.reach ?? 0.75, look: o.gk }, ex);
   if (o.extra) o.extra(c, t, ex);
   const s0 = [PL - 11, 0.17, 0], s1 = [PL + 0.05, o.by, o.bz];

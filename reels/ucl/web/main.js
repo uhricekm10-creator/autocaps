@@ -1,123 +1,244 @@
-// ===== WC 2022 final – timeline anchored to the voice-over =====
+// ===== Every European Cup / Champions League winner – timeline anchored to the voice-over =====
 const SC = [], SFX = []; function S(t0, fn) { SC.push({ t0, fn }); } const CH = [];
 function pmap(t, K) { if (t <= K[0][0]) return K[0][1] + (t - K[0][0]); for (let i = 0; i < K.length - 1; i++) { const a = K[i], b = K[i + 1]; if (t <= b[0]) return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0])); } const e = K[K.length - 1]; return e[1] + (t - e[0]); }
 function vinv(p, K) { if (p <= K[0][1]) return K[0][0] + (p - K[0][1]); for (let i = 0; i < K.length - 1; i++) { const a = K[i], b = K[i + 1]; if (p <= b[1]) return lerp(a[0], b[0], (p - a[1]) / (b[1] - a[1])); } const e = K[K.length - 1]; return e[0] + (p - e[1]); }
 const PLOG = []; function PLAY(fn, t0, t1, K, o = {}) {
-  K = K.slice(); let tS = t0;
-  if (!o.raw) { const tB = Math.min(vinv(-0.12, K), t1 - 0.5);
-    if (pmap(t0, K) < -0.35 && o.pre && tB - t0 > 0.9) { tS = Math.min(tB, t0 + 1.2); if (tS < tB) K = [[tS, 0], ...K.filter(k => k[0] > tS + 0.05)]; const [mn, stad] = o.pre, b0 = o.bug ? o.bug(-9) : null, ta = t0; S(ta, t => clockBridge(t, ta, stad, mn, b0)); }
-    else if (pmap(t0, K) < 0) K = [[t0, 0], ...K.filter(k => k[0] > t0 + 0.05)]; }
-  PLOG.push([fn.name, +tS.toFixed(2), +t1.toFixed(2), +pmap(tS, K).toFixed(2), +pmap(t1, K).toFixed(2), +(fn.dur || 0)]);
-  S(tS, t => { const pt = pmap(t, K); CAMX = o.cam || null; fn(pt); CAMX = null; if (o.bug) { const b = o.bug(pt); if (b) scoreBug(t, 1, ...b); } if (o.replay) replayBug(t, seg(t, tS, tS + 0.15)); if (o.over) o.over(t, pt); });
-  for (const [ty, pe] of fn.ev || []) { const vt = vinv(pe, K); if (vt >= tS && vt < t1) SFX.push([o.replay ? 'r' + ty : ty, vt]); }
+  PLOG.push([fn.name, +t0.toFixed(2), +t1.toFixed(2), +pmap(t0, K).toFixed(2), +pmap(t1, K).toFixed(2), +(fn.dur || 0)]);
+  S(t0, t => { const pt = pmap(t, K); CAMX = o.cam || null; fn(pt); CAMX = null; if (o.bug) { const b = o.bug(pt); if (b) scoreBug(t, 1, ...b); } if (o.replay) replayBug(t, seg(t, t0, t0 + 0.15)); if (o.over) o.over(t, pt); });
+  for (const [ty, pe] of fn.ev || []) { const vt = vinv(pe, K); if (vt >= t0 && vt < t1) SFX.push([o.replay ? 'r' + ty : ty, vt]); }
 }
 const fx = (ty, t) => SFX.push([ty, t]);
-const BUG = (a, b, m) => () => ['ARG', a, b, 'FRA', m];
+const IDS = Object.keys(LINES), ST = id => LT(id) - 0.15;
+const W_ = (id, w, n = 0) => WD(id, w, n);
+// a finished year: panel + visuals. o.vis: [[t, 'ph', key, opts] | [t, 'chibi', opts]], o.sc score reveal time, o.tags [[t, text, bg, fg]]
+function YEAR(id, y, o = {}) { const t0 = o.t0 ?? ST(id), tp = o.tp ?? t0, d = FY[y];
+  const vis = (o.vis || [[t0, 'chibi', {}]]).map(v => v[0] == null ? [t0, ...v.slice(1)] : v);
+  S(t0, t => yearScene(t, tp, d, Object.assign({ sc: 1e9 }, o, { vis }))); if (!o.quiet) fx('whoosh', t0); if (o.sc) fx('pop', o.sc); }
+const tg = (id, w, txt, bg, fg, n = 0) => [W_(id, w, n) - 0.1, txt, bg, fg];
+const RED = '#e23b2e', WHT = '#ffffff', NAVY = '#1d2440', GOLD = '#ffd23f';
+
+// ================= HOOK: Lisbon 2014, 92:48 =================
+{ const ck = W_('h1', 'corner'), hd = W_('h1', 'ramos') + 0.05, t1 = LT('h3') - 0.15;
+  PLAY(P_ramos, 0, t1, [[0, -6.5], [LT('h1'), 0.05], [ck, 0.55], [hd, 1.75], [t1, 4.9]], { bug: pt => ['RMA', pt > 2.17 ? 1 : 0, 1, 'ATM', "90+3'"], over: (t, pt) => {
+    ribbon(W / 2 + 200, 175, 'LISBON · CHAMPIONS LEAGUE FINAL 2014', seg(t, 0.1, 0.4) * (1 - seg(t, LT('h1') - 0.3, LT('h1') - 0.1)), WHT, INK, 50, -2);
+    const kc = seg(t, W_('h0', 'clock') - 0.1, W_('h0', 'clock') + 0.15) * (1 - seg(t, LT('h1') - 0.2, LT('h1'))); if (kc > 0) { const ss = Math.min(48, 40 + Math.floor(clamp((t - W_('h0', 'ninety')) / (W_('h0', 'seconds') - W_('h0', 'ninety'))) * 8)); matchClock(W / 2, H - 230, kc, '92:' + String(ss).padStart(2, '0'), '#ffcf4a'); }
+    const kl = seg(t, W_('h0', 'losing') - 0.1, W_('h0', 'losing') + 0.15) * (1 - seg(t, W_('h0', 'clock') - 0.3, W_('h0', 'clock') - 0.1)); if (kl > 0) tag(W / 2, H - 200, 'REAL MADRID ARE LOSING 1–0', kl, RED, WHT, 56, -3);
+    const kw = seg(t, W_('h2', 'four') - 0.1, W_('h2', 'four') + 0.15); if (kw > 0) { dark(t, W_('h2', 'four') - 0.2, W_('h2', 'four'), 0.45); bigText(W / 2, H / 2 - 30, '4–1', kw, 220, GOLD, -4); ribbon(W / 2, H / 2 + 150, 'AFTER EXTRA TIME', seg(t, W_('h2', 'extra') - 0.1, W_('h2', 'extra') + 0.15), WHT, INK, 56, -3); } } });
+  fx('boom', W_('h2', 'four')); }
 const dark = (t, a, b, al = 0.55) => { const k = seg(t, a, b); if (k > 0) { ctx.fillStyle = `rgba(8,10,22,${al * k})`; ctx.fillRect(0, 0, W, H); } };
-const PH_ = (key, a, b, o) => { S(a, t => { photoCard(t, a, b, key, o || {}); if (o && o.over) o.over(t); }); fx('whoosh', a); };
+function titleUCL(t, t0) { // photo wall + title
+  const u = t - t0, keys = ['y60distefano5', 'y72cruyff', 'y99solskjaer', 'y05gerrard', 'y12drogba', 'y14ramos', 'y18bale', 'y02volley', 'y86duckadam', 'y67celticcup', 'y15msn', 'y26vitinha'];
+  ctx.fillStyle = '#05060c'; ctx.fillRect(0, 0, W, H);
+  keys.forEach((k, i) => { const cx = 240 + (i % 4) * 480, cy = 180 + Math.floor(i / 4) * 360, kk = seg(u, 0.04 * i, 0.04 * i + 0.4); if (kk <= 0) return; ctx.save(); ctx.globalAlpha = 0.55 * kk; ctx.beginPath(); ctx.rect(cx - 236, cy - 176, 472, 352); ctx.clip(); coverDraw(ctx, PHI[k], cx, cy + 10 * Math.sin(t * 0.5 + i), 472, 372, 1.08 + 0.03 * u / 10, 0.5, 0.4); ctx.restore(); });
+  const g = ctx.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, W * 0.7); g.addColorStop(0, 'rgba(6,8,18,0.55)'); g.addColorStop(1, 'rgba(6,8,18,0.9)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const k1 = seg(t, W_('h3', 'seventy') - 0.1, W_('h3', 'seventy') + 0.2), k2 = seg(t, W_('h3', 'twenty') - 0.1, W_('h3', 'twenty') + 0.2);
+  if (k1 > 0) tag(560, 250, '71 FINALS', k1, GOLD, INK, 84, -4); if (k2 > 0) tag(1360, 250, '24 CHAMPIONS', k2, WHT, INK, 84, 3);
+  const kt = seg(t, W_('h3', 'this') - 0.1, W_('h3', 'this') + 0.25); if (kt > 0) { ribbon(W / 2, 520, 'EVERY CHAMPIONS LEAGUE WINNER', kt, RED, WHT, 96, -3); pill(W / 2, 660, '1956 – 2026', seg(t, W_('h3', 'european') - 0.1, W_('h3', 'european') + 0.15), NAVY, WHT, 50, false); }
+  const kq = seg(t, W_('h3', 'which') - 0.1, W_('h3', 'which') + 0.2); if (kq > 0) ribbon(W / 2, 880, 'WHICH FINAL WAS THE GREATEST?', kq, GOLD, INK, 66, -2);
+}
+{ const t0 = LT('h3') - 0.15; S(t0, t => titleUCL(t, t0)); fx('stinger', t0); }
+function PART(id, n, title, years, key) { const t0 = ST(id); S(t0, t => partCard(t, t0, n, title, years, key)); fx('stinger', t0); }
+function TABLE(id, rows, title) { const t0 = ST(id); S(t0, t => tableScene(t, t0, rows.map(([c, n, w, k], i) => [c, n, i ? W_(id, w, k || 0) - 0.1 : Math.min(t0 + 0.3, W_(id, w, k || 0) - 0.1)]), title)); fx('whoosh', t0); }
 
-// ================= HOOK: 120+3' =================
-{ const sv = WD('h2', 'saves') + 0.05, t1 = LT('h3') - 0.05;
-  PLAY(P_save, 0, 9.8, [[0, -4.4], [4.4, 0], [6.6, 1.6], [9.8, 2.6]], { raw: true, bug: BUG(3, 3, "120+3'"), over: t => {
-    ribbon(W / 2, 175, 'WORLD CUP FINAL · 123RD MINUTE', seg(t, 0.15, 0.45) * (1 - seg(t, 4.2, 4.4)), '#ffffff', INK, 60, -2);
-    bigText(W / 2, 330, '3–3', seg(t, WD('h0', '33') - 0.1, WD('h0', '33') + 0.1) * (1 - seg(t, 4.3, 4.5)), 170, '#ffd23f', -4);
-    const k = seg(t, WD('h1', 'one') - 0.1, WD('h1', 'one') + 0.2); if (k > 0) ribbon(W / 2, H - 150, 'ONE TOUCH FROM ANOTHER WORLD CUP', k, '#1f2a52', '#ffffff', 56, -2); } });
-  PLAY(P_save, 9.8, t1, [[9.8, 2.6], [sv - 0.25, 2.97], [sv, 3.14], [t1, 3.95]], { raw: true, cam: { a: -0.75, d: 0.55, f: 1.15 }, bug: BUG(3, 3, "120+3'"), over: t => {
-    const k = seg(t, WD('h2', 'emiliano') - 0.1, WD('h2', 'emiliano') + 0.15) * (1 - seg(t, sv - 0.3, sv - 0.1)); if (k > 0) tag(W / 2, H - 140, 'EMILIANO "DIBU" MARTÍNEZ', k, '#a6e02e', INK, 54, -3); } });
-  S(LT('h3') - 0.05, t => wcTitle(t, LT('h3') - 0.05)); fx('boom', LT('h3') + 0.2); }
+// ================= PART 1 =================
+PART('c1', 1, 'THE WHITE DYNASTY', '1956 – 1966', 'y60distefano5');
+function paperScene(t, t0) {
+  const u = t - t0; navyBG(t); const k = seg(u, 0, 0.4); const s = 0.9 + 0.1 * eOut(k);
+  ctx.save(); ctx.translate(W / 2 - 160, H / 2 + 10); ctx.rotate(-3 * D2R); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(-470, -390, 960, 800); ctx.fillStyle = '#efe6cf'; ctx.fillRect(-480, -400, 960, 800);
+  ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 30px Inter'; ctx.fillText('PARIS · 1955', 0, -350); ctx.fillRect(-440, -325, 880, 6);
+  ctx.font = '900 62px Georgia'; ctx.fillText('COUPE DES CLUBS', 0, -250); ctx.fillText('CHAMPIONS EUROPÉENS', 0, -175); ctx.fillRect(-440, -125, 880, 3);
+  ctx.font = 'italic 700 34px Georgia'; ctx.fillText('A cup for the champions of Europe', 0, -85);
+  const R = rng(4); ctx.fillStyle = 'rgba(20,20,20,0.35)'; for (let col = 0; col < 3; col++) for (let r = 0; r < 14; r++) ctx.fillRect(-440 + col * 300, -30 + r * 30, 270 * (0.6 + 0.4 * R()), 10);
+  ctx.restore(); oldCup(1500, 900, 1.7, 0.5 + 0.5 * Math.sin(t * 2));
+  pill(1240, 230, '16 CLUBS · 1955/56', seg(t, W_('y55', 'cup') - 0.1, W_('y55', 'cup') + 0.15), GOLD, INK, 40);
+}
+{ const t0 = ST('y55'); S(t0, t => paperScene(t, t0)); fx('whoosh', t0); }
+const OLD = { sepia: 0.9 }, MID = { sepia: 0.45 };
+YEAR('y56', 1956, { vis: [[null, 'chibi', OLD]], sc: W_('y56', 'four'), tags: [tg('y56', 'two', "REIMS LEAD 2–0 AFTER 10'", RED, WHT), tg('y56', 'four', 'THE FIRST CHAMPIONS')] });
+YEAR('y57', 1957, { vis: [[null, 'chibi', OLD]], sc: W_('y57', 'two'), tags: [tg('y57', 'bernab', 'A HOME FINAL', WHT, INK)] });
+YEAR('y58', 1958, { vis: [[null, 'chibi', OLD]], sc: W_('y58', 'three'), tags: [tg('y58', 'francisco', 'GENTO WINS IT IN EXTRA TIME')] });
+YEAR('y59', 1959, { vis: [[null, 'chibi', OLD]], sc: W_('y59', 'two'), tags: [tg('y59', 'four', '4 IN A ROW', GOLD, INK)] });
+YEAR('y60', 1960, { vis: [[null, 'ph', 'y60dsp', { fy0: 0.35 }]], sc: W_('y60', 'seven'), tags: [tg('y60', 'hundred', '127,621 FANS', WHT, INK), tg('y60', 'ferenc', 'PUSKÁS · 4 GOALS'), tg('y60', 'alfredo', 'DI STÉFANO · 3 GOALS')] });
+{ const t0 = ST('y60b'); S(t0, t => { photoCard(t, t0, ST('y61'), 'y60distefano5', { fy0: 0.5, hgt: 820 }); const k1 = seg(t, W_('y60b', 'five') - 0.1, W_('y60b', 'five') + 0.15), k2 = seg(t, W_('y60b', 'and') - 0.1, W_('y60b', 'and') + 0.15);
+  if (k1 > 0) tag(W / 2, 110, '5 FINALS · 5 TROPHIES', k1, GOLD, INK, 66, -3); if (k2 > 0) tag(W / 2, H - 110, 'SCORED IN ALL FIVE', k2, RED, WHT, 60, 2); }); fx('whoosh', t0); }
+YEAR('y61', 1961, { vis: [[null, 'ph', 'y61benfica', { fy0: 0.3 }]], sc: W_('y61', 'three'), tags: [tg('y61', 'square', 'SQUARE GOALPOSTS', WHT, INK)] });
+YEAR('y62', 1962, { vis: [[null, 'ph', 'y62eusebio', { fy0: 0.35 }]], sc: W_('y62', 'benfica'), tags: [tg('y62', 'hattrick', 'PUSKÁS HAT-TRICK… AND LOST', WHT, INK), tg('y62', 'twenty', 'EUSÉBIO · AGE 20 · 2 GOALS')] });
+function curseScene(t, t0) {
+  const u = t - t0; clubBG(t, '#e2001a', 0.8); const yrs = [1963, 1965, 1968, 1983, 1988, 1990, 2013, 2014], ke = W_('y62b', 'eight');
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(380, 935, 170, 30, 0, 0, 7); ctx.fill();
+  const walk = ease(seg(u, 0, 2.5)); drawMan(lerp(520, 330, walk), 685, 2.0, walk < 1 ? Object.assign({}, runCyc(u * 6, 0), { tor: -92 }) : F_CROSS, Object.assign(kit('suit'), { hair: 'none', skin: SK.fair, dir: -1, front: walk >= 1, expr: 'serious' })); ctx.restore();
+  pill(700, 200, 'BÉLA GUTTMANN · BENFICA COACH', seg(u, 0.1, 0.35), WHT, INK, 44);
+  ribbon(700, 340, 'THE CURSE?', seg(t, W_('y62b', 'legend') - 0.1, W_('y62b', 'legend') + 0.2), RED, WHT, 90, -3, true);
+  yrs.forEach((y, i) => { const k = seg(t, ke - 0.1 + i * 0.1, ke + 0.15 + i * 0.1); if (k <= 0) return; const x = 790 + (i % 4) * 280, yy = 610 + Math.floor(i / 4) * 250; ctx.save(); ctx.globalAlpha = clamp(k * 2); ctx.translate(x, yy); ctx.scale(eBack(k), eBack(k));
+    ctx.fillStyle = 'rgba(10,14,30,0.85)'; ctx.strokeStyle = INK; ctx.lineWidth = 6; rrect(-120, -95, 240, 190, 18); ctx.fill(); ctx.stroke(); bigEars(0, 30, 0.33, 0.2);
+    ctx.strokeStyle = RED; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-60, -60); ctx.lineTo(60, 40); ctx.moveTo(60, -60); ctx.lineTo(-60, 40); ctx.stroke();
+    ctx.fillStyle = WHT; ctx.font = '900 36px Inter'; ctx.textAlign = 'center'; ctx.fillText(String(y), 0, 72); ctx.restore(); });
+  if (t > ke + 1.1) tag(1350, 470, '8 EUROPEAN FINALS LOST', seg(t, ke + 1.0, ke + 1.25), GOLD, INK, 48, -3);
+}
+{ const t0 = ST('y62b'); S(t0, t => curseScene(t, t0)); fx('whoosh', t0); }
+YEAR('y63', 1963, { vis: [[null, 'chibi', OLD]], sc: W_('y63', 'milan'), tags: [tg('y63', 'twice', 'ALTAFINI · 2 GOALS'), tg('y63', 'first', 'FIRST ITALIAN CHAMPIONS', WHT, INK)] });
+YEAR('y64', 1964, { vis: [[null, 'chibi', OLD]], sc: W_('y64', 'three'), tags: [tg('y64', 'catenaccio', 'CATENACCIO', WHT, INK), tg('y64', 'sandro', 'MAZZOLA · 2 GOALS')] });
+YEAR('y65', 1965, { vis: [[null, 'chibi', OLD]], sc: W_('y65', 'one'), tags: [tg('y65', 'rain', 'IN THE RAIN', WHT, INK), tg('y65', 'san', 'AT THEIR OWN STADIUM')] });
+YEAR('y66', 1966, { vis: [[null, 'chibi', OLD]], sc: W_('y66', 'two'), tags: [tg('y66', 'spanish', 'AN ALL-SPANISH TEAM')] });
+TABLE('k1', [['RMA', 6, 'real'], ['BEN', 2, 'benfica'], ['INT', 2, 'inter'], ['MIL', 1, 'milan']], 'AFTER 11 FINALS');
 
-// ================= CONTEXT =================
-PH_('w2', LT('c0') - 0.15, WD('c0', 'lionel') - 0.15, { cap: 'QATAR 2022', sub: 'THE 22ND WORLD CUP', capCol: '#6a1b9a', fy0: 0.5 });
-{ const t0 = WD('c0', 'lionel') - 0.15; S(t0, t => { factCard(t, t0, { look: ARG(MESSI22), title: 'LIONEL MESSI', rows: [['35 YEARS OLD', WD('c0', '35') - 0.1, '#ffffff'], ['5TH WORLD CUP', WD('c0', 'five') - 0.1, '#ffffff'], ['0 WORLD CUP TROPHIES', WD('c0', 'no') - 0.1, '#ffd23f']], bg: t => lusBG(t, -1.4, 0.5) });
-  stamp(1300, 930, 'LAST CHANCE', seg(t, WD('c0', 'last') - 0.05, WD('c0', 'last') + 0.1), '#e23b2e', -6, 80); }); fx('stamp', WD('c0', 'last')); }
-{ const t0 = LT('c0b') - 0.3, kg = WD('c0b', 'germany') - 0.2; S(t0, t => { messiTrophy(t, t0, { kit: 'arg14', walk: 3.0, mx0: 120, mx: 420, tx: 820, expr: 'sad' });
-  ribbon(W / 2 + 60, 90, 'RIO DE JANEIRO · 2014 WORLD CUP FINAL', seg(t, t0 + 0.2, t0 + 0.5), '#ffffff', INK, 48, -2);
-  if (t > kg) { scoreboardLED(1480, 520, seg(t, kg, kg + 0.3), [['GERMANY', 1], ['ARGENTINA', 0]], 'AFTER EXTRA TIME'); } }); }
-{ const t0 = LT('c0c') - 0.3, k19 = WD('c0c', '19') - 0.2; S(t0, t => { lusBG(t, -2.2, 0.55); const sh = ease(seg(t, k19 - 0.3, k19 + 0.2));
-  scoreboardLED(lerp(W / 2, 560, sh), 500, seg(t, t0, t0 + 0.25), [['FRANCE', 4], ['ARGENTINA', 3]], '2018 · ROUND OF 16');
-  ribbon(W / 2, 120, 'RUSSIA 2018', seg(t, t0, t0 + 0.25), '#ffffff', INK, 60, -2);
-  playerCard(1380, 560, seg(t, k19, k19 + 0.35), FRA(MBAPPE), 'MBAPPÉ', 'AGE 19 · 2 GOALS', 0, 4); }); fx('whoosh', k19); }
-PH_('x12', LT('c1') - 0.3, WD('c1', 'to') - 0.1, { cap: 'GAME 1 · 22 NOVEMBER', sub: 'ARGENTINA v SAUDI ARABIA', capCol: '#1f6b3a', fy0: 0.5 });
-PH_('x13', WD('c1', 'to') - 0.1, LT('c2') - 0.2, { fy0: 0.4, over: t => tag(W / 2, 140, 'SAUDI ARABIA 2–1 ARGENTINA', seg(t, WD('c1', '21') - 0.15, WD('c1', '21') + 0.1), '#1f6b3a', '#ffffff', 60, -3) });
-{ const t0 = LT('c2') - 0.2; S(t0, t => { factCard(t, t0, { title: 'THEY NEVER LOSE AGAIN', rows: [['MEXICO 2–0', WD('c2', 'mexico') - 0.1, '#ffffff'], ['POLAND 2–0', WD('c2', 'poland') - 0.1, '#ffffff'], ['AUSTRALIA 2–1', WD('c2', 'australia') - 0.1, '#ffffff'], ['NETHERLANDS 2–2 · 4–3 PENS', WD('c2', 'netherlands') - 0.1, '#ffffff'], ['CROATIA 3–0', WD('c2', 'croatia') - 0.1, '#ffd23f']], bg: t => photoBG('x6', t, 0.62) });
-  tag(1560, 560, 'MARTÍNEZ SAVES 2 PENS', seg(t, WD('c2', 'saves') - 0.1, WD('c2', 'saves') + 0.15) * (1 - seg(t, WD('c2', 'croatia') - 0.3, WD('c2', 'croatia') - 0.1)), '#a6e02e', INK, 44, 4); }); }
-{ const t0 = LT('c3') - 0.2; S(t0, t => vsScene(t, t0)); fx('stinger', t0); }
-PH_('w20', LT('c4') - 0.2, WD('c4', 'lusail') - 0.15, { cap: '18 DECEMBER 2022', sub: 'THE WORLD CUP FINAL', capCol: '#c2185b', fy0: 0.45 });
-PH_('w3', WD('c4', 'lusail') - 0.15, WD('c4', '88966') - 0.25, { cap: 'LUSAIL STADIUM', sub: 'QATAR', capCol: '#6a1b9a', fy0: 0.5 });
-{ const t0 = WD('c4', '88966') - 0.25; S(t0, t => { photoCard(t, t0, LT('f0') + 0.2, 'x2', { fy0: 0.4 }); dark(t, t0, t0 + 0.3, 0.35); counter(W / 2, H / 2 - 40, seg(t, t0, t0 + 0.25), 88966 * ease(seg(t, t0 + 0.1, WE('c4', 'people') - 0.4)), 210);
-  ribbon(W / 2, H / 2 + 150, 'PEOPLE IN THE STADIUM', seg(t, WD('c4', 'people') - 0.15, WD('c4', 'people') + 0.1), '#ffffff', INK, 60, -3); }); fx('whoosh', t0); }
+// ================= PART 2 =================
+PART('c2', 2, 'TOTAL FOOTBALL', '1967 – 1976', 'y72cruyff');
+YEAR('y67', 1967, { vis: [[null, 'ph', 'y67celticcup', { fy0: 0.3 }], [W_('y67', 'every') - 0.15, 'ph', 'y67celtic', { fy0: 0.5 }]], sc: W_('y67', 'two'), tags: [tg('y67', 'thirty', 'ALL BORN NEAR GLASGOW', WHT, INK), tg('y67', 'lisbon', 'THE LISBON LIONS', '#1a8a3c', WHT, 1)] });
+YEAR('y68', 1968, { vis: [[null, 'ph', 'y68charlton', { fy0: 0.4 }], [W_('y68', 'and') - 0.15, 'ph', 'y68busby', { fy0: 0.4 }]], sc: W_('y68', 'four'), tags: [tg('y68', 'ten', '10 YEARS AFTER MUNICH', WHT, INK), tg('y68', 'bobby', 'CHARLTON 2 · BEST · KIDD'), tg('y68', 'matt', 'MATT BUSBY', '#d3121f', WHT)] });
+YEAR('y69', 1969, { vis: [[null, 'chibi', MID]], sc: W_('y69', 'four'), tags: [tg('y69', 'pierino', 'PRATI HAT-TRICK')] });
+YEAR('y70', 1970, { vis: [[null, 'chibi', MID]], sc: W_('y70', 'extra'), tags: [tg('y70', 'first', 'FIRST DUTCH CHAMPIONS')] });
+YEAR('y71', 1971, { vis: [[null, 'ph', 'y72cruyff', { fy0: 0.3 }]], sc: W_('y71', 'two'), tags: [tg('y71', 'total', 'TOTAL FOOTBALL', WHT, INK), tg('y71', 'ferenc', 'COACHED BY PUSKÁS')] });
+YEAR('y72', 1972, { vis: [[null, 'chibi', { look: { hair: 'long', hairCol: '#3a2614' } }]], sc: W_('y72', 'two'), tags: [tg('y72', 'both', 'CRUYFF · 2 GOALS')] });
+YEAR('y73', 1973, { vis: [[null, 'ph', 'y73ajax', { fy0: 0.3, cap: 'CRUYFF · BELGRADE 1973' }]], sc: W_('y73', 'one'), tags: [tg('y73', 'juventus', 'AJAX IN SWAPPED JUVE SHIRTS', WHT, INK), tg('y73', 'three', '3 IN A ROW', GOLD, INK)] });
+YEAR('y74', 1974, { vis: [[null, 'ph', 'y74beckenbauer', { fy0: 0.35 }]], sc: W_('y74', 'four', 1), noteT: W_('y74', 'replayed'), tags: [tg('y74', 'hundred', "ATLÉTICO SCORE IN THE 114TH", WHT, INK), tg('y74', 'georg', "SCHWARZENBECK · 120TH MINUTE"), tg('y74', 'replayed', 'THE ONLY REPLAYED FINAL', RED, WHT)] });
+YEAR('y75', 1975, { vis: [[null, 'chibi', MID]], sc: W_('y75', 'two') });
+YEAR('y76', 1976, { vis: [[null, 'chibi', { look: { hair: 'curly' } }]], sc: W_('y76', 'one'), tags: [tg('y76', 'square', 'POST · POST', WHT, INK), tg('y76', 'museum', 'THE POSTS: NOW IN A MUSEUM')] });
+TABLE('k2', [['RMA', 6, 'real'], ['AJA', 3, 'ajax'], ['BAY', 3, 'bayern']], 'AFTER 21 FINALS');
 
-// ================= FIRST HALF =================
-{ const t0 = LT('f0') + 0.2, t1 = LT('f1') - 0.1; PLAY(P_dmfoul, t0, t1, [[WD('f0', 'angel') - 0.6, 0], [WD('f0', 'penalty') + 0.1, 4.4]], { pre: ["23'", lusF], bug: BUG(0, 0, "23'") }); }
-{ const t0 = LT('f1') - 0.1, kk = WD('f1', 'goes') - 0.05, t1 = WD('f1', '10') - 0.15; PLAY(P_messipen22, t0, t1, [[t0, 1.3 - (kk - t0)], [kk, 1.3]], { bug: pt => ['ARG', pt > 1.65 ? 1 : 0, 0, 'FRA', "23'"] });
-  PH_('x14', t1, LT('f2') + 0.1, { fy0: 0.4, over: t => tag(W - 380, 150, 'MESSI 1–0', seg(t, t1 + 0.1, t1 + 0.35), '#75aadb', INK, 60, -4) }); }
-{ const t0 = LT('f3') - 0.1, fl = WD('f3', 'flicks') + 0.05, pA = WD('f3', 'finds') + 0.05, sq = WD('f3', 'squares') + 0.05, sh = WD('f3', 'finishes') + 0.05, t1 = LT('f4') - 0.35;
-  PLAY(P_teamgoal, LT('f2') + 0.1, t1, [[t0, 0.1], [fl, 0.5], [pA, 3.8], [sq, 6.5], [sh, 7.9], [t1, 9.5]], { bug: pt => ['ARG', pt > 8.15 ? 2 : 1, 0, 'FRA', "36'"],
-    over: t => { const k = seg(t, WD('f2', 'one') - 0.1, WD('f2', 'one') + 0.2) * (1 - seg(t, LE('f2') - 0.1, LE('f2') + 0.1)); if (k > 0) ribbon(W / 2, H - 160, 'ONE OF THE GREATEST TEAM GOALS IN A FINAL', k, '#ffffff', INK, 54, -2); } }); }
-{ const t0 = LT('f4') - 0.35; S(t0, t => statCard(t, t0, '0', 'FRANCE SHOTS', 'AFTER 40 MINUTES', t => lusBG(t, -1.3, 0.55))); fx('stamp', t0 + 0.1); }
-PH_('x3', WD('f4', 'didier') - 0.15, WD('f4', 'olivier') - 0.2, { cap: 'DIDIER DESCHAMPS', sub: 'FRANCE COACH', capCol: '#1f2a52', fy0: 0.3 });
-{ const t0 = WD('f4', 'olivier') - 0.2; S(t0, t => subScene(t, t0, lusF, -1.6, [[9, 15, t0, 'GIROUD', 'THURAM'], [11, 12, WD('f4', 'ousmane') - 0.15, 'DEMBÉLÉ', 'KOLO MUANI']], 'DIDIER DESCHAMPS', "DOUBLE SUBSTITUTION · 41'", '#1f2a52')); fx('whoosh', WD('f4', 'olivier') - 0.15); fx('whoosh', WD('f4', 'ousmane') - 0.15); }
-{ const t0 = LT('f5') - 0.4, t1 = WD('f5', 'still') - 0.15, t2 = WD('f5', 'messi') - 0.15;
-  S(t0, t => clockBridge(t, t0, lusF, "79'", ['ARG', 2, 0, 'FRA', "79'"]));
-  S(t1, t => statCard(t, t1, '0', 'FRENCH SHOTS ON TARGET', 'AFTER 79 MINUTES', t => lusBG(t, -1.1, 0.55))); fx('stamp', t1 + 0.1);
-  S(t2, t => { messiTrophy(t, t2, { mx: 600, expr: 'proud' }); matchClock(1560, 470, seg(t, t2, t2 + 0.25), '11 MIN', '#ffcf4a'); ribbon(W / 2, 90, '11 MINUTES FROM THE TROPHY', seg(t, WD('f5', '11') - 0.1, WD('f5', '11') + 0.2), '#ffd23f', INK, 50, -3); }); }
+// ================= PART 3 =================
+PART('c3', 3, 'ENGLAND RULES EUROPE', '1977 – 1984', 'y77liverpool');
+YEAR('y77', 1977, { vis: [[null, 'ph', 'y77liverpool', { fy0: 0.4 }]], sc: W_('y77', 'three'), tags: [tg('y77', 'bob', "BOB PAISLEY'S LIVERPOOL", '#c8102e', WHT)] });
+YEAR('y78', 1978, { vis: [[null, 'chibi', {}]], sc: W_('y78', 'one'), tags: [tg('y78', 'kenny', 'DALGLISH CHIPS IT')] });
+YEAR('y79', 1979, { vis: [[null, 'ph', 'y79forest', { fy0: 0.5 }], [W_('y79', 'brian') - 0.15, 'ph', 'y79clough', { fy0: 0.3 }]], sc: W_('y79', 'one'), tags: [tg('y79', 'second', '1977: SECOND DIVISION', WHT, INK), tg('y79', 'wins', '1978: LEAGUE CHAMPIONS'), tg('y79', 'european', '1979: KINGS OF EUROPE', GOLD, INK)] });
+YEAR('y80', 1980, { vis: [[null, 'chibi', {}]], sc: W_('y80', 'again'), tags: [tg('y80', 'more', '2 EUROPEAN CUPS · 1 LEAGUE TITLE')] });
+YEAR('y81', 1981, { vis: [[null, 'chibi', { look: { hair: 'curly' } }]], sc: W_('y81', 'alan'), tags: [tg('y81', 'alan', 'ALAN KENNEDY')] });
+YEAR('y82', 1982, { vis: [[null, 'chibi', {}]], sc: W_('y82', 'one', 1), tags: [tg('y82', 'nine', "KEEPER INJURED · 9'", WHT, INK), tg('y82', 'nigel', 'NIGEL SPINK · 1 GAME BEFORE'), tg('y82', 'clean', 'CLEAN SHEET', '#7a1e3a', WHT)] });
+YEAR('y83', 1983, { vis: [[null, 'chibi', {}]], sc: W_('y83', 'felix'), tags: [tg('y83', 'felix', 'MAGATH · LONG RANGE'), tg('y83', 'michel', 'JUVE HAD PLATINI', WHT, INK)] });
+YEAR('y84', 1984, { vis: [[null, 'ph', 'y84grobbelaar', { fy0: 0.35 }]], sc: W_('y84', 'penalties'), tags: [tg('y84', 'in', "AT ROMA'S OWN STADIUM", WHT, INK), tg('y84', 'bruce', 'GROBBELAAR · WOBBLY LEGS'), tg('y84', 'two', '2 ROMA MISSES', RED, WHT)] });
 
-// ================= THE COMEBACK =================
-{ const fall = WD('m0', 'kolo') - 0.05; PLAY(P_otafoul, LT('m0') - 0.1, LT('m1') - 0.45, [[WD('m0', 'otamendi') - 0.2, 0.2], [fall, 1.45], [WD('m0', 'penalty') + 0.0, 2.4]], { bug: BUG(2, 0, "80'") }); }
-{ const t0 = LT('m1') - 0.45, kk = WD('m1', 'mbappe') + 0.05, t1 = LT('m2') - 0.05; PLAY(P_mbapen1, t0, t1, [[t0, 1.3 - (kk - t0)], [kk, 1.3], [WD('m1', '21') - 0.05, 2.0], [t1, 2.9]], { bug: pt => ['ARG', 2, pt > 1.65 ? 1 : 0, 'FRA', "80'"] }); }
-{ const t0 = LT('m2') - 0.05, t1 = WD('m2', 'mbappe') - 0.45; S(t0, t => { stopwatch(t, t0, t1 + 0.4); ribbon(W / 2, 120, '97 SECONDS LATER…', seg(t, t0, t0 + 0.25), '#ffffff', INK, 64, -2); }); fx('whoosh', t0); }
-{ const t0 = WD('m2', 'mbappe') - 0.45, ps = WD('m2', 'plays'), hd = WD('m2', 'back') - 0.1, vo = WD('m2', 'volleys') + 0.05, t1 = LT('m3') - 0.1;
-  PLAY(P_volley, t0, t1, [[t0, 0.0], [ps, 0.5], [hd, 2.0], [vo, 2.8], [WD('m2', '22'), 3.8], [t1, 4.6]], { bug: pt => ['ARG', 2, pt > 3.02 ? 2 : 1, 'FRA', "81'"] }); }
-PH_('w0', LT('m3') - 0.1, LT('m4') - 0.15, { fy0: 0.4, over: t => { tag(W - 400, 160, '97 SECONDS', seg(t, LT('m3') - 0.05, LT('m3') + 0.2), '#ffd23f', INK, 70, -4); tag(W - 400, 280, '2–0 → 2–2', seg(t, WD('m3', 'all') - 0.15, WD('m3', 'all') + 0.1), '#1f2a52', '#ffffff', 56, 3); } });
-{ const sh = WD('m4', 'shot') - 0.05, sv = WD('m4', 'over') + 0.05, t1 = LT('e0') - 0.1; PLAY(P_tipover, LT('m4') - 0.15, t1, [[sh - 0.9, 0], [sh, 0.9], [sv, 1.42], [t1, 3.0]], { pre: ["90+7'", lusF], bug: BUG(2, 2, "90+7'"),
-  over: t => { const k = seg(t, WD('m4', 'extra') - 0.1, WD('m4', 'extra') + 0.2); if (k > 0) { dark(t, WD('m4', 'extra') - 0.15, WD('m4', 'extra') + 0.1, 0.45); ribbon(W / 2, H / 2 + 40, 'EXTRA TIME', k, '#ffd23f', INK, 130, -4); } } }); fx('stinger', WD('m4', 'extra') - 0.1); }
+// ================= PART 4 =================
+PART('c4', 4, 'TRAGEDY AND MIRACLES', '1985 – 1992', 'y86steaua');
+{ const t0 = ST('y85'); S(t0, t => { heyselCard(t, t0); const r = [['JUVENTUS – LIVERPOOL', W_('y85', 'juventus'), '#9aa3b5', 40], ['A WALL COLLAPSED', W_('y85', 'wall'), '#c9ced8', 44], ['39 PEOPLE DIED', W_('y85', 'thirty'), '#f2ecdc', 60], ['JUVENTUS WON 1–0', W_('y85', 'juventus', 1), '#9aa3b5', 40], ['ENGLISH CLUBS BANNED FOR 5 YEARS', W_('y85', 'english'), '#9aa3b5', 40]];
+  r.forEach(([s, tin, col, sz], i) => { const k = seg(t, tin - 0.1, tin + 0.5); if (k <= 0) return; ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = col; ctx.font = `${i === 2 ? 800 : 500} ${sz}px Inter`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, W / 2, 650 + i * 72); ctx.restore(); }); }); }
+{ const kk = W_('y86', 'saves') + 0.05, t1 = W_('y86', 'all') - 0.1;
+  YEAR('y86', 1986, { vis: [[null, 'ph', 'y86steaua', { fy0: 0.3 }]], sc: W_('y86', 'nil'), noteT: W_('y86', 'penalties'), tags: [tg('y86', 'penalties', 'PENALTIES', RED, WHT)] });
+  PLAY(P_duck, W_('y86', 'and') - 0.15, t1, [[W_('y86', 'and') - 0.15, 1.3 - (kk - W_('y86', 'and') + 0.15)], [kk, 1.3], [t1, 2.2]]);
+  const SH = [[0, 0, '', 'MAJEARU'], [1, 0, '', 'ALEXANKO'], [0, 0, '', 'BÖLÖNI'], [1, 0, '', 'PEDRAZA'], [0, 1, '', 'LĂCĂTUȘ'], [1, 0, '', 'P. ALONSO'], [0, 1, '', 'BALINT'], [1, 0, '', 'MARCOS']];
+  const tb = t1, te = WE('y86', 'four', 2); SH.forEach((s, i) => s[2] = tb + 0.3 + i * (te - tb - 0.4) / 7);
+  S(tb, t => { shootBoard(t, tb, ['STEAUA', 'BARCELONA'], ['#ffffff', '#ff8fb0'], SH, t => photoBG('y86duckadam', t, 0.7, 26)); const k = seg(t, W_('y86', 'four', 1) - 0.1, W_('y86', 'four', 1) + 0.15); if (k > 0) stamp(W / 2, H - 120, 'DUCKADAM: 4 OUT OF 4', k, '#2f9e4a', -4, 64); });
+  SH.forEach(s => fx(s[1] ? 'net' : 'save', s[2])); fx('whoosh', tb); }
+{ const t0 = ST('y87'), th = W_('y87', 'then') - 0.1, kk = W_('y87', 'backheel') - 0.25, t2 = W_('y87', 'two') - 0.15;
+  YEAR('y87', 1987, { vis: [[null, 'ph', 'y87porto', { fy0: 0.3 }]], tags: [tg('y87', 'losing', 'BAYERN LEAD 1–0', RED, WHT)] });
+  PLAY(P_madjer, th, t2, [[th, 0.2], [kk, 1.72], [t2, 3.2]], { bug: pt => ['POR', pt > 1.75 ? 1 : 0, 1, 'BAY', "77'"] });
+  YEAR('y87', 1987, { t0: t2, tp: t0, quiet: true, vis: [[t2, 'ph', 'y87madjer', { fy0: 0.5 }]], sc: W_('y87', 'two', 1), tags: [tg('y87', 'losing', 'BAYERN LEAD 1–0', RED, WHT), [t2 + 0.1, "MADJER 77' · BACKHEEL"], tg('y87', 'juary', "JUARY 79'", '#1d3f9a', WHT)] }); fx('whoosh', t2); }
+YEAR('y88', 1988, { vis: [[null, 'chibi', {}]], sc: W_('y88', 'won'), tags: [tg('y88', 'draw', 'QUARTER-FINAL: 1–1 · 0–0', WHT, INK), tg('y88', 'draw', 'SEMI-FINAL: 1–1 · 0–0', WHT, INK, 2), tg('y88', 'final', 'FINAL: 0–0 · WON ON PENS')] });
+YEAR('y89', 1989, { vis: [[null, 'ph', 'y89dutch', { fy0: 0.25 }], [W_('y89', 'nineteen') - 0.15, 'ph', 'y89gullit', { fy0: 0.3 }]], sc: W_('y89', 'four'), tags: [tg('y89', 'arrigo', 'COACH: ARRIGO SACCHI', WHT, INK), tg('y89', 'two', 'GULLIT 2 · VAN BASTEN 2')] });
+YEAR('y90', 1990, { vis: [[null, 'chibi', {}]], sc: W_('y90', 'one'), tags: [tg('y90', 'rijkaard', 'RIJKAARD'), tg('y90', 'nobody', 'NEXT TO RETAIN IT: 2017', WHT, INK)] });
+YEAR('y91', 1991, { vis: [[null, 'chibi', {}]], sc: W_('y91', 'penalties'), tags: [tg('y91', 'war', 'WAR IN YUGOSLAVIA', WHT, INK)] });
+{ const t0 = ST('y92'), th = W_('y92', 'hundred') - 0.15, kk = W_('y92', 'ronald') + 0.1, t1 = W_('y92b', 'first') - 0.1;
+  YEAR('y92', 1992, { vis: [[null, 'ph', 'y92guardiola', { fy0: 0.3, cap: 'PEP GUARDIOLA · AGE 21' }]], tags: [tg('y92', 'johan', 'COACH: JOHAN CRUYFF', WHT, INK), tg('y92', 'extra', 'EXTRA TIME', RED, WHT)] });
+  PLAY(P_koeman, th, t1, [[th, 1.3 - (kk - th)], [kk, 1.3], [t1, 1.3 + (t1 - kk)]], { bug: pt => ['BAR', pt > 1.85 ? 1 : 0, 0, 'SAM', "112'"] });
+  YEAR('y92b', 1992, { t0: t1, tp: t0, quiet: true, vis: [[t1, 'ph', 'y92koeman', { fy0: 0.4 }]], sc: t1 + 0.2, tags: [tg('y92', 'johan', 'COACH: JOHAN CRUYFF', WHT, INK), [t1 + 0.2, "KOEMAN · 112'"]] }); fx('whoosh', t1); }
+TABLE('k3', [['RMA', 6, 'real'], ['MIL', 4, 'milan'], ['LIV', 4, 'liverpool'], ['AJA', 3, 'ajax'], ['BAY', 3, 'bayern']], 'AFTER 37 FINALS');
 
-// ================= EXTRA TIME =================
-{ const sh = WD('e0', 'shoots'), sv = WD('e0', 'saves') - 0.1, pk = WD('e0', 'pokes') + 0.05, t1 = WD('e0', 'jules') - 0.6, t2 = WD('e0', 'over') - 0.7, t3 = WD('e0', '32') - 0.3;
-  PLAY(P_108, LT('e0') - 0.1, t1, [[sh - 0.6, 0], [sh, 0.6], [sv, 0.86], [pk, 1.6], [t1, 2.05]], { pre: ["108'", lusF], bug: pt => ['ARG', 2, 2, 'FRA', "108'"] });
-  PLAY(P_108, t1, t3, [[t1, 1.55], [t2, 2.0], [t3, 2.2]], { raw: true, replay: true, cam: { a: -0.93, d: 0.6, f: 1.1 }, over: t => glPanel(t, t2) });
-  PH_('w14', t3, LT('e1') - 0.15, { fy0: 0.4, over: t => { stamp(W / 2, 150, '3–2!', seg(t, WD('e0', '32') - 0.05, WD('e0', '32') + 0.1), '#75aadb', -6, 110); tag(W - 380, H - 130, "MESSI · 108'", seg(t, t3 + 0.3, t3 + 0.6), '#ffffff', INK, 50, -3); } }); fx('roar', WD('e0', '32')); }
-{ const t0 = LT('e1') - 0.15; S(t0, t => { messiTrophy(t, t0, { mx: 600, expr: 'joy' }); matchClock(1560, 470, seg(t, t0, t0 + 0.25), '10 MIN', '#ffcf4a'); ribbon(W / 2, 90, '10 MINUTES FROM THE TROPHY', seg(t, t0, t0 + 0.25), '#ffd23f', INK, 50, -3); stamp(1560, 720, 'AGAIN.', seg(t, WD('e1', 'again') - 0.05, WD('e1', 'again') + 0.1), '#e23b2e', -8, 120); }); fx('stamp', WD('e1', 'again')); }
-{ const sh = WD('e2', 'shoots'), hit = WD('e2', 'hits'), t1 = LT('e3') - 0.15; PLAY(P_handball, LT('e2') - 0.1, t1, [[sh - 0.6, 0], [sh, 0.6], [hit, 0.74], [WD('e2', 'arm'), 0.8], [WD('e2', 'penalty') - 0.25, 1.9], [t1, 2.6]], { pre: ["116'", lusF], bug: BUG(3, 2, "116'") }); }
-{ const t0 = LT('e3') - 0.15, kk = WD('e3', 'mbappe') + 0.2, t1 = WD('e3', 'the') - 0.2; PLAY(P_mbapen2, t0, t1, [[t0, 1.3 - (kk - t0)], [kk, 1.3], [WD('e3', '33'), 2.0]], { bug: pt => ['ARG', 3, pt > 1.65 ? 3 : 2, 'FRA', "118'"] });
-  PH_('x15', t1, LT('e4') - 0.1, { fy0: 0.35, over: t => { tag(W - 420, 150, 'HAT-TRICK', seg(t, WD('e3', 'hattrick') - 0.1, WD('e3', 'hattrick') + 0.15), '#ffd23f', INK, 76, -4); lowerThird(t, WD('e3', 'since') - 0.1, 1e9, 'FIRST IN A FINAL SINCE 1966', 'GEOFF HURST · ENGLAND 4–2 WEST GERMANY', '#1f2a52'); } }); }
-{ const lb = WD('e4', 'long') - 0.1, t1 = LT('e5') + 0.7, sv = WD('e5', 'martinez') + 0.15, t2 = WD('e5', 'the') - 0.1;
-  PLAY(P_save, LT('e4') - 0.1, t1, [[lb, 0], [WD('e4', 'kolo') - 0.1, 1.6], [sv - 0.15, 3.0], [sv, 3.14], [t1, 3.65]], { pre: ["120+3'", lusF], bug: BUG(3, 3, "120+3'"), cam: { a: 0.25, d: 1.0, f: 1.05 } });
-  PLAY(P_save, t1, t2, [[t1, 2.82], [WD('e5', 'leg'), 3.12], [t2, 3.35]], { raw: true, replay: true, cam: { a: -0.75, d: 0.5, f: 1.2 }, over: t => { const k = seg(t, WD('e5', 'left') - 0.15, WD('e5', 'left') + 0.1); if (k > 0) tag(W / 2, H - 140, 'WITH HIS LEFT LEG', k, '#a6e02e', INK, 60, -3); } });
-  PH_('w11', t2, LT('p0') - 0.25, { cap: "120+3' · MARTÍNEZ v KOLO MUANI", sub: 'THE SAVE THAT KEPT ARGENTINA ALIVE', capCol: '#2f7a2a', fy0: 0.4 }); }
+// ================= PART 5 =================
+PART('c5', 5, 'THE CHAMPIONS LEAGUE', '1993 – 2004', 'y93omcup');
+YEAR('y93', 1993, { vis: [[null, 'ph', 'y93om', { fy0: 0.35 }], [W_('y93', 'soon') - 0.15, 'ph', 'y93omcup', { fy0: 0.35, cap: 'MARSEILLE · 1993' }]], sc: W_('y93', 'marseille'), tags: [tg('y93', 'basile', 'BASILE BOLI HEADER', WHT, INK), tg('y93', 'first', 'FIRST FRENCH CHAMPIONS'), tg('y93', 'scandal', 'STRIPPED OF FRENCH TITLE', RED, WHT)] });
+YEAR('y94', 1994, { vis: [[null, 'ph', 'y94milan', { fy0: 0.4 }], [W_('y94', 'marcel') - 0.15, 'ph', 'y94desailly', { fy0: 0.35 }]], sc: W_('y94', 'four'), tags: [tg('y94', 'favourites', 'BARCELONA WERE FAVOURITES', WHT, INK), tg('y94', 'marcel', 'DESAILLY · 2 YEARS · 2 CLUBS')] });
+YEAR('y95', 1995, { vis: [[null, 'ph', 'y95kluivert', { fy0: 0.4 }], [W_('y95', 'ajax', 1) - 0.15, 'ph', 'y95kluivertcup', { fy0: 0.35 }]], sc: W_('y95', 'only'), tags: [tg('y95', 'eighteen', 'KLUIVERT · AGE 18'), tg('y95', 'unbeaten', 'UNBEATEN ALL SEASON', WHT, INK)] });
+YEAR('y96', 1996, { vis: [[null, 'ph', 'y96juve', { fy0: 0.4 }], [W_('y96', 'gianluca') - 0.15, 'ph', 'y96vialli', { fy0: 0.3 }]], sc: W_('y96', 'penalties'), tags: [tg('y96', 'gianluca', 'CAPTAIN VIALLI', WHT, INK)] });
+YEAR('y97', 1997, { vis: [[null, 'ph', 'y97ricken', { fy0: 0.4 }], [W_('y97', 'three') - 0.15, 'ph', 'y97bvb', { fy0: 0.35 }]], sc: W_('y97', 'three'), tags: [tg('y97', 'karl', 'RIEDLE · 2 GOALS', WHT, INK), tg('y97', 'sixteen', 'RICKEN · 16 SECONDS ON')] });
+YEAR('y98', 1998, { vis: [[null, 'ph', 'y98real', { fy0: 0.35 }]], sc: W_('y98', 'one'), tags: [tg('y98', 'predrag', 'MIJATOVIĆ', WHT, INK), tg('y98', 'thirty', 'FIRST IN 32 YEARS')] });
+{ const t0 = ST('y99'), t9 = W_('y99', 'ninety') - 0.15, th = W_('y99', 'teddy') - 0.6, ks = W_('y99', 'sheringham') + 0.15, t1 = ST('y99b'), ko = W_('y99b', 'solskj') + 0.05, t2 = ST('y99c');
+  S(t0, t => { const ts = W_('y99', 'sixth'), tn = W_('y99', 'ninety'), m = Math.round(lerp(1, 6, seg(t, t0, ts)) + 84 * ease(seg(t, ts + 0.3, tn))), sec = Math.floor((t - tn) * 1.7) % 60;
+    clockBridge(t, t0, camp99F, t < tn ? m + "'" : '90:' + String(Math.max(0, sec)).padStart(2, '0'), ['MUN', 0, t > ts ? 1 : 0, 'BAY', (t < tn ? m : 90) + "'"]);
+    ribbon(W / 2, 120, 'BARCELONA · CAMP NOU · 1999', seg(t, t0, t0 + 0.3), WHT, INK, 54, -2);
+    tag(W / 2, 520, "BASLER FREE KICK · 6'", seg(t, ts - 0.1, ts + 0.15) * (1 - seg(t, tn - 0.25, tn - 0.05)), RED, WHT, 50, -3); scoreboardLED(W / 2, H - 170, seg(t, ts + 0.3, ts + 0.6), [['MAN UNITED', 0], ['BAYERN', 1]]);
+    if (t > tn) tag(W / 2, 520, 'STILL 0–1', seg(t, tn, tn + 0.25), RED, WHT, 56, 3); }); fx('whoosh', t0); fx('whistle', W_('y99', 'ninety'));
+  PLAY(P_sheringham, th, t1, [[th, 2.38 - (ks - th)], [ks, 2.38], [t1, 2.38 + (t1 - ks)]], { bug: pt => ['MUN', pt > 2.63 ? 1 : 0, 1, 'BAY', "90+1'"] });
+  PLAY(P_solskjaer, t1, t2, [[t1, 0.2], [ko, 1.55], [t2, 1.55 + (t2 - ko)]], { bug: pt => ['MUN', pt > 1.73 ? 2 : 1, 1, 'BAY', "90+3'"] });
+  YEAR('y99c', 1999, { vis: [[null, 'ph', 'y99solskjaer', { fy0: 0.35 }], [W_('y99c', 'manchester') - 0.15, 'ph', 'y99schmeichel', { fy0: 0.35 }]], sc: t2 + 0.2, tags: [tg('y99c', 'two', '2 SUBS · 2 GOALS', WHT, INK), tg('y99c', 'treble', 'THE TREBLE')] }); }
+YEAR('y00', 2000, { vis: [[null, 'ph', 'y00real', { fy0: 0.35 }]], sc: W_('y00', 'three'), tags: [tg('y00', 'first', 'FIRST ALL-SPANISH FINAL', WHT, INK)] });
+YEAR('y01', 2001, { vis: [[null, 'ph', 'y01kahn', { fy0: 0.3 }], [W_('y01', 'oliver') - 0.15, 'ph', 'y01kahncup', { fy0: 0.3 }]], sc: W_('y01', 'penalties'), tags: [tg('y01', 'another', 'VALENCIA LOST 2000 TOO', WHT, INK), tg('y01', 'three', 'KAHN SAVES 3 PENALTIES')] });
+{ const t0 = ST('y02'), tj = W_('y02', 'just') - 0.15, kv = W_('y02b', 'volleys') + 0.05, t1 = W_('y02b', 'with') + 0.9;
+  YEAR('y02', 2002, { vis: [[null, 'ph', 'y02zidanecup', { fy0: 0.3 }]], tags: [tg('y02', 'same', 'SAME STADIUM AS 1960', WHT, INK), tg('y02', 'one', "1–1 AT 45'")] });
+  PLAY(P_zidane, tj, t1, [[tj, 0.1], [W_('y02', 'loops'), 0.6], [kv, 2.15], [t1, 2.15 + (t1 - kv)]], { bug: pt => ['RMA', pt > 2.5 ? 2 : 1, 1, 'B04', "45'"] });
+  YEAR('y02b', 2002, { t0: t1, tp: t0, quiet: true, vis: [[t1, 'ph', 'y02volley', { fy0: 0.35 }]], sc: t1 + 0.2, tags: [tg('y02', 'same', 'SAME STADIUM AS 1960', WHT, INK), [t1 + 0.1, 'LEFT FOOT · HIS WEAKER ONE'], tg('y02b', 'greatest', 'THE GREATEST FINAL GOAL?', RED, WHT)] }); fx('whoosh', t1); }
+YEAR('y03', 2003, { vis: [[null, 'ph', 'y03maldini', { fy0: 0.3 }]], sc: W_('y03', 'nil'), tags: [tg('y03', 'andriy', 'SHEVCHENKO · WINNING PEN')] });
+YEAR('y04', 2004, { vis: [[null, 'ph', 'y04porto', { fy0: 0.4 }], [W_('y04', 'jose') - 0.15, 'ph', 'y04mourinho', { fy0: 0.3 }]], sc: W_('y04', 'three'), tags: [tg('y04', 'forty', 'MOURINHO · AGE 41')] });
 
-// ================= PENALTIES =================
-const SHOTS = [[0, 1, WD('p1', 'scores'), 'MBAPPÉ'], [1, 1, WD('p1', 'scores', 1), 'MESSI'], [0, 0, WD('p2', 'saved'), 'COMAN'], [1, 1, WD('p3', 'scores'), 'DYBALA'], [0, 0, WD('p4', 'wide'), 'TCHOUAMÉNI'], [1, 1, WD('p5', 'scores'), 'PAREDES'], [0, 1, WD('p5', 'scores', 1), 'KOLO MUANI'], [1, 1, WD('p7', 'argentina') - 0.1, 'MONTIEL']];
-{ const a = LT('p0') - 0.25, b = WD('p1', 'messi') - 0.15; S(a, t => wcShootout(t, a, SHOTS)); fx('stinger', a); }
-PH_('w13', WD('p1', 'messi') - 0.15, LT('p2') - 0.1, { fy0: 0.5, over: t => tag(W / 2, H - 120, 'MESSI ✓', seg(t, WD('p1', 'scores', 1) - 0.1, WD('p1', 'scores', 1) + 0.1), '#2fa36b', '#ffffff', 64, -3) });
-PH_('x8', LT('p2') - 0.1, LT('p3') - 0.15, { fy0: 0.6, over: t => { tag(W / 2, 140, 'KINGSLEY COMAN', seg(t, LT('p2'), LT('p2') + 0.25), '#1f2a52', '#ffffff', 56, -3); stamp(W / 2, H - 150, 'SAVED!', seg(t, WD('p2', 'saved') - 0.05, WD('p2', 'saved') + 0.1), '#e23b2e', -6, 100); } });
-{ const a = LT('p3') - 0.15; S(a, t => wcShootout(t, a, SHOTS)); fx('whoosh', a); }
-PH_('x7', LT('p4') - 0.1, LT('p5') - 0.15, { fy0: 0.5, over: t => { tag(W / 2, 140, 'AURÉLIEN TCHOUAMÉNI', seg(t, LT('p4'), LT('p4') + 0.25), '#1f2a52', '#ffffff', 56, -3); stamp(W / 2, H - 150, 'WIDE!', seg(t, WD('p4', 'wide') - 0.05, WD('p4', 'wide') + 0.1), '#e23b2e', -6, 100); } });
-{ const a = LT('p5') - 0.15; S(a, t => wcShootout(t, a, SHOTS)); fx('whoosh', a); }
-{ const t0 = LT('p6') - 0.2, kk = WD('p6', 'penalty') + 0.35, t1 = LT('p7') + 0.8;
-  PLAY(P_montiel, t0, t1, [[t0, 1.3 - (kk - t0) * 0.98], [kk, 1.3], [t1, 2.9]], { raw: true, bug: pt => pt > 1.62 ? ['ARG', '4', '2', 'FRA', 'PENS'] : ['ARG', '3', '2', 'FRA', 'PENS'],
-    over: t => { const k = seg(t, WD('p7', 'argentina') - 0.1, WD('p7', 'argentina') + 0.15); if (k > 0) bigText(W / 2, 230, 'WORLD CHAMPIONS!', k, 130, '#ffd23f', -4); } }); }
-{ const t0 = LT('p7') + 0.8; S(t0, t => { photoCard(t, t0, LT('p8') - 0.2, 'w16', { fy0: 0.4 }); confLoop(t); ribbon(W / 2, H - 120, 'ARGENTINA · WORLD CHAMPIONS 2022', seg(t, t0 + 0.2, t0 + 0.5), '#75aadb', INK, 60, -3); }); fx('whoosh', t0); }
-{ const t0 = LT('p8') - 0.2; S(t0, t => kissScene(t, t0)); }
-PH_('w18', WD('p8', 'then') - 0.15, WD('p8', 'wearing') - 0.15, { fy0: 0.4, over: t => confLoop(t, 60, ['#ffd23f', '#ffffff']) });
-PH_('w19', WD('p8', 'wearing') - 0.15, LT('z0') - 0.1, { fy0: 0.35, cap: 'THE BISHT', sub: 'A GIFT FROM THE EMIR OF QATAR', capCol: '#16161c' });
+// ================= PART 6 =================
+PART('c6', 6, 'THE GOLDEN AGE', '2005 – 2015', 'y05gerrard');
+{ const t0 = ST('y05'), tp = W_('y05', 'paolo') - 0.6, km = W_('y05', 'scores') + 0.1, tc = W_('y05', 'hernan') - 0.6, kc = W_('y05', 'more') + 0.1, th = W_('y05', 'milan') - 0.15;
+  S(t0, t => { clockBridge(t, t0, ataF, "1'", ['MIL', 0, 0, 'LIV', "1'"]); ribbon(W / 2, 120, 'ISTANBUL · 2005', seg(t, t0, t0 + 0.3), WHT, INK, 60, -2); }); fx('whoosh', t0);
+  PLAY(P_maldini, tp, tc, [[tp, 2.05 - (km - tp)], [km, 2.05], [tc, 2.05 + (tc - km)]], { bug: pt => ['MIL', pt > 2.35 ? 1 : 0, 0, 'LIV', "1'"], over: t => tag(W / 2, H - 140, '51 SECONDS', seg(t, W_('y05', 'fifty') - 0.1, W_('y05', 'fifty') + 0.15), GOLD, INK, 60, -3) });
+  PLAY(P_crespo, tc, th, [[tc, 2.0 - (kc - tc) * 1.4], [kc, 2.0], [th, 2.0 + Math.max(th - kc, 1.0)]], { bug: pt => ['MIL', pt > 2.75 ? 3 : 2, 0, 'LIV', "44'"] });
+  S(th, t => { stadBG(ataF, (t - th) * 0.05, -1.3, 8); scoreboardLED(W / 2, 470, seg(t, th, th + 0.25), [['MILAN', 3], ['LIVERPOOL', 0]], 'HALF-TIME'); }); fx('stamp', th); }
+{ const t0 = ST('y05b'), tgK = W_('y05b', 'gerrard') + 0.2, ts = W_('y05b', 'vladimir') - 0.15, ks = W_('y05b', 'smicer') + 0.1, ta = W_('y05b', 'xabi') - 0.15, ka = W_('y05b', 'alonso') + 0.15, t1 = ST('y05c');
+  PLAY(P_gerrard, t0, ts, [[t0, 1.95 - (tgK - t0)], [tgK, 1.95], [ts, 1.95 + Math.max(ts - tgK, 0.95)]], { bug: pt => ['MIL', 3, pt > 2.55 ? 1 : 0, 'LIV', "54'"], over: t => ribbon(W / 2, 130, 'IN SIX MINUTES…', seg(t, t0, t0 + 0.25) * (1 - seg(t, W_('y05b', 'steven') - 0.1, W_('y05b', 'steven') + 0.1)), WHT, INK, 60, -2) });
+  PLAY(P_smicer, ts, ta, [[ts, 1.0 - (ks - ts)], [ks, 1.0], [ta, 1.0 + Math.max(ta - ks, 1.0)]], { bug: pt => ['MIL', 3, pt > 1.72 ? 2 : 1, 'LIV', "56'"] });
+  PLAY(P_alonso2, ta, t1, [[ta, 1.9 - (ka - ta) * 1.3], [ka, 1.9], [t1, 1.9 + (t1 - ka)]], { bug: pt => ['MIL', 3, pt > 2.1 ? 3 : 2, 'LIV', "60'"], over: t => { const k = seg(t, W_('y05b', 'three') - 0.1, W_('y05b', 'three') + 0.15); if (k > 0) bigText(W / 2, 220, '3–3!', k, 190, GOLD, -5); } }); }
+{ const t0 = ST('y05c'), sv = W_('y05c', 'twice') - 0.1, ta = W_('y05c', 'and') - 0.15, ks = W_('y05c', 'again') - 0.25, tm = W_('y05c', 'the', 1) - 0.15;
+  PLAY(P_double, t0, ta, [[t0, 1.58 - (sv - t0) * 0.7], [sv, 1.58], [ta, 1.58 + (ta - sv)]], { bug: () => ['MIL', 3, 3, 'LIV', "117'"] });
+  PLAY(P_shevpen, ta, tm, [[ta, 1.5 - (ks - ta)], [ks, 1.5], [tm, 1.5 + (tm - ks)]], { bug: () => ['MIL', 2, 3, 'LIV', 'PENS'] });
+  YEAR('y05c', 2005, { t0: tm, vis: [[tm, 'ph', 'y05dudek', { fy0: 0.35 }]], sc: tm + 0.25, tags: [[tm + 0.3, 'THE MIRACLE OF ISTANBUL']] }); }
+YEAR('y06', 2006, { vis: [[null, 'ph', 'y06barca', { fy0: 0.35 }]], sc: W_('y06', 'barcelona'), tags: [tg('y06', 'eighteen', "LEHMANN SENT OFF · 18'", RED, WHT), tg('y06', 'samuel', "ETO'O 76' · BELLETTI 81'")] });
+YEAR('y07', 2007, { vis: [[null, 'ph', 'y07milan', { fy0: 0.3 }]], sc: W_('y07', 'two', 1), tags: [tg('y07', 'revenge', 'REVENGE FOR 2005', WHT, INK), tg('y07', 'filippo', 'INZAGHI · 2 GOALS')] });
+{ const t0 = ST('y08'), tpn = W_('y08', 'penalties') - 0.15, tj = W_('y08', 'john') - 0.15, kk = W_('y08b', 'slips') + 0.1, t2 = ST('y08c'), ta = W_('y08c', 'saves'), tm = W_('y08c', 'manchester') - 0.15;
+  YEAR('y08', 2008, { vis: [[null, 'ph', 'y08united', { fy0: 0.35 }]], sc: W_('y08', 'one'), noteT: 1e9, tags: [tg('y08', 'rain', 'IN THE RAIN', WHT, INK), tg('y08', 'one', '1–1 AFTER EXTRA TIME')] });
+  const SH = [[0, 1, 0, 'TEVEZ'], [1, 1, 0, 'BALLACK'], [0, 1, 0, 'CARRICK'], [1, 1, 0, 'BELLETTI'], [0, 0, 0, 'RONALDO'], [1, 1, 0, 'LAMPARD'], [0, 1, 0, 'HARGREAVES'], [1, 1, 0, 'A. COLE'], [0, 1, 0, 'NANI'], [1, 0, 0, 'TERRY'], [0, 1, 0, 'ANDERSON'], [1, 1, 0, 'KALOU'], [0, 1, 0, 'GIGGS'], [1, 0, 0, 'ANELKA']];
+  SH.forEach((s, i) => s[2] = i < 9 ? tpn + 0.3 + i * (tj - tpn - 0.6) / 9 : i === 9 ? kk + 0.4 : i < 13 ? t2 + 0.2 + (i - 10) * (ta - t2 - 0.5) / 3 : ta);
+  S(tpn, t => { shootBoard(t, tpn, ['MAN UNITED', 'CHELSEA'], ['#ff6a6a', '#6aa8ff'], SH, t => photoBG('y08united', t, 0.72, 26)); rain(t, 120, 0.22); }); fx('whoosh', tpn); SH.slice(0, 9).forEach(s => fx(s[1] ? 'net' : 'save', s[2]));
+  PLAY(P_terry, tj, t2, [[tj, 1.3 - (kk - tj)], [kk, 1.3], [t2, 1.3 + (t2 - kk)]], { bug: () => ['MUN', 4, 4, 'CHE', 'PENS'] });
+  S(t2, t => { shootBoard(t, t2 - 1, ['MAN UNITED', 'CHELSEA'], ['#ff6a6a', '#6aa8ff'], SH, t => photoBG('y08united', t, 0.72, 26)); rain(t, 120, 0.22); }); SH.slice(10).forEach(s => fx(s[1] ? 'net' : 'save', s[2]));
+  YEAR('y08c', 2008, { t0: tm, tp: t0, vis: [[tm, 'ph', 'y08terry', { fy0: 0.35 }]], sc: tm + 0.2, tags: [[tm + 0.2, 'TERRY SLIPS', RED, WHT], [tm + 0.4, 'VAN DER SAR SAVES FROM ANELKA']] }); }
+YEAR('y09', 2009, { vis: [[null, 'ph', 'y09messi', { fy0: 0.3 }], [W_('y09', 'lionel') - 0.15, 'ph', 'y09header', { fy0: 0.35 }]], sc: W_('y09', 'two', 1), tags: [tg('y09', 'pep', "GUARDIOLA'S FIRST SEASON", WHT, INK), tg('y09', 'lionel', 'MESSI HEADER'), tg('y09', 'treble', 'THE TREBLE', '#a50044', WHT)] });
+YEAR('y10', 2010, { vis: [[null, 'ph', 'y10inter', { fy0: 0.35 }], [W_('y10', 'and') - 0.15, 'ph', 'y10mourinho', { fy0: 0.3 }]], sc: W_('y10', 'two'), tags: [tg('y10', 'diego', 'MILITO · 2 GOALS'), tg('y10', 'another', "INTER'S TREBLE", '#1f4bb5', WHT), tg('y10', 'real', 'NEXT STOP: REAL MADRID', WHT, INK)] });
+YEAR('y11', 2011, { vis: [[null, 'ph', 'y11barca', { fy0: 0.35 }]], sc: W_('y11', 'three'), tags: [tg('y11', 'pedro', 'PEDRO · MESSI · VILLA')] });
+{ const t0 = ST('y12'), th = W_('y12', 'then') - 0.15, kh = W_('y12', 'drogba') + 0.15, t1 = W_('y12b', 'arjen') - 0.15;
+  YEAR('y12', 2012, { vis: [[null, 'ph', 'y12drogbacup', { fy0: 0.3 }]], tags: [tg('y12', 'bayerns', "BAYERN'S HOME STADIUM", WHT, INK), tg('y12', 'thomas', "MÜLLER 83'", RED, WHT)] });
+  PLAY(P_drogba, th, t1, [[th, 1.55 - (kh - th)], [kh, 1.55], [t1, 1.55 + Math.max(t1 - kh, 1.4)]], { bug: pt => ['CHE', pt > 1.77 ? 1 : 0, 1, 'BAY', "88'"] });
+  YEAR('y12b', 2012, { t0: t1, tp: t0, quiet: true, vis: [[t1, 'ph', 'y12drogba', { fy0: 0.3 }]], sc: W_('y12b', 'shootout'), noteT: W_('y12b', 'shootout'), tags: [tg('y12', 'bayerns', "BAYERN'S HOME STADIUM", WHT, INK), [t1 + 0.1, "DROGBA 88'"], tg('y12b', 'arjen', 'ROBBEN MISSES A PENALTY', RED, WHT)] }); fx('whoosh', t1); }
+YEAR('y13', 2013, { vis: [[null, 'ph', 'y13bayern', { fy0: 0.35 }], [W_('y13', 'in') - 0.15, 'ph', 'y13robben', { fy0: 0.3 }]], sc: W_('y13', 'two'), tags: [tg('y13', 'eighty', "ROBBEN 89'"), tg('y13', 'lost', 'AFTER LOSING 2010 & 2012', WHT, INK)] });
+{ const t0 = ST('y14'), tr = W_('y14', 'remember') - 0.15, kh = W_('y14', 'ramos') + 0.05, t1 = W_('y14', 'then') - 0.15;
+  PLAY(P_ramos, tr, t1, [[tr, 1.0], [kh, 1.75], [t1, 1.75 + (t1 - kh)]], { replay: true, cam: { a: -0.5, d: 0.75, f: 1.1 }, bug: pt => ['RMA', pt > 2.17 ? 1 : 0, 1, 'ATM', "90+3'"], over: t => { const k = seg(t, W_('y14', 'ninety') - 0.1, W_('y14', 'ninety') + 0.15); if (k > 0) matchClock(W / 2, H - 200, k, '92:48', '#ffcf4a'); } });
+  if (t0 < tr - 0.1) S(t0, t => { stadBG(stadLis, (t - t0) * 0.05, -1.2, 8); bigText(W / 2, H / 2, '2014', seg(t, t0, t0 + 0.25), 220, GOLD, -4); });
+  YEAR('y14', 2014, { t0: t1, vis: [[t1, 'ph', 'y14ramos', { fy0: 0.3 }], [W_('y14', 'la') - 0.15, 'ph', 'y14team', { fy0: 0.35 }]], sc: t1 + 0.2, tags: [[t1 + 0.1, 'RAMOS · 92:48'], tg('y14', 'gareth', 'BALE · MARCELO · RONALDO', WHT, INK), tg('y14', 'la', 'LA DÉCIMA', GOLD, INK)] }); }
+YEAR('y15', 2015, { vis: [[null, 'ph', 'y15team', { fy0: 0.4 }], [W_('y15', 'messi') - 0.15, 'ph', 'y15msn', { fy0: 0.35 }]], sc: W_('y15', 'three'), tags: [tg('y15', 'hundred', 'MSN · 122 GOALS'), tg('y15', 'second', 'SECOND TREBLE', '#a50044', WHT)] });
+TABLE('k4', [['RMA', 10, 'real'], ['MIL', 7, 'milan'], ['BAY', 5, 'bayern'], ['LIV', 5, 'liverpool'], ['FCB', 5, 'barcelona']], 'AFTER 60 FINALS');
 
-// ================= AWARDS & ENDING =================
-PH_('w21', LT('z0') - 0.1, WD('z0', 'and') - 0.15, { fy0: 0.4, over: t => tag(W - 380, 150, 'FINALLY.', seg(t, WD('z0', 'finally') - 0.05, WD('z0', 'finally') + 0.15), '#ffd23f', INK, 80, -5) });
-{ const t0 = WD('z0', 'and') - 0.15; S(t0, t => factCard(t, t0, { look: ARG(MESSI22), title: 'GOLDEN BALL', tcol: '#ffd23f', rows: [['BEST PLAYER · 2014', t0 + 0.4, '#ffffff'], ['BEST PLAYER · 2022', WD('z0', 'player') - 0.2, '#ffffff'], ['FIRST TO WIN IT TWICE', WD('z0', 'twice') - 0.15, '#ffd23f']], bg: t => lusBG(t, -0.9, 0.55) })); fx('whoosh', t0); }
-PH_('w9', LT('z1') - 0.1, LT('z2') - 0.1, { fy0: 0.4, over: t => { tag(W - 420, 150, 'HAT-TRICK IN THE FINAL', seg(t, WD('z1', 'hattrick') - 0.1, WD('z1', 'hattrick') + 0.15), '#1f2a52', '#ffffff', 46, -3); tag(W - 420, 250, 'GOLDEN BOOT · 8 GOALS', seg(t, WD('z1', 'golden') - 0.1, WD('z1', 'golden') + 0.15), '#ffd23f', INK, 46, 3); stamp(W / 2, H - 150, '…AND LOST', seg(t, WD('z1', 'lost') - 0.05, WD('z1', 'lost') + 0.1), '#e23b2e', -5, 90); } });
-PH_('x9', LT('z2') - 0.1, LT('z3') - 0.15, { fy0: 0.35, cap: 'GOLDEN GLOVE', sub: 'EMILIANO MARTÍNEZ · BEST GOALKEEPER', capCol: '#2f7a2a' });
-PH_('x1', LT('z3') - 0.15, WD('z3', 'buenos') - 0.15, { fy0: 0.5, cap: 'BUENOS AIRES', sub: '20 DECEMBER 2022', capCol: '#75aadb' });
-PH_('x0', WD('z3', 'buenos') - 0.15, LT('o0') - 0.1, { fy0: 0.5, over: t => tag(W / 2, 140, 'MILLIONS ON THE STREETS', seg(t, WD('z3', 'buenos'), WD('z3', 'buenos') + 0.25), '#75aadb', INK, 60, -3) });
-{ const t0 = LT('o0') - 0.1; S(t0, t => { photoBG('w18', t, 0.6); const keys = ['w6', 'w1', 'w14', 'w11']; const caps = ['6 GOALS', '2 COMEBACKS', 'EXTRA TIME', 'PENALTIES'];
-    keys.forEach((k, i) => { const x = 250 + i * 473, kk = seg(t, t0 + 0.15 * i, t0 + 0.15 * i + 0.35); if (kk <= 0) return; ctx.save(); ctx.translate(x, 470); ctx.rotate((i % 2 ? 3 : -3) * D2R); const s = eBack(kk); ctx.scale(s, s);
-      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(-195, -235, 410, 490); ctx.fillStyle = '#f7f4ec'; ctx.fillRect(-210, -250, 420, 500); ctx.save(); ctx.beginPath(); ctx.rect(-195, -235, 390, 470); ctx.clip(); coverDraw(ctx, PHI[k], 0, 0, 390, 470, 1.05, 0.5, 0.4); ctx.restore(); ctx.restore(); });
-    ribbon(W / 2, 110, 'ARGENTINA 3–3 FRANCE · 4–2 ON PENALTIES', seg(t, t0 + 0.6, t0 + 0.9), '#75aadb', INK, 58, -2);
-    const kq = seg(t, WD('o0', 'was') - 0.15, WD('o0', 'was') + 0.15); if (kq > 0) ribbon(W / 2, 790, 'THE GREATEST FINAL EVER?', kq, '#ffd23f', INK, 76, -3);
-    const kc = seg(t, WD('o0', 'comments') - 0.2, WD('o0', 'comments') + 0.1); if (kc > 0) tag(W / 2 - 330, 950, 'TELL US IN THE COMMENTS ↓', kc, '#ffffff', INK, 44, -2);
-    const ks = seg(t, WD('o0', 'subscribe') - 0.2, WD('o0', 'subscribe') + 0.1); if (ks > 0) { const sub = t > WD('o0', 'subscribe') + 0.7, pr = t > WD('o0', 'subscribe') + 0.6 && t < WD('o0', 'subscribe') + 0.8 ? 0.92 : 1; ctx.save(); ctx.translate(W / 2 + 400, 950); ctx.scale(eBack(ks) * pr, eBack(ks) * pr);
-      ctx.fillStyle = sub ? '#606060' : '#e62117'; ctx.strokeStyle = INK; ctx.lineWidth = 7; rrect(-230, -55, 460, 110, 22); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '900 52px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sub ? 'SUBSCRIBED ✓' : 'SUBSCRIBE', 0, 4); ctx.restore(); } }); fx('click', WD('o0', 'subscribe') + 0.7); }
-const DUR = LE('o0') + 2.2;
+// ================= PART 7 =================
+PART('c7', 7, 'THE NEW KINGS', '2016 – 2026', 'y17ronaldo');
+YEAR('y16', 2016, { vis: [[null, 'ph', 'y16ronaldo', { fy0: 0.3 }]], sc: W_('y16', 'penalties'), tags: [tg('y16', 'juanfran', 'JUANFRAN HITS THE POST', RED, WHT), tg('y16', 'cristiano', 'RONALDO · WINNING PENALTY')] });
+YEAR('y17', 2017, { vis: [[null, 'ph', 'y17ronaldo', { fy0: 0.3 }]], sc: W_('y17', 'four'), tags: [tg('y17', 'twice', 'RONALDO · 2 GOALS'), tg('y17', 'first', 'FIRST TO RETAIN THE CL', WHT, INK)] });
+{ const t0 = ST('y18'), tb = W_('y18', 'gareth') - 0.15, kb = W_('y18b', 'bicycle') + 0.1, t1 = ST('y18c');
+  YEAR('y18', 2018, { vis: [[null, 'ph', 'y18karius', { fy0: 0.35 }]], tags: [tg('y18', 'one', "1–1 AFTER 55'", WHT, INK)] });
+  PLAY(P_bale, tb, t1, [[tb, 0.0], [W_('y18', 'three') - 0.1, 0.5], [kb, 1.6], [t1, 1.6 + (t1 - kb)]], { bug: pt => ['RMA', pt > 1.95 ? 2 : 1, 1, 'LIV', "64'"] });
+  YEAR('y18c', 2018, { t0: t1, tp: t0, quiet: true, vis: [[t1, 'ph', 'y18bale', { fy0: 0.3 }]], sc: W_('y18c', 'three'), tags: [tg('y18', 'one', "1–1 AFTER 55'", WHT, INK), [t1 + 0.1, "BALE · 64' · BICYCLE KICK"], tg('y18c', 'three', '3 IN A ROW', GOLD, INK, 1)] }); fx('whoosh', t1); }
+YEAR('y19', 2019, { vis: [[null, 'ph', 'y19henderson', { fy0: 0.35 }]], sc: W_('y19', 'two'), tags: [tg('y19', 'second', "SALAH PENALTY · 2'"), tg('y19', 'divock', "ORIGI 87'", WHT, INK)] });
+YEAR('y20', 2020, { vis: [[null, 'ph', 'y20neuer', { fy0: 0.35 }]], sc: W_('y20', 'one'), tags: [tg('y20', 'august', 'AUGUST · NO FANS', WHT, INK), tg('y20', 'kingsley', 'COMAN · BORN IN PARIS'), tg('y20', 'eleven', '11 GAMES · 11 WINS', '#dc052d', WHT)] });
+YEAR('y21', 2021, { vis: [[null, 'ph', 'y21havertz', { fy0: 0.35 }], [W_('y21', 'thomas') - 0.15, 'ph', 'y21team', { fy0: 0.35 }]], sc: W_('y21', 'one'), tags: [tg('y21', 'kai', "HAVERTZ 42'"), tg('y21', 'thomas', 'TUCHEL · HIRED IN JANUARY', WHT, INK)] });
+YEAR('y22', 2022, { vis: [[null, 'ph', 'y22courtois', { fy0: 0.35 }]], sc: W_('y22', 'one'), tags: [tg('y22', 'nine', 'COURTOIS · 9 SAVES'), tg('y22', 'vinicius', "VINÍCIUS 59'", WHT, INK)] });
+YEAR('y23', 2023, { vis: [[null, 'ph', 'y23city', { fy0: 0.35 }]], sc: W_('y23', 'one'), tags: [tg('y23', 'rodri', "RODRI 68'"), tg('y23', 'treble', 'THE TREBLE', '#6cabdd', INK)] });
+YEAR('y24', 2024, { vis: [[null, 'ph', 'y24vini', { fy0: 0.35 }]], sc: W_('y24', 'makes'), tags: [tg('y24', 'dani', "CARVAJAL 74'", WHT, INK), tg('y24', 'vinicius', "VINÍCIUS 83'")] });
+{ const t0 = ST('y25'), ta = W_('y25', 'achraf') - 0.2;
+  YEAR('y25', 2025, { vis: [[null, 'ph', 'y25doue', { fy0: 0.3 }]] });
+  const G = [[W_('y25', 'achraf'), 'HAKIMI', "12'"], [W_('y25', 'desire'), 'DOUÉ', "20'"], [W_('y25', 'doue', 1), 'DOUÉ', "63'"], [W_('y25', 'khvicha'), 'KVARATSKHELIA', "73'"], [W_('y25', 'senny'), 'MAYULU', "86'"]];
+  S(ta, t => fiveNil(t, ta, G)); fx('whoosh', ta); G.forEach(g => fx('net', g[0])); fx('stamp', W_('y25', 'biggest')); }
+{ const t0 = ST('y26'), t1 = ST('y26b'), tgb = W_('y26b', 'and') - 0.1, kg = W_('y26c', 'over') - 0.3, t3 = W_('y26c', 'paris') - 0.15;
+  YEAR('y26', 2026, { vis: [[null, 'ph', 'y26vitinha', { fy0: 0.3 }]], sc: W_('y26', 'penalties'), noteT: 1e9, tags: [tg('y26', 'kai', "HAVERTZ 6'", '#ef0107', WHT), tg('y26', 'ousmane', "DEMBÉLÉ · PENALTY 65'")] });
+  S(t1, t => { photoBG('y26vitinha', t, 0.75, 28); const u = t - t1; ribbon(W / 2, 140, 'PENALTY SHOOT-OUT', seg(u, 0, 0.25), GOLD, INK, 70, -2);
+    const ev = [[W_('y26b', 'eze'), 'EZE MISSES', RED, WHT], [W_('y26b', 'lucas'), 'BERALDO SCORES · PSG 4–3', '#2fa36b', WHT]];
+    ev.forEach(([tt, s, bg, fg], i) => tag(W / 2, 400 + i * 190, s, seg(t, tt - 0.1, tt + 0.15), bg, fg, 70, i % 2 ? 2 : -2)); }); fx('whoosh', t1);
+  PLAY(P_gabriel, tgb, t3, [[tgb, 1.3 - (kg - tgb)], [kg, 1.3], [t3, 1.3 + (t3 - kg)]], { bug: () => ['PSG', 4, 3, 'ARS', 'PENS'] });
+  YEAR('y26c', 2026, { t0: t3, tp: t0, vis: [[t3, 'ph', 'y26vitinha', { fy0: 0.3 }]], sc: t3, noteT: t3, tags: [tg('y26', 'kai', "HAVERTZ 6'", '#ef0107', WHT), tg('y26', 'ousmane', "DEMBÉLÉ · PENALTY 65'"), [t3 + 0.2, 'CHAMPIONS AGAIN', GOLD, INK]], over: t => confLoop(t, 60, ['#1d2a52', '#e30613', '#ffffff', GOLD]) }); }
+
+// ================= ENDING =================
+TABLE('o0', [['RMA', 15, 'real'], ['MIL', 7, 'milan'], ['BAY', 6, 'bayern'], ['LIV', 6, 'liverpool'], ['FCB', 5, 'barcelona']], '71 FINALS · ALL-TIME TITLES');
+{ const t0 = ST('o1'); S(t0, t => { photoBG('y05gerrard', t, 0.75, 24); const keys = ['y05dudek', 'y99solskjaer', 'y14ramos'], caps = ['ISTANBUL 2005', 'CAMP NOU 1999', 'LISBON 2014'], ws = ['istanbul', 'ninety', 'lisbon'];
+    keys.forEach((k, i) => { const x = 360 + i * 600, kk = seg(t, W_('o1', ws[i]) - 0.15, W_('o1', ws[i]) + 0.2); if (kk <= 0) return; ctx.save(); ctx.translate(x, 470); ctx.rotate((i % 2 ? 3 : -3) * D2R); const s = eBack(kk); ctx.scale(s, s);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(-245, -215, 510, 450); ctx.fillStyle = '#f7f4ec'; ctx.fillRect(-260, -230, 520, 460); ctx.save(); ctx.beginPath(); ctx.rect(-245, -215, 490, 380); ctx.clip(); coverDraw(ctx, PHI[k], 0, -25, 490, 380, 1.05, 0.5, 0.35); ctx.restore();
+      ctx.fillStyle = INK; ctx.font = 'italic 900 38px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(caps[i], 0, 198); ctx.restore(); });
+    ribbon(W / 2, 110, 'THE GREATEST FINAL EVER?', seg(t, t0, t0 + 0.3), GOLD, INK, 76, -3);
+    const kc = seg(t, W_('o1', 'comments') - 0.2, W_('o1', 'comments') + 0.1); if (kc > 0) tag(W / 2 - 330, 950, 'TELL US IN THE COMMENTS ↓', kc, WHT, INK, 44, -2);
+    const ks = seg(t, W_('o1', 'subscribe') - 0.2, W_('o1', 'subscribe') + 0.1); if (ks > 0) { const sub = t > W_('o1', 'subscribe') + 0.7, pr = t > W_('o1', 'subscribe') + 0.6 && t < W_('o1', 'subscribe') + 0.8 ? 0.92 : 1; ctx.save(); ctx.translate(W / 2 + 400, 950); ctx.scale(eBack(ks) * pr, eBack(ks) * pr);
+      ctx.fillStyle = sub ? '#606060' : '#e62117'; ctx.strokeStyle = INK; ctx.lineWidth = 7; rrect(-230, -55, 460, 110, 22); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '900 52px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sub ? 'SUBSCRIBED ✓' : 'SUBSCRIBE', 0, 4); ctx.restore(); } });
+  ['istanbul', 'ninety', 'lisbon'].forEach(w => fx('whoosh', W_('o1', w))); fx('click', W_('o1', 'subscribe') + 0.7); }
+const DUR = LE('o1') + 2.2;
+// chapters for the YouTube description
+CH.push([0, 'Ramos 92:48'], [ST('c1'), '1956–1966 The white dynasty'], [ST('c2'), '1967–1976 Total football'], [ST('c3'), '1977–1984 England rules Europe'], [ST('c4'), '1985–1992 Tragedy and miracles'], [ST('c5'), '1993–2004 The Champions League'], [ST('c6'), '2005–2015 The golden age'], [ST('c7'), '2016–2026 The new kings'], [ST('o0'), 'All-time titles']);
 
 SC.sort((a, b) => a.t0 - b.t0);
 function renderAt(t) {

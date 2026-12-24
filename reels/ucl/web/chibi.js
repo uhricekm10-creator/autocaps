@@ -47,6 +47,9 @@ function drawMan(x, y, s, pose, look = {}) {
   ctx.strokeStyle = INK; ctx.lineWidth = L.tw + 12; path(u0 + cap / L.tor * 0.55, u1 - cap / L.tor * 0.6); ctx.stroke();
   ctx.strokeStyle = o.top; ctx.lineWidth = L.tw; ctx.stroke();
   if (o.stripes) { ctx.lineCap = 'butt'; for (const off of (o.back || o.front ? [-24, 0, 24] : [-12, 12])) { ctx.strokeStyle = o.stripes; ctx.lineWidth = o.back || o.front ? 11 : 13; path(0.12, 0.97, off); ctx.stroke(); } ctx.lineCap = 'round'; }
+  if (o.hoops) { ctx.lineCap = 'butt'; ctx.strokeStyle = o.hoops; ctx.lineWidth = L.tw; for (const [a0, a1] of [[0.36, 0.47], [0.58, 0.69], [0.8, 0.91]]) { path(a0, a1); ctx.stroke(); } ctx.lineCap = 'round'; }
+  if (o.cband) { ctx.lineCap = 'butt'; ctx.strokeStyle = o.cband; ctx.lineWidth = o.back || o.front ? L.tw * 0.42 : L.tw * 0.3; path(0.12, 0.97, 0); ctx.stroke(); ctx.lineCap = 'round'; }
+  if (o.hband) { ctx.lineCap = 'butt'; ctx.strokeStyle = o.hband; ctx.lineWidth = L.tw; path(0.6, 0.74); ctx.stroke(); if (o.hband2) { ctx.strokeStyle = o.hband2; path(0.64, 0.7); ctx.stroke(); } ctx.lineCap = 'round'; }
   if (o.yoke) { ctx.lineCap = 'butt'; ctx.strokeStyle = o.yoke; ctx.lineWidth = L.tw; path(0.8, 0.975); ctx.stroke(); ctx.lineCap = 'round'; }
   if (o.shirtText && o.front && !o.back) { const p = bz(0.62); ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate((pose.tor + 90) * D2R); if ((o.dir || 1) * (o.flip || 1) < 0) ctx.scale(-1, 1); ctx.fillStyle = o.shirtTextCol || '#fff'; ctx.font = 'italic 900 15px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; o.shirtText.split('\n').forEach((ln, i, a) => ctx.fillText(ln, 0, (i - (a.length - 1) / 2) * 16)); ctx.restore(); }
   // shorts band (bottom of the tube)
