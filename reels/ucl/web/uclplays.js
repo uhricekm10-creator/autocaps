@@ -5,18 +5,19 @@ const RAMOS = { hair: 'slick', hairCol: '#2a1a10', skin: SK.olive, beard: 'short
 const MODRIC = { hair: 'long', hairCol: '#9a7a50', skin: SK.fair, num: 19 };
 const COURT = { hair: 'flat', hairCol: '#3a2614', skin: SK.fair, num: 13 };
 const GODIN = { hair: 'slick', hairCol: '#1a120c', skin: SK.olive, beard: 'thin', beardCol: '#1a120c', num: 2 };
+const preK = (K, a, sd) => { const R = rng(sd * 11), [, x, z] = K[0]; return [[-6.5, x + a * (R() - 0.5) * 2, z + a * (R() - 0.5) * 2], [-4.2, x + a * (R() - 0.5) * 2, z + a * (R() - 0.5) * 2], [-2.0, x + a * (R() - 0.5) * 1.4, z + a * (R() - 0.5) * 1.4], ...K]; };
 const stadLis = finF('rma', ['LISBOA 2014', 'FINAL', 'LISBOA 2014', 'FINAL']);
 // ---------- 2014 · 90+3': Modrić corner, Ramos header ----------
 function P_ramos(t) {
-  const ck = 0.55, hit = 1.75; const c = camK(0.7, PL - 25, 8, -15, PL - 6, 0.9, 1.0, 1400, H * 0.5); const ex = [];
-  xtra(c, t, [[0, PL - 1.6, PW - 0.6], [ck - 0.02, PL - 0.7, PW - 0.6], [ck + 0.5, PL - 1.2, PW - 1.2]], RMA(MODRIC), [PL - 9, 0], ex, ACT.kick(ck, { power: 0.9 }));
-  const rK = [[0, PL - 15, 3.5], [0.9, PL - 13.5, 3.0], [hit - 0.08, PL - 9.6, 0.9], [hit + 0.4, PL - 8.8, 0.5], [3.4, PL - 11, -6], [5, PL - 15, -9]];
+  const ck = 0.55, hit = 1.75; const c = camK(lerp(1.0, 0.7, ease(seg(t, -6.5, 0.3))), PL - 25, 8, -15, PL - 6, 0.9, 1.0, 1400, H * 0.5); const ex = [];
+  xtra(c, t, preK([[0, PL - 1.6, PW - 0.6], [ck - 0.02, PL - 0.7, PW - 0.6], [ck + 0.5, PL - 1.2, PW - 1.2]], 0.35, 1), RMA(MODRIC), [PL - 9, 0], ex, ACT.kick(ck, { power: 0.9 }));
+  const rK = preK([[0, PL - 15, 3.5], [0.9, PL - 13.5, 3.0], [hit - 0.08, PL - 9.6, 0.9], [hit + 0.4, PL - 8.8, 0.5], [3.4, PL - 11, -6], [5, PL - 15, -9]], 1.4, 2);
   xtra(c, t, rK, RMA(RAMOS), tt => tt < 2.3 ? [PL, 0] : null, ex, ACT.any(ACT.head(hit), ACT.cel(2.4, F_ARMS_UP)));
-  xtra(c, t, [[0, PL - 14, 1.4], [hit - 0.1, PL - 10.4, 0.2], [3, PL - 10.6, 0.3]], ATM(GODIN), [PL - 9, 1], ex, ACT.sad(2.4, HANDS_HEAD));
-  xtra(c, t, [[0, PL - 9, -2.5], [hit, PL - 8.4, -1.6]], ATMG(1), [PL - 9, 1], ex, ACT.sad(2.5, HANDS_HIPS));
-  xtra(c, t, [[0, PL - 7, 3.6], [hit, PL - 6.6, 2.4]], ATMG(2), [PL - 9, 1], ex, ACT.sad(2.6, HANDS_HEAD));
-  xtra(c, t, [[0, PL - 12, -4.4], [hit, PL - 10.8, -3.2], [3.2, PL - 10.4, -3.4]], RMAG(3), [PL, 0], ex, ACT.cel(2.5));
-  xtra(c, t, [[0, PL - 6.5, -0.4], [hit, PL - 6, -0.8]], RMAG(0), [PL, 0], ex, ACT.cel(2.5));
+  xtra(c, t, preK([[0, PL - 14, 1.4], [hit - 0.1, PL - 10.4, 0.2], [3, PL - 10.6, 0.3]], 1.2, 3), ATM(GODIN), [PL - 9, 1], ex, ACT.sad(2.4, HANDS_HEAD));
+  xtra(c, t, preK([[0, PL - 9, -2.5], [hit, PL - 8.4, -1.6]], 1.0, 4), ATMG(1), [PL - 9, 1], ex, ACT.sad(2.5, HANDS_HIPS));
+  xtra(c, t, preK([[0, PL - 7, 3.6], [hit, PL - 6.6, 2.4]], 0.9, 5), ATMG(2), [PL - 9, 1], ex, ACT.sad(2.6, HANDS_HEAD));
+  xtra(c, t, preK([[0, PL - 12, -4.4], [hit, PL - 10.8, -3.2], [3.2, PL - 10.4, -3.4]], 1.3, 6), RMAG(3), [PL, 0], ex, ACT.cel(2.5));
+  xtra(c, t, preK([[0, PL - 6.5, -0.4], [hit, PL - 6, -0.8]], 0.9, 7), RMAG(0), [PL, 0], ex, ACT.cel(2.5));
   keeper(c, t, { x: PL - 0.9, set: [[0, 1.6], [hit, 1.0]], diveT: hit + 0.12, dur: 0.5, tz: -2.6, ty: 0.6, reach: 0.5, look: LIVP(COURT, 'gkatm') }, ex);
   const a = [PL - 0.3, 0.17, PW - 0.3], b = [PL - 9.3, 2.35, 0.75], e = [PL + 0.05, 0.6, -2.85];
   const bp = t < ck ? a : ballPos([{ t0: ck, t1: hit, a, b, h: 3.4 }, { t0: hit, t1: hit + 0.42, a: b, b: e, h: -0.4 }, ...netPieces(hit + 0.42, e, 1)], t);
@@ -53,7 +54,7 @@ const RCARLOS = { hair: 'none', skin: SK.brown, num: 3 };
 const stadHam = finF('ham', ['GLASGOW 2002', 'FINAL', 'GLASGOW 2002', 'FINAL']);
 function P_zidane(t) {
   const cr = 0.6, vo = 2.15, net = 2.5;
-  const c = camK(0.7, PL - 30, 5.5, 13, panT(PL - 22, PL - 10, t, 0.5, 2.4), 1.0, -4, 1500, H * 0.5); const ex = [];
+  const c = lookCam(PL - 27, 4.2, 5, panT(PL - 21, PL - 10, t, 0.5, 2.3), 1.9, lerp(-15, -3, ease(seg(t, 0.5, 2.2))), 1250, H * 0.5); const ex = [];
   const rK = [[0, PL - 26, -27], [cr - 0.02, PL - 22.4, -26.2], [cr + 0.4, PL - 21.6, -25.8], [3.6, PL - 20, -24]];
   xtra(c, t, rK, RMA(RCARLOS), [PL - 15, -4], ex, ACT.any(ACT.kick(cr, { left: true, power: 0.8 }), ACT.cel(2.8, F_ARMS_UP)));
   const zK = [[0, PL - 19, -4.8], [vo - 0.4, PL - 16.6, -4.2], [vo - 0.02, PL - 15.9, -3.9], [vo + 0.35, PL - 15.4, -3.7], [4.4, PL - 18, -9]];
@@ -143,8 +144,8 @@ function P_madjer(t) {
   const mK = [[0, PL - 9, -3], [hit - 0.3, PL - 4.6, -0.6], [hit, PL - 4.4, -0.5], [hit + 0.5, PL - 4.4, -0.5], [3.4, PL - 7, 3]];
   xtra(c, t, mK, POR(MADJER), tt => tt < hit + 0.7 ? [PL - 12, -1] : null, ex, (tt, st, lo) => {
     if (tt > hit - 0.4 && tt < hit + 0.55) { const K = BHEEL.map(([q, p]) => [q, p || lo.pose]); return { pose: keyT(K, tt - hit) }; } if (tt > 2.2) return { pose: mixPose(lo.pose, F_ARMS_UP, seg(tt, 2.2, 2.5)), look: { expr: 'joy' } }; return null; });
-  xtra(c, t, [[0, PL - 6, 1.5], [hit, PL - 4.8, 0.6]], BAY87G(0), [PL - 5, 8], ex, ACT.sad(2.2, HANDS_HEAD, 'shock'));
-  xtra(c, t, [[0, PL - 8, 4], [hit, PL - 7.2, 2.6]], BAY87G(2), [PL - 5, 8], ex, ACT.sad(2.3, HANDS_HIPS));
+  xtra(c, t, [[0, PL - 6, -2.5], [hit, PL - 4.9, -1.6]], BAY87G(0), [PL - 5, 8], ex, ACT.sad(2.2, HANDS_HEAD, 'shock'));
+  xtra(c, t, [[0, PL - 8.5, -5], [hit, PL - 7.4, -3.6]], BAY87G(2), [PL - 5, 8], ex, ACT.sad(2.3, HANDS_HIPS));
   keeper(c, t, { x: PL - 1.6, set: [[0, 1.6], [hit - 0.3, 1.2]], diveT: hit + 0.02, dur: 0.45, tz: -1.4, ty: 0.3, reach: 0.25, look: LIVP(PFAFF, 'gkbay87') }, ex);
   const a = [PL - 5.2, 0.17, 14.8], b = [PL - 4.75, 0.17, -0.2], e = [PL + 0.05, 0.25, 0.9];
   const bp = t < cr ? a : ballPos([{ t0: cr, t1: hit, a, b, h: 0.3 }, { t0: hit, t1: net, a: b, b: e }, ...netPieces(net, e, 1)], t);
@@ -204,7 +205,7 @@ function shootBoard(t, t0, names, cols, shots, bg) {
       ctx.strokeStyle = '#5a6070'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, Math.min(50, sp * 0.42), 0, 7); ctx.stroke(); if (kk <= 0) continue; if (ok) sc++;
       ctx.save(); ctx.translate(x, y); ctx.scale(eBack(kk) * Math.min(1, sp * 0.0084), eBack(kk) * Math.min(1, sp * 0.0084)); ctx.fillStyle = ok ? '#2fa36b' : '#e23b2e'; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(0, 0, 50, 0, 7); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.beginPath(); if (ok) { ctx.moveTo(-22, 2); ctx.lineTo(-6, 20); ctx.lineTo(24, -18); } else { ctx.moveTo(-18, -18); ctx.lineTo(18, 18); ctx.moveTo(18, -18); ctx.lineTo(-18, 18); } ctx.stroke();
-      if (nm) { ctx.fillStyle = '#9fd0ff'; ctx.font = '800 22px Inter'; ctx.textAlign = 'center'; ctx.fillText(nm, 0, 80); } ctx.restore(); }
+      if (nm) { ctx.fillStyle = '#9fd0ff'; ctx.textAlign = 'center'; fitFont(nm, (sp - 12) / Math.min(1, sp * 0.0084), 22, '800'); ctx.fillText(nm, 0, 80); } ctx.restore(); }
     ctx.fillStyle = '#ffd23f'; ctx.font = '900 80px Inter'; ctx.textAlign = 'center'; ctx.fillText(String(sc), bw / 2 - 70, y); });
   ctx.restore();
 }

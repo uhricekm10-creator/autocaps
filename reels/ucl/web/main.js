@@ -13,7 +13,7 @@ const W_ = (id, w, n = 0) => WD(id, w, n);
 // a finished year: panel + visuals. o.vis: [[t, 'ph', key, opts] | [t, 'chibi', opts]], o.sc score reveal time, o.tags [[t, text, bg, fg]]
 function YEAR(id, y, o = {}) { const t0 = o.t0 ?? ST(id), tp = o.tp ?? t0, d = FY[y];
   const vis = (o.vis || [[t0, 'chibi', {}]]).map(v => v[0] == null ? [t0, ...v.slice(1)] : v);
-  S(t0, t => yearScene(t, tp, d, Object.assign({ sc: 1e9 }, o, { vis }))); if (!o.quiet) fx('whoosh', t0); if (o.sc) fx('pop', o.sc); }
+  S(t0, t => yearScene(t, tp, d, Object.assign({ sc: 1e9 }, o, { vis }))); if (!o.quiet) fx('whoosh', t0); if (o.sc && o.sc < 1e8) fx('pop', o.sc); }
 const tg = (id, w, txt, bg, fg, n = 0) => [W_(id, w, n) - 0.1, txt, bg, fg];
 const RED = '#e23b2e', WHT = '#ffffff', NAVY = '#1d2440', GOLD = '#ffd23f';
 
@@ -21,7 +21,7 @@ const RED = '#e23b2e', WHT = '#ffffff', NAVY = '#1d2440', GOLD = '#ffd23f';
 { const ck = W_('h1', 'corner'), hd = W_('h1', 'ramos') + 0.05, t1 = LT('h3') - 0.15;
   PLAY(P_ramos, 0, t1, [[0, -6.5], [LT('h1'), 0.05], [ck, 0.55], [hd, 1.75], [t1, 4.9]], { bug: pt => ['RMA', pt > 2.17 ? 1 : 0, 1, 'ATM', "90+3'"], over: (t, pt) => {
     ribbon(W / 2 + 200, 175, 'LISBON · CHAMPIONS LEAGUE FINAL 2014', seg(t, 0.1, 0.4) * (1 - seg(t, LT('h1') - 0.3, LT('h1') - 0.1)), WHT, INK, 50, -2);
-    const kc = seg(t, W_('h0', 'clock') - 0.1, W_('h0', 'clock') + 0.15) * (1 - seg(t, LT('h1') - 0.2, LT('h1'))); if (kc > 0) { const ss = Math.min(48, 40 + Math.floor(clamp((t - W_('h0', 'ninety')) / (W_('h0', 'seconds') - W_('h0', 'ninety'))) * 8)); matchClock(W / 2, H - 230, kc, '92:' + String(ss).padStart(2, '0'), '#ffcf4a'); }
+    const kc = seg(t, W_('h0', 'clock') - 0.1, W_('h0', 'clock') + 0.15) * (1 - seg(t, LT('h1') - 0.2, LT('h1'))); if (kc > 0) { const ss = Math.min(48, 40 + Math.floor(clamp((t - W_('h0', 'ninety')) / (W_('h0', 'seconds') - W_('h0', 'ninety'))) * 8)); matchClock(W - 270, 290, kc, '92:' + String(ss).padStart(2, '0'), '#ffcf4a'); }
     const kl = seg(t, W_('h0', 'losing') - 0.1, W_('h0', 'losing') + 0.15) * (1 - seg(t, W_('h0', 'clock') - 0.3, W_('h0', 'clock') - 0.1)); if (kl > 0) tag(W / 2, H - 200, 'REAL MADRID ARE LOSING 1–0', kl, RED, WHT, 56, -3);
     const kw = seg(t, W_('h2', 'four') - 0.1, W_('h2', 'four') + 0.15); if (kw > 0) { dark(t, W_('h2', 'four') - 0.2, W_('h2', 'four'), 0.45); bigText(W / 2, H / 2 - 30, '4–1', kw, 220, GOLD, -4); ribbon(W / 2, H / 2 + 150, 'AFTER EXTRA TIME', seg(t, W_('h2', 'extra') - 0.1, W_('h2', 'extra') + 0.15), WHT, INK, 56, -3); } } });
   fx('boom', W_('h2', 'four')); }
@@ -66,10 +66,15 @@ YEAR('y61', 1961, { vis: [[null, 'ph', 'y61benfica', { fy0: 0.3 }]], sc: W_('y61
 YEAR('y62', 1962, { vis: [[null, 'ph', 'y62eusebio', { fy0: 0.35 }]], sc: W_('y62', 'benfica'), tags: [tg('y62', 'hattrick', 'PUSKÁS HAT-TRICK… AND LOST', WHT, INK), tg('y62', 'twenty', 'EUSÉBIO · AGE 20 · 2 GOALS')] });
 function curseScene(t, t0) {
   const u = t - t0; clubBG(t, '#e2001a', 0.8); const yrs = [1963, 1965, 1968, 1983, 1988, 1990, 2013, 2014], ke = W_('y62b', 'eight');
-  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(380, 935, 170, 30, 0, 0, 7); ctx.fill();
-  const walk = ease(seg(u, 0, 2.5)); drawMan(lerp(520, 330, walk), 685, 2.0, walk < 1 ? Object.assign({}, runCyc(u * 6, 0), { tor: -92 }) : F_CROSS, Object.assign(kit('suit'), { hair: 'none', skin: SK.fair, dir: -1, front: walk >= 1, expr: 'serious' })); ctx.restore();
-  pill(700, 200, 'BÉLA GUTTMANN · BENFICA COACH', seg(u, 0.1, 0.35), WHT, INK, 44);
-  ribbon(700, 340, 'THE CURSE?', seg(t, W_('y62b', 'legend') - 0.1, W_('y62b', 'legend') + 0.2), RED, WHT, 90, -3, true);
+  { const k = seg(u, 0, 0.3), s = 0.94 + 0.06 * eOut(k); ctx.save(); ctx.translate(330, 560); ctx.rotate(-2.5 * D2R); ctx.scale(s, s);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(-230, -300, 480, 640); ctx.fillStyle = '#f7f4ec'; ctx.fillRect(-250, -320, 500, 640);
+    ctx.save(); ctx.beginPath(); ctx.rect(-232, -302, 464, 540); ctx.clip(); ctx.filter = 'grayscale(1) contrast(1.1)'; coverDraw(ctx, PHI.y62eusebio, 0, -32, 464, 540, 2.3 + 0.04 * u, 0.62, 0.18); ctx.restore();
+    ctx.fillStyle = INK; ctx.font = 'italic 900 40px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('BÉLA GUTTMANN', 0, 280); ctx.restore(); }
+  const km = seg(t, W_('y62b', 'leaves') - 0.1, W_('y62b', 'leaves') + 0.15) * (1 - seg(t, W_('y62b', 'legend') - 0.3, W_('y62b', 'legend') - 0.1)); if (km > 0) tag(1150, 470, 'LEAVES AFTER A ROW OVER MONEY', km, WHT, INK, 52, -2);
+  const kq = seg(t, W_('y62b', 'legend') - 0.1, W_('y62b', 'legend') + 0.2) * (1 - seg(t, ke - 0.3, ke - 0.1)); if (kq > 0) { ctx.save(); ctx.globalAlpha = kq; ctx.fillStyle = '#f2ecdc'; ctx.font = 'italic 700 50px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('“Not in a hundred years', 1150, 560); ctx.fillText('will Benfica be European champions.”', 1150, 630); ctx.font = '500 30px Inter'; ctx.fillStyle = '#c9ced8'; ctx.fillText('— the legend', 1150, 700); ctx.restore(); }
+  pill(700, 160, 'BENFICA COACH 1959–1962', seg(u, 0.1, 0.35), WHT, INK, 44);
+  ribbon(700, 300, 'THE CURSE?', seg(t, W_('y62b', 'legend') - 0.1, W_('y62b', 'legend') + 0.2), RED, WHT, 90, -3, true);
   yrs.forEach((y, i) => { const k = seg(t, ke - 0.1 + i * 0.1, ke + 0.15 + i * 0.1); if (k <= 0) return; const x = 790 + (i % 4) * 280, yy = 610 + Math.floor(i / 4) * 250; ctx.save(); ctx.globalAlpha = clamp(k * 2); ctx.translate(x, yy); ctx.scale(eBack(k), eBack(k));
     ctx.fillStyle = 'rgba(10,14,30,0.85)'; ctx.strokeStyle = INK; ctx.lineWidth = 6; rrect(-120, -95, 240, 190, 18); ctx.fill(); ctx.stroke(); bigEars(0, 30, 0.33, 0.2);
     ctx.strokeStyle = RED; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-60, -60); ctx.lineTo(60, 40); ctx.moveTo(60, -60); ctx.lineTo(-60, 40); ctx.stroke();
@@ -110,7 +115,7 @@ YEAR('y84', 1984, { vis: [[null, 'ph', 'y84grobbelaar', { fy0: 0.35 }]], sc: W_(
 
 // ================= PART 4 =================
 PART('c4', 4, 'TRAGEDY AND MIRACLES', '1985 – 1992', 'y86steaua');
-{ const t0 = ST('y85'); S(t0, t => { heyselCard(t, t0); const r = [['JUVENTUS – LIVERPOOL', W_('y85', 'juventus'), '#9aa3b5', 40], ['A WALL COLLAPSED', W_('y85', 'wall'), '#c9ced8', 44], ['39 PEOPLE DIED', W_('y85', 'thirty'), '#f2ecdc', 60], ['JUVENTUS WON 1–0', W_('y85', 'juventus', 1), '#9aa3b5', 40], ['ENGLISH CLUBS BANNED FOR 5 YEARS', W_('y85', 'english'), '#9aa3b5', 40]];
+{ const t0 = ST('y85'); S(t0, t => { heyselCard(t, t0); const r = [['JUVENTUS – LIVERPOOL', W_('y85', 'before'), '#9aa3b5', 40], ['A WALL COLLAPSED', W_('y85', 'wall'), '#c9ced8', 44], ['39 PEOPLE DIED', W_('y85', 'thirty'), '#f2ecdc', 60], ['JUVENTUS WON 1–0', W_('y85', 'juventus', 1), '#9aa3b5', 40], ['ENGLISH CLUBS BANNED FOR 5 YEARS', W_('y85', 'english'), '#9aa3b5', 40]];
   r.forEach(([s, tin, col, sz], i) => { const k = seg(t, tin - 0.1, tin + 0.5); if (k <= 0) return; ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = col; ctx.font = `${i === 2 ? 800 : 500} ${sz}px Inter`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, W / 2, 650 + i * 72); ctx.restore(); }); }); }
 { const kk = W_('y86', 'saves') + 0.05, t1 = W_('y86', 'all') - 0.1;
   YEAR('y86', 1986, { vis: [[null, 'ph', 'y86steaua', { fy0: 0.3 }]], sc: W_('y86', 'nil'), noteT: W_('y86', 'penalties'), tags: [tg('y86', 'penalties', 'PENALTIES', RED, WHT)] });
@@ -141,12 +146,12 @@ YEAR('y95', 1995, { vis: [[null, 'ph', 'y95kluivert', { fy0: 0.4 }], [W_('y95', 
 YEAR('y96', 1996, { vis: [[null, 'ph', 'y96juve', { fy0: 0.4 }], [W_('y96', 'gianluca') - 0.15, 'ph', 'y96vialli', { fy0: 0.3 }]], sc: W_('y96', 'penalties'), tags: [tg('y96', 'gianluca', 'CAPTAIN VIALLI', WHT, INK)] });
 YEAR('y97', 1997, { vis: [[null, 'ph', 'y97ricken', { fy0: 0.4 }], [W_('y97', 'three') - 0.15, 'ph', 'y97bvb', { fy0: 0.35 }]], sc: W_('y97', 'three'), tags: [tg('y97', 'karl', 'RIEDLE · 2 GOALS', WHT, INK), tg('y97', 'sixteen', 'RICKEN · 16 SECONDS ON')] });
 YEAR('y98', 1998, { vis: [[null, 'ph', 'y98real', { fy0: 0.35 }]], sc: W_('y98', 'one'), tags: [tg('y98', 'predrag', 'MIJATOVIĆ', WHT, INK), tg('y98', 'thirty', 'FIRST IN 32 YEARS')] });
-{ const t0 = ST('y99'), t9 = W_('y99', 'ninety') - 0.15, th = W_('y99', 'teddy') - 0.6, ks = W_('y99', 'sheringham') + 0.15, t1 = ST('y99b'), ko = W_('y99b', 'solskj') + 0.05, t2 = ST('y99c');
-  S(t0, t => { const ts = W_('y99', 'sixth'), tn = W_('y99', 'ninety'), m = Math.round(lerp(1, 6, seg(t, t0, ts)) + 84 * ease(seg(t, ts + 0.3, tn))), sec = Math.floor((t - tn) * 1.7) % 60;
+{ const t0 = ST('y99'), t9 = W_('y99', 'ninety', 1) - 0.15, th = W_('y99', 'teddy') - 0.6, ks = W_('y99', 'sheringham') + 0.15, t1 = ST('y99b'), ko = W_('y99b', 'solskj') + 0.05, t2 = ST('y99c');
+  S(t0, t => { const ts = W_('y99', 'sixth'), tn = W_('y99', 'ninety', 1), m = Math.round(lerp(1, 6, seg(t, t0, ts)) + 84 * ease(seg(t, ts + 0.3, tn))), sec = Math.floor((t - tn) * 1.7) % 60;
     clockBridge(t, t0, camp99F, t < tn ? m + "'" : '90:' + String(Math.max(0, sec)).padStart(2, '0'), ['MUN', 0, t > ts ? 1 : 0, 'BAY', (t < tn ? m : 90) + "'"]);
     ribbon(W / 2, 120, 'BARCELONA · CAMP NOU · 1999', seg(t, t0, t0 + 0.3), WHT, INK, 54, -2);
     tag(W / 2, 520, "BASLER FREE KICK · 6'", seg(t, ts - 0.1, ts + 0.15) * (1 - seg(t, tn - 0.25, tn - 0.05)), RED, WHT, 50, -3); scoreboardLED(W / 2, H - 170, seg(t, ts + 0.3, ts + 0.6), [['MAN UNITED', 0], ['BAYERN', 1]]);
-    if (t > tn) tag(W / 2, 520, 'STILL 0–1', seg(t, tn, tn + 0.25), RED, WHT, 56, 3); }); fx('whoosh', t0); fx('whistle', W_('y99', 'ninety'));
+    if (t > tn) tag(W / 2, 520, 'STILL 0–1', seg(t, tn, tn + 0.25), RED, WHT, 56, 3); }); fx('whoosh', t0); fx('whistle', W_('y99', 'ninety', 1));
   PLAY(P_sheringham, th, t1, [[th, 2.38 - (ks - th)], [ks, 2.38], [t1, 2.38 + (t1 - ks)]], { bug: pt => ['MUN', pt > 2.63 ? 1 : 0, 1, 'BAY', "90+1'"] });
   PLAY(P_solskjaer, t1, t2, [[t1, 0.2], [ko, 1.55], [t2, 1.55 + (t2 - ko)]], { bug: pt => ['MUN', pt > 1.73 ? 2 : 1, 1, 'BAY', "90+3'"] });
   YEAR('y99c', 1999, { vis: [[null, 'ph', 'y99solskjaer', { fy0: 0.35 }], [W_('y99c', 'manchester') - 0.15, 'ph', 'y99schmeichel', { fy0: 0.35 }]], sc: t2 + 0.2, tags: [tg('y99c', 'two', '2 SUBS · 2 GOALS', WHT, INK), tg('y99c', 'treble', 'THE TREBLE')] }); }
@@ -190,10 +195,10 @@ YEAR('y11', 2011, { vis: [[null, 'ph', 'y11barca', { fy0: 0.35 }]], sc: W_('y11'
 { const t0 = ST('y12'), th = W_('y12', 'then') - 0.15, kh = W_('y12', 'drogba') + 0.15, t1 = W_('y12b', 'arjen') - 0.15;
   YEAR('y12', 2012, { vis: [[null, 'ph', 'y12drogbacup', { fy0: 0.3 }]], tags: [tg('y12', 'bayerns', "BAYERN'S HOME STADIUM", WHT, INK), tg('y12', 'thomas', "MÜLLER 83'", RED, WHT)] });
   PLAY(P_drogba, th, t1, [[th, 1.55 - (kh - th)], [kh, 1.55], [t1, 1.55 + Math.max(t1 - kh, 1.4)]], { bug: pt => ['CHE', pt > 1.77 ? 1 : 0, 1, 'BAY', "88'"] });
-  YEAR('y12b', 2012, { t0: t1, tp: t0, quiet: true, vis: [[t1, 'ph', 'y12drogba', { fy0: 0.3 }]], sc: W_('y12b', 'shootout'), noteT: W_('y12b', 'shootout'), tags: [tg('y12', 'bayerns', "BAYERN'S HOME STADIUM", WHT, INK), [t1 + 0.1, "DROGBA 88'"], tg('y12b', 'arjen', 'ROBBEN MISSES A PENALTY', RED, WHT)] }); fx('whoosh', t1); }
+  YEAR('y12b', 2012, { t0: t1, tp: t0, quiet: true, vis: [[t1, 'ph', 'y12drogba', { fy0: 0.3 }]], sc: t1 + 0.1, noteT: W_('y12b', 'shootout'), tags: [tg('y12', 'bayerns', "BAYERN'S HOME STADIUM", WHT, INK), [t1 + 0.1, "DROGBA 88'"], tg('y12b', 'arjen', 'ROBBEN MISSES A PENALTY', RED, WHT)] }); fx('whoosh', t1); }
 YEAR('y13', 2013, { vis: [[null, 'ph', 'y13bayern', { fy0: 0.35 }], [W_('y13', 'in') - 0.15, 'ph', 'y13robben', { fy0: 0.3 }]], sc: W_('y13', 'two'), tags: [tg('y13', 'eighty', "ROBBEN 89'"), tg('y13', 'lost', 'AFTER LOSING 2010 & 2012', WHT, INK)] });
 { const t0 = ST('y14'), tr = W_('y14', 'remember') - 0.15, kh = W_('y14', 'ramos') + 0.05, t1 = W_('y14', 'then') - 0.15;
-  PLAY(P_ramos, tr, t1, [[tr, 1.0], [kh, 1.75], [t1, 1.75 + (t1 - kh)]], { replay: true, cam: { a: -0.5, d: 0.75, f: 1.1 }, bug: pt => ['RMA', pt > 2.17 ? 1 : 0, 1, 'ATM', "90+3'"], over: t => { const k = seg(t, W_('y14', 'ninety') - 0.1, W_('y14', 'ninety') + 0.15); if (k > 0) matchClock(W / 2, H - 200, k, '92:48', '#ffcf4a'); } });
+  PLAY(P_ramos, tr, t1, [[tr, 1.0], [kh, 1.75], [t1, 1.75 + (t1 - kh)]], { replay: true, cam: { a: -0.5, d: 0.75, f: 1.1 }, bug: pt => ['RMA', pt > 2.17 ? 1 : 0, 1, 'ATM', "90+3'"], over: t => { const k = seg(t, W_('y14', 'ninety') - 0.1, W_('y14', 'ninety') + 0.15); if (k > 0) matchClock(W - 270, 290, k, '92:48', '#ffcf4a'); } });
   if (t0 < tr - 0.1) S(t0, t => { stadBG(stadLis, (t - t0) * 0.05, -1.2, 8); bigText(W / 2, H / 2, '2014', seg(t, t0, t0 + 0.25), 220, GOLD, -4); });
   YEAR('y14', 2014, { t0: t1, vis: [[t1, 'ph', 'y14ramos', { fy0: 0.3 }], [W_('y14', 'la') - 0.15, 'ph', 'y14team', { fy0: 0.35 }]], sc: t1 + 0.2, tags: [[t1 + 0.1, 'RAMOS · 92:48'], tg('y14', 'gareth', 'BALE · MARCELO · RONALDO', WHT, INK), tg('y14', 'la', 'LA DÉCIMA', GOLD, INK)] }); }
 YEAR('y15', 2015, { vis: [[null, 'ph', 'y15team', { fy0: 0.4 }], [W_('y15', 'messi') - 0.15, 'ph', 'y15msn', { fy0: 0.35 }]], sc: W_('y15', 'three'), tags: [tg('y15', 'hundred', 'MSN · 122 GOALS'), tg('y15', 'second', 'SECOND TREBLE', '#a50044', WHT)] });
@@ -221,14 +226,14 @@ YEAR('y24', 2024, { vis: [[null, 'ph', 'y24vini', { fy0: 0.35 }]], sc: W_('y24',
   YEAR('y26', 2026, { vis: [[null, 'ph', 'y26vitinha', { fy0: 0.3 }]], sc: W_('y26', 'penalties'), noteT: 1e9, tags: [tg('y26', 'kai', "HAVERTZ 6'", '#ef0107', WHT), tg('y26', 'ousmane', "DEMBÉLÉ · PENALTY 65'")] });
   S(t1, t => { photoBG('y26vitinha', t, 0.75, 28); const u = t - t1; ribbon(W / 2, 140, 'PENALTY SHOOT-OUT', seg(u, 0, 0.25), GOLD, INK, 70, -2);
     const ev = [[W_('y26b', 'eze'), 'EZE MISSES', RED, WHT], [W_('y26b', 'lucas'), 'BERALDO SCORES · PSG 4–3', '#2fa36b', WHT]];
-    ev.forEach(([tt, s, bg, fg], i) => tag(W / 2, 400 + i * 190, s, seg(t, tt - 0.1, tt + 0.15), bg, fg, 70, i % 2 ? 2 : -2)); }); fx('whoosh', t1);
+    tag(W / 2, 330, '1–1 AFTER EXTRA TIME', seg(u, 0.05, 0.3), WHT, INK, 60, 2); ev.forEach(([tt, s, bg, fg], i) => tag(W / 2, 560 + i * 200, s, seg(t, tt - 0.1, tt + 0.15), bg, fg, 84, i % 2 ? 2 : -2)); }); fx('whoosh', t1);
   PLAY(P_gabriel, tgb, t3, [[tgb, 1.3 - (kg - tgb)], [kg, 1.3], [t3, 1.3 + (t3 - kg)]], { bug: () => ['PSG', 4, 3, 'ARS', 'PENS'] });
   YEAR('y26c', 2026, { t0: t3, tp: t0, vis: [[t3, 'ph', 'y26vitinha', { fy0: 0.3 }]], sc: t3, noteT: t3, tags: [tg('y26', 'kai', "HAVERTZ 6'", '#ef0107', WHT), tg('y26', 'ousmane', "DEMBÉLÉ · PENALTY 65'"), [t3 + 0.2, 'CHAMPIONS AGAIN', GOLD, INK]], over: t => confLoop(t, 60, ['#1d2a52', '#e30613', '#ffffff', GOLD]) }); }
 
 // ================= ENDING =================
 TABLE('o0', [['RMA', 15, 'real'], ['MIL', 7, 'milan'], ['BAY', 6, 'bayern'], ['LIV', 6, 'liverpool'], ['FCB', 5, 'barcelona']], '71 FINALS · ALL-TIME TITLES');
 { const t0 = ST('o1'); S(t0, t => { photoBG('y05gerrard', t, 0.75, 24); const keys = ['y05dudek', 'y99solskjaer', 'y14ramos'], caps = ['ISTANBUL 2005', 'CAMP NOU 1999', 'LISBON 2014'], ws = ['istanbul', 'ninety', 'lisbon'];
-    keys.forEach((k, i) => { const x = 360 + i * 600, kk = seg(t, W_('o1', ws[i]) - 0.15, W_('o1', ws[i]) + 0.2); if (kk <= 0) return; ctx.save(); ctx.translate(x, 470); ctx.rotate((i % 2 ? 3 : -3) * D2R); const s = eBack(kk); ctx.scale(s, s);
+    keys.forEach((k, i) => { const x = 360 + i * 600, tw = i ? W_('o1', ws[i]) - 0.15 : Math.min(t0 + 0.2, W_('o1', ws[i]) - 0.15), kk = seg(t, tw, tw + 0.35); if (kk <= 0) return; ctx.save(); ctx.translate(x, 470); ctx.rotate((i % 2 ? 3 : -3) * D2R); const s = eBack(kk); ctx.scale(s, s);
       ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(-245, -215, 510, 450); ctx.fillStyle = '#f7f4ec'; ctx.fillRect(-260, -230, 520, 460); ctx.save(); ctx.beginPath(); ctx.rect(-245, -215, 490, 380); ctx.clip(); coverDraw(ctx, PHI[k], 0, -25, 490, 380, 1.05, 0.5, 0.35); ctx.restore();
       ctx.fillStyle = INK; ctx.font = 'italic 900 38px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(caps[i], 0, 198); ctx.restore(); });
     ribbon(W / 2, 110, 'THE GREATEST FINAL EVER?', seg(t, t0, t0 + 0.3), GOLD, INK, 76, -3);

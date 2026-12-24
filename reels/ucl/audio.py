@@ -54,8 +54,8 @@ def cheer(t, d, lvl):
     x = CH_S[int(t * 7) % 3]; n = min(len(x), int(d * sr)); y = x[:n] * fade(n, 0.08, min(1.2, d * 0.5))
     tt = np.arange(n) / sr; y = y * (1 + 0.25 * np.exp(-tt / 0.6)); put(crowdbus, t, y * lvl)
 def ooh(t, lvl): x = lowp(CH_S[1], 1100)[:int(1.4 * sr)]; n = len(x); put(crowdbus, t, x * fade(n, 0.15, 0.8) * lvl * 1.2)
-# 3D scenes get a crowd bed (rough: every chapter, quieter on graphics)
-for a, b in [(0, LT['h3']), (LT['f0'] - 0.3, LT['f4'] - 0.3), (LT['f5'] - 0.4, LT['p0']), (LT['p6'] - 0.2, LT['p8'] - 0.2)]: bed(a, b, 0.22)
+# 3D scenes (animated plays) get a crowd bed
+for a, b in EV['plays']: bed(max(0, a - 0.2), b + 0.2, 0.2)
 # events
 for ty, t in EV['sfx']:
     rp = ty.startswith('r') and ty not in ('roar', 'rumble'); k = ty[1:] if rp else ty; gm = 0.55 if rp else 1.0
@@ -75,6 +75,7 @@ for ty, t in EV['sfx']:
     elif k == 'stinger': put(fx, t, boom(), 0.45); put(fx, t - 0.15, whoosh(), 0.8)
     elif k == 'rumble': put(fx, t, rumble(), 0.7)
     elif k == 'click': put(fx, t, click(), 0.8)
+    elif k == 'pop': put(fx, t, pop(900), 0.55)
     elif k == 'sing': bed(t, t + 4.5, 0.5)
 for t in EV['cuts'][1:]: put(fx, t - 0.08, whoosh(), 0.25)
 # ---------- music: original orchestral underscore (D minor → D major) ----------
@@ -113,16 +114,34 @@ def triumph(t0, t1, lvl):
 def dark(t0, t1, lvl): chords(t0, t1, MIN, lvl, 1000)
 def stinger(t): put(mus, t, timp(38, 2.0), 1.0); put(mus, t, brass([38, 45, 50, 53], 2.2, 0.03), 0.9)
 # hook
-dark(0, LT['h3'], 0.8); ostinato(LT['h1'] - 0.5, LT['h3'], MIN, 0.75)
-triumph(LT['h3'], LT['c0'] - 0.2, 0.9)
-dark(LT['c0'] - 0.2, LT['c3'] - 0.2, 0.6); stinger(LT['c3'] - 0.2); chords(LT['c3'] + 0.8, LT['f0'], MAJ, 0.5, 1600)
-chords(LT['f0'], LT['f5'] - 0.4, MAJ, 0.42, 1500); ostinato(LT['f2'], LT['f4'] - 0.4, MAJ, 0.5)
-dark(LT['f5'] - 0.4, LT['m4'], 0.7); stinger(LT['m0'] - 0.1); ostinato(LT['m2'], LT['m4'], MIN, 0.8)
-dark(LT['m4'], LT['e0'] + 9.0, 0.6); stinger(LT['m4'] + 3.6)
-triumph(LT['e0'] + 9.6, LT['e2'] - 0.1, 0.8)
-dark(LT['e2'] - 0.1, LT['p0'] - 0.25, 0.7); ostinato(LT['e4'] - 0.2, LT['p0'] - 0.25, MIN, 0.85)
-stinger(LT['p0'] - 0.25); ostinato(LT['p0'], LT['p7'] - 0.2, MIN, 0.8); chords(LT['p0'], LT['p7'] - 0.2, MIN, 0.4, 1200)
-triumph(LT['p7'] - 0.1, LT['z1'], 1.0); chords(LT['z1'], LT['z2'], MIN, 0.5, 1100); triumph(LT['z2'], DUR, 0.85)
+dark(0, LT['h3'], 0.7); ostinato(LT['h1'] - 0.5, LT['h3'], MIN, 0.7)
+triumph(LT['h3'] - 0.1, LT['c1'] - 0.2, 0.8)
+PARTS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'o0']
+# calm underscore per part (major), with darker / building sections for the big stories
+SEG = []
+for i, pk in enumerate(PARTS[:-1]):
+    stinger(LT[pk] - 0.15); SEG.append([LT[pk] + 0.9, LT[PARTS[i + 1]] - 0.2, 'maj'])
+def carve(a, b, mode):  # replace the [a,b] slice of the base plan with another mode
+    out = []
+    for s0, s1, m in SEG:
+        if s1 <= a or s0 >= b: out.append([s0, s1, m]); continue
+        if s0 < a: out.append([s0, a, m])
+        out.append([max(a, s0), min(b, s1), mode])
+        if s1 > b: out.append([b, s1, m])
+    SEG[:] = out
+carve(LT['c4'] + 0.9, LT['y86'] - 0.2, 'quiet')        # Heysel
+carve(LT['y99'] - 0.2, LT['y99c'] - 0.2, 'build')      # Camp Nou 1999
+carve(LT['y05'] - 0.2, LT['y05c'] + 6.0, 'build')      # Istanbul 2005
+carve(LT['y08'] - 0.2, LT['y08c'] - 0.2, 'build')      # Moscow shoot-out
+carve(LT['y26b'] - 0.2, LT['y26c'] - 0.1, 'build')     # Budapest shoot-out
+for s0, s1, m in SEG:
+    if s1 - s0 < 0.6: continue
+    if m == 'maj': chords(s0, s1, MAJ, 0.36, 1500)
+    elif m == 'quiet': chords(s0, s1, MIN, 0.22, 800)
+    else: dark(s0, s1, 0.5); ostinato(s0, s1, MIN, 0.7)
+for k in ('y99c', 'y26c'): stinger(LT[k] - 0.05)
+put(mus, LT['y05c'] + 6.0, timp(38, 2.0), 0.8)
+triumph(LT['o0'] - 0.1, DUR, 0.75)
 # ---------- mix ----------
 def follow(x, tc): a = np.exp(-1 / (tc * sr)); return lfilter([1 - a], [1, -a], x)
 vo_r = np.zeros(N); L = min(len(vo), N); vo_r[:L] = vo[:L]; vo_n = vo_r / np.abs(vo_r).max()

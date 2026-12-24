@@ -180,7 +180,7 @@ function chibiCelebration(t, t0, d, o = {}) {
   } else if (V === 1) { // back row jumping, front row crouched, captain off-centre with the cup
     [-1.5, -0.5, 0.5, 1.5].forEach((n, j) => { const x = BOX.x + n * 200, jmp = Math.max(0, Math.sin(u * 6 + j * 2.1)) * 30, sc = 1.05; shadow(x, yb - 120, 70);
       drawMan(x, yb - 120 - 165 * sc - jmp, sc, Object.assign({}, F_ARMS_UP, { aL1: -130 + 15 * Math.sin(u * 7 + j), aR1: -50 - 15 * Math.sin(u * 7 + j) }), Object.assign(lk(j), { front: true, dir: j % 2 ? -1 : 1, expr: 'joy' })); });
-    [-1.6, 1.4].forEach((n, j) => { const x = BOX.x + n * 230, sc = 1.3; shadow(x, yb + 6, 90);
+    [-2.0, 2.0].forEach((n, j) => { const x = BOX.x + n * 230, sc = 1.2; shadow(x, yb + 6, 90);
       drawMan(x, yb - 120 * sc, sc, { tor: -88, head: 4, fx: 0.5, lL1: 40, lL2: 150, lR1: 140, lR2: 40, aL1: -40, aL2: -80, aR1: -140, aR2: -100 }, Object.assign(lk(5 + j), { front: true, dir: n < 0 ? 1 : -1, expr: 'joy' })); });
     const cx = BOX.x - 40, sc = 1.45; shadow(cx, yb + 8, 96);
     drawMan(cx, yb - 165 * sc, sc, mixPose(F_STAND, F_LIFT, lift), Object.assign(lk(9, o.cap || {}), { front: true, dir: 1, expr: 'joy', armband: '#ffd23f' }));
