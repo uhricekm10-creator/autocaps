@@ -229,7 +229,7 @@ function resultPanel(t, t0, d, o = {}) {
   (o.tags || []).forEach(([tin, txt, bg, fg], i) => { const k = seg(t, tin, tin + 0.25); if (k > 0) pill(PX + 20, 838 + i * (o.tags.length > 2 ? 84 : 92), txt, k, bg || '#ffd23f', fg || INK, 36); });
 }
 // one finished year: background + visual (photos / illustration) + panel. vis: [[tStart, kind, key|opts, opts]]
-function yearScene(t, t0, d, o) {
+function yearScene(t, t0, d, o) { OLDY = d.y;
   let v = o.vis[0]; for (const q of o.vis) if (t >= q[0]) v = q;
   const [ts, kind, a, b] = v;
   if (kind === 'ph') { photoBG(a, t, 0.62, 30); framedImage(t, ts, a, Object.assign({ sepia: d.y < 1970 && PHI[a] ? 0 : 0 }, b || {})); }
@@ -260,7 +260,8 @@ function tableScene(t, t0, rows, title, sub) { // rows: [[club, n, tIn]]
     ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; fitFont(nm, 420, 54, '900'); ctx.fillText(nm, 180, y + 3);
     const per = Math.min(68, 1100 / Math.max(cnt, 1)); for (let j = 0; j < cnt; j++) { const kk = seg(t, tin + 0.1 + j * 0.05, tin + 0.3 + j * 0.05); if (kk <= 0) continue; const sx = eBack(kk);
       ctx.save(); ctx.translate(690 + j * per + per / 2, y + 40); ctx.scale(sx, sx); bigEars(0, 0, 0.27, 0.3); ctx.restore(); }
-    const kc = seg(t, tin + 0.15 + cnt * 0.05, tin + 0.4 + cnt * 0.05); if (kc > 0) { ctx.font = 'italic 900 84px Inter'; ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 14; const x = 700 + cnt * per + 20; ctx.globalAlpha = clamp(kc * 2) * clamp(k * 2); ctx.strokeText(String(cnt), x, y + 6); ctx.fillStyle = '#ffd23f'; ctx.fillText(String(cnt), x, y + 6); }
+    let shown = 0; for (let j = 0; j < cnt; j++) if (t >= tin + 0.1 + j * 0.05) shown = j + 1; const kc = seg(t, tin + 0.1, tin + 0.3); if (kc > 0) { const pulse = 1 + 0.25 * Math.max(0, 1 - (t - (tin + 0.1 + (cnt - 1) * 0.05)) / 0.25) * (t > tin + 0.1 + (cnt - 1) * 0.05 ? 1 : 0); ctx.font = 'italic 900 84px Inter'; ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 14; const x = 700 + shown * per + 20; ctx.globalAlpha = clamp(kc * 2) * clamp(k * 2); ctx.save(); ctx.translate(x, y + 6); ctx.scale(pulse, pulse); ctx.strokeText(String(shown), 0, 0); ctx.fillStyle = '#ffd23f'; ctx.fillText(String(shown), 0, 0); ctx.restore(); }
+    { const sh = seg(t, tin + 0.35 + cnt * 0.05, tin + 0.85 + cnt * 0.05); if (sh > 0 && sh < 1) { ctx.save(); rrect(150, y - 50, 480, 100, 16); ctx.clip(); const sx = 150 + sh * 600 - 60; const g = ctx.createLinearGradient(sx - 60, 0, sx + 60, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(150, y - 50, 480, 100); ctx.restore(); } }
     ctx.restore(); });
 }
 // ---------- Heysel 1985: plain, respectful memorial card ----------

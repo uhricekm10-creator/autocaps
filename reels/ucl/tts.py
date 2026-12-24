@@ -30,7 +30,7 @@ NAMES={
 'Vinícius':'vɪnˈiːsiəs','Rodri':'ɹˈɒdɹi','Dani Carvajal':'dˈæni kɑːɹvəhˈɑːl','Achraf Hakimi':'ˈæʃɹæf hɑːkˈiːmi','Désiré Doué':'deɪziˈɹeɪ duˈeɪ','Doué':'duˈeɪ',
 'Khvicha Kvaratskhelia':'kvˈiːtʃə kvɑːɹɑːtskˈɛliə','Senny Mayulu':'sˈɛni mɑːjˈuːluː','Budapest':'bˈuːdəpɛst','Eberechi Eze':'ɛbˈɛɹɛtʃi ˈɛzeɪ','Lucas Beraldo':'lˈuːkəs bɛɹˈɑːldoʊ',
 'Ousmane Dembélé':'uːsmˈɑːn dɛmbɛlˈeɪ','Paris Saint-Germain':'pˈæɹɪs sˈæn ʒɛɹmˈæn','Inter':'ˈɪntɚ',"L'Équipe":'leɪkˈiːp','Juventus':'juːvˈɛntəs','Bayern':'bˈaɪɚn','UEFA':'juːˈeɪfə',
-'Lisbon':'lˈɪzbən','Hampden':'hˈæmpdən','Kvaratskhelia':'kvɑːɹɑːtskˈɛliə','Gabriel':'ɡˈæbɹiəl','Ricken':'ɹˈɪkən','Kluivert':'klˈaɪvɚt','Zidane':'zɪdˈæn','Koeman':'kˈuːmən'}
+'Lisbon':'lˈɪzbən','Hampden':'hˈæmpdən','Kvaratskhelia':'kvɑːɹɑːtskˈɛliə','Gabriel':'ɡˈæbɹiəl','Ricken':'ɹˈɪkən','Kluivert':'klˈaɪvɚt','Zidane':'zɪdˈæn','Koeman':'kˈuːmən','Platini':'plætiːnˈiː','Real':'ɹeɪˈɑːl','Coman':'koʊmˈɑːn','Carvajal':'kɑːɹvəhˈɑːl'}
 KEYS=sorted(NAMES,key=len,reverse=True); RX=re.compile('|'.join(re.escape(x) for x in KEYS))
 def phon(text):  # returns list of (word, phonemes)
     out=[]; pos=0
@@ -52,7 +52,7 @@ vs=k.voices['am_michael']
 def nw(x): return re.sub(r'[^a-z0-9]','',x.lower().replace('–','').replace('ü','u'))
 for lid,sp,cap,p in L:
     ph=phon(sp); chars=[c for c in ph if c in TK.vocab]; toks=[TK.vocab[c] for c in chars]
-    a,dur=k.sess.run(None,{'tokens':[[0,*toks,0]],'style':vs[len(toks)],'speed':np.array([1.12],dtype=np.float32)}); dur=dur.ravel()
+    a,dur=k.sess.run(None,{'tokens':[[0,*toks,0]],'style':vs[len(toks)],'speed':np.array([1.22],dtype=np.float32)}); dur=dur.ravel()
     a=a.ravel(); cum=np.concatenate([[0],np.cumsum(dur)])*FR  # sample start of token i (0 = pad)
     STRIP='ˈˌː .,!?:;—…"()'
     P=[(c,cum[i+1],cum[i+2]) for i,c in enumerate(chars) if c not in STRIP]
@@ -83,7 +83,7 @@ for lid,sp,cap,p in L:
             for o in range(i2-i1): ws[i1+o]=[cw[i1+o],T0+(T1-T0)*o/(i2-i1),T0+(T1-T0)*(o+1)/(i2-i1)]
     ws=[[w,round(x,3),round(y,3)] for w,x,y in ws]
     lines[lid]={'t0':round(t,3),'t1':round(t+d,3),'words':ws}
-    out.append(a); out.append(np.zeros(int(sr*p))); t+=d+p
+    out.append(a); p=p*0.6; out.append(np.zeros(int(sr*p))); t+=d+p
 y=np.concatenate(out); sf.write('audio/vo.wav',y,sr)
 json.dump(lines,open('audio/lines.json','w'),indent=0)
 open('web/words.js','w').write('const LINES='+json.dumps(lines)+';')
