@@ -38,3 +38,27 @@ function thumbMin(v) {
     txt('1956', 90, 540, 230, '#0b1230', 'left', 900, ''); txt('2026', W - 90, 540, 230, '#ffffff', 'right', 900, ''); bigEars(W / 2, 960, 3.1, 0); }
   if (v === 6) { ctx.fillStyle = '#ffd23f'; ctx.fillRect(0, 0, W, H); bigEars(560, 1010, 3.3, 0); txt('EVERY', 1050, 400, 190, '#0b1230'); txt('WINNER', 1050, 600, 190, '#0b1230'); txt('OF THE CHAMPIONS LEAGUE', 1060, 760, 52, 'rgba(11,18,48,0.7)', 'left', 800); }
 }
+// minimal variants with photos
+function thumbPh(v) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1;
+  const txt = (s, x, y, size, col, al = 'left', wt = 900, it = 'italic ') => { ctx.save(); ctx.font = `${it}${wt} ${size}px Inter`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.lineWidth = size * 0.12; ctx.strokeStyle = 'rgba(5,8,20,0.85)'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); ctx.restore(); };
+  const ph = (k, x, y, w, h, z = 1, fx = 0.5, fy = 0.4, f = '') => { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.filter = f || 'none'; coverDraw(ctx, PHI[k], x + w / 2, y + h / 2, w, h, z, fx, fy); ctx.restore(); };
+  const shade = (x0, x1, a0, a1) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, `rgba(5,8,20,${a0})`); g.addColorStop(1, `rgba(5,8,20,${a1})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+  const glow = (x, y, r) => { const g = ctx.createRadialGradient(x, y, 10, x, y, r); g.addColorStop(0, 'rgba(255,225,150,0.45)'); g.addColorStop(1, 'rgba(255,225,150,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+  const bar = (x, y, w, h) => { ctx.fillStyle = '#05081a'; ctx.fillRect(x, y, w, h); };
+  if (v === 1) { // then vs now
+    ph('y60distefano5', 0, 0, W / 2, H, 1.0, 0.5, 0.5, 'grayscale(1) contrast(1.1) brightness(0.85)'); ph('y26vitinha', W / 2, 0, W / 2, H, 1.0, 0.5, 0.15, 'brightness(0.9)');
+    const g = ctx.createLinearGradient(0, H * 0.55, 0, H); g.addColorStop(0, 'rgba(5,8,20,0)'); g.addColorStop(1, 'rgba(5,8,20,0.85)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    bar(W / 2 - 5, 0, 10, H); ctx.fillStyle = '#05081a'; ctx.fillRect(W / 2 - 520, 870, 1040, 160); txt('1956 – 2026', W / 2, 952, 140, '#ffd23f', 'center', 900, ''); }
+  if (v === 2) { // the cup itself
+    ph('y05gerrard', 0, 0, W, H, 1.0, 0.5, 0.3, 'brightness(0.9) saturate(1.1)'); { const g = ctx.createLinearGradient(0, H * 0.6, 0, H); g.addColorStop(0, 'rgba(5,8,20,0)'); g.addColorStop(1, 'rgba(5,8,20,0.9)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    txt('EVERY WINNER', W / 2 + 300, 965, 150, '#ffd23f', 'center'); }
+  if (v === 3) { // three eras
+    const ks = [['y60distefano5', 'grayscale(1) brightness(0.85)', 0.5, '1960'], ['y05gerrard', 'brightness(0.9)', 0.3, '2005'], ['y26vitinha', 'brightness(0.9)', 0.15, '2026']];
+    ks.forEach(([k, f, fy], i) => ph(k, i * W / 3, 0, W / 3, H, 1.0, 0.5, fy, f));
+    const g = ctx.createLinearGradient(0, H * 0.55, 0, H); g.addColorStop(0, 'rgba(5,8,20,0)'); g.addColorStop(1, 'rgba(5,8,20,0.9)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    bar(W / 3 - 5, 0, 10, H); bar(2 * W / 3 - 5, 0, 10, H); txt('EVERY WINNER', W / 2, 965, 150, '#ffffff', 'center'); }
+  if (v === 4) { // one moment, one number
+    ph('y14ramos', 0, 0, W, H, 1.05, 0.62, 0.3, 'brightness(0.85)'); shade(0, W * 0.6, 0.9, 0);
+    txt('71', 90, 400, 330, '#ffd23f', 'left', 900, ''); txt('FINALS', 100, 620, 150, '#ffffff', 'left'); }
+}
