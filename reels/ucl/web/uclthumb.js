@@ -62,3 +62,22 @@ function thumbPh(v) {
     ph('y14ramos', 0, 0, W, H, 1.05, 0.62, 0.3, 'brightness(0.85)'); shade(0, W * 0.6, 0.9, 0);
     txt('71', 90, 400, 330, '#ffd23f', 'left', 900, ''); txt('FINALS', 100, 620, 150, '#ffffff', 'left'); }
 }
+// trend-led variants: one focal face, 1–3 huge words, two colours, mobile-readable
+function thumbTrend(v) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1;
+  const txt = (s, x, y, size, col, al = 'left') => { ctx.save(); ctx.font = `900 ${size}px Inter`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.14; ctx.strokeStyle = '#05081a'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); ctx.restore(); };
+  const ph = (k, x, y, w, h, z, fx, fy, f) => { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.filter = f || 'none'; coverDraw(ctx, PHI[k], x + w / 2, y + h / 2, w, h, z, fx, fy); ctx.restore(); };
+  const vgrad = (y0, a) => { const g = ctx.createLinearGradient(0, y0, 0, H); g.addColorStop(0, 'rgba(5,8,26,0)'); g.addColorStop(1, `rgba(5,8,26,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+  if (v === 1) { // then vs now, faces bigger, years huge, no box
+    ph('y60distefano5', 0, 0, W / 2, H, 1.35, 0.42, 0.22, 'grayscale(1) contrast(1.25) brightness(0.9)'); ph('y26vitinha', W / 2, 0, W / 2, H, 1.08, 0.55, 0.05, 'saturate(1.25) contrast(1.1)');
+    vgrad(H * 0.55, 0.9); ctx.fillStyle = GOLD; ctx.fillRect(W / 2 - 6, 0, 12, H);
+    txt('1956', W / 4, 940, 230, '#ffffff', 'center'); txt('2026', 3 * W / 4, 940, 230, GOLD, 'center'); }
+  if (v === 2) { // one face + the cup, big words in the empty side
+    ctx.fillStyle = '#05081a'; ctx.fillRect(0, 0, W, H); ph('y26vitinha', W * 0.42, 0, W * 0.58, H, 1.15, 0.55, 0.2, 'saturate(1.2) contrast(1.1)');
+    const g = ctx.createLinearGradient(W * 0.42, 0, W * 0.62, 0); g.addColorStop(0, 'rgba(5,8,26,1)'); g.addColorStop(1, 'rgba(5,8,26,0)'); ctx.fillStyle = g; ctx.fillRect(W * 0.42, 0, W * 0.2, H);
+    txt('ALL 71', 90, 400, 230, GOLD); txt('FINALS', 90, 640, 230, '#ffffff'); }
+  if (v === 3) { // the legend with five cups, one number
+    ctx.fillStyle = '#05081a'; ctx.fillRect(0, 0, W, H); ph('y60distefano5', 0, 0, W * 0.62, H, 1.0, 0.5, 0.45, 'grayscale(1) contrast(1.2)');
+    const g = ctx.createLinearGradient(W * 0.45, 0, W * 0.62, 0); g.addColorStop(0, 'rgba(5,8,26,0)'); g.addColorStop(1, 'rgba(5,8,26,1)'); ctx.fillStyle = g; ctx.fillRect(W * 0.45, 0, W * 0.17, H);
+    txt('71', 1530, 420, 380, GOLD, 'center'); txt('FINALS', 1530, 700, 150, '#ffffff', 'center'); }
+}
