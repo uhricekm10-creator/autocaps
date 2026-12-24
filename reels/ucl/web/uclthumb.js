@@ -130,11 +130,19 @@ function thumbStar(fam = 'ArchivoBlack', v = 1) {
 }
 
 // background from the user-supplied official star artwork: left edge strip mirrored, trophy area excluded
-function thumbStarArt(img, v = 1) {
+function thumbStarArt(img, v = 1, opt = {}) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1;
-  const sw = 500, sh = img.height, k = H / sh, dw = sw * k;
-  ctx.filter = 'saturate(1.35) contrast(1.15) brightness(1.05)'; ctx.drawImage(img, 0, 0, sw, sh, 0, 0, dw, H);
-  ctx.save(); ctx.translate(dw * 2, 0); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, sw, sh, 0, 0, dw, H); ctx.restore(); ctx.filter = 'none';
+  ctx.filter = 'saturate(1.35) contrast(1.15) brightness(1.05)';
+  if (opt.mode === 'tile') { // zoomed-out kaleidoscope of the trophy-free strip
+    const sw = 520, sh = img.height, k = opt.k || 0.62, dw = sw * k, dh = sh * k;
+    for (let r = 0; r * dh < H + dh; r++) for (let c = 0; c * dw < W * 0.65; c++) { ctx.save(); ctx.translate(c * dw + (c % 2 ? dw : 0), r * dh - dh * 0.25 + (r % 2 ? dh : 0)); ctx.scale(c % 2 ? -1 : 1, r % 2 ? -1 : 1); ctx.drawImage(img, 0, 0, sw, sh, 0, 0, dw, dh); ctx.restore(); }
+  } else { // whole artwork, trophy pushed under the photo, mirrored on the far left
+    const k = opt.k || 1.0, dw = img.width * k, dh = img.height * k, ox = opt.ox ?? 1340 - 700 * k, oy = (H - dh) / 2;
+    ctx.drawImage(img, ox, oy, dw, dh);
+    if (ox > 0) { ctx.save(); ctx.translate(ox * 2, 0); ctx.scale(-1, 1); ctx.drawImage(img, ox, oy, dw, dh); ctx.restore(); }
+    if (oy > 0) { ctx.save(); ctx.translate(0, oy * 2); ctx.scale(1, -1); ctx.drawImage(img, ox, oy, dw, dh); ctx.restore(); ctx.save(); ctx.translate(0, (oy + dh) * 2); ctx.scale(1, -1); ctx.drawImage(img, ox, oy, dw, dh); ctx.restore(); }
+  }
+  ctx.filter = 'none';
   ctx.fillStyle = 'rgba(0,10,60,0.12)'; ctx.fillRect(0, 0, W, H);
   const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const o = oc.getContext('2d');
   o.save(); o.beginPath(); o.rect(W * 0.42, 0, W * 0.58, H); o.clip(); o.filter = 'saturate(1.2) contrast(1.1)'; coverDraw(o, PHI.y26vitinha, W * 0.71, H / 2, W * 0.58, H, 1.12, 0.55, 0.12); o.restore();
@@ -143,4 +151,48 @@ function thumbStarArt(img, v = 1) {
   const cols = v === 1 ? ['#2ee6ff', '#ffffff'] : v === 2 ? ['#ffffff', '#ffd23f'] : ['#ffffff', '#ffffff'];
   const txt = (s, x, y, size, col) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.86, 1); ctx.font = `400 ${size}px ArchivoBlack`; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(0,0,30,0.7)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12; ctx.lineWidth = size * 0.11; ctx.strokeStyle = '#020a2e'; ctx.strokeText(s, 0, 0); ctx.shadowColor = 'transparent'; ctx.fillStyle = col; ctx.fillText(s, 0, 0); ctx.restore(); };
   txt('ALL 71', 80, 320, 250, cols[0]); txt('FINALS', 80, 640, 250, cols[1]);
+}
+// drawn starball pattern (8 stars round a ball) with neon rainbow edges, after the user's reference art
+function starballBG(cx, cy, R, rot = 0) {
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, W); g.addColorStop(0, '#1b4dff'); g.addColorStop(0.45, '#0a22c8'); g.addColorStop(1, '#020a5a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const starPath = (x, y, ro, ri, a) => { ctx.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? ri : ro, an = a + i * Math.PI / 5; ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } ctx.closePath(); };
+  const neon = (x, y) => { const lg = ctx.createLinearGradient(x - 300, y - 300, x + 300, y + 300); lg.addColorStop(0, '#36e0ff'); lg.addColorStop(0.3, '#7dffb0'); lg.addColorStop(0.5, '#fff36b'); lg.addColorStop(0.7, '#ff4fd8'); lg.addColorStop(1, '#5b7bff'); return lg; };
+  const one = (x, y, ro, a, alpha) => { const ri = ro * 0.45;
+    ctx.save(); ctx.globalAlpha = alpha; starPath(x, y, ro, ri, a); const fg = ctx.createLinearGradient(x - ro, y - ro, x + ro, y + ro); fg.addColorStop(0, '#2f6bff'); fg.addColorStop(0.5, '#1238e0'); fg.addColorStop(1, '#0a1fa8'); ctx.fillStyle = fg; ctx.fill();
+    // facets
+    ctx.globalAlpha = alpha * 0.35; for (let i = 0; i < 5; i++) { const an = a + i * 2 * Math.PI / 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(an) * ro, y + Math.sin(an) * ro); ctx.lineTo(x + Math.cos(an + Math.PI / 5) * ri, y + Math.sin(an + Math.PI / 5) * ri); ctx.closePath(); ctx.fillStyle = i % 2 ? '#4f8bff' : '#0b2bd0'; ctx.fill(); }
+    ctx.globalAlpha = alpha; starPath(x, y, ro, ri, a); ctx.lineJoin = 'round'; ctx.shadowColor = '#7fe8ff'; ctx.shadowBlur = 26; ctx.lineWidth = 7; ctx.strokeStyle = neon(x, y); ctx.stroke(); ctx.shadowBlur = 0; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.stroke(); ctx.restore(); };
+  // faint big stars in the far background
+  one(cx + R * 2.3, cy - R * 1.5, R * 0.9, -Math.PI / 2 + 0.3, 0.35); one(cx - R * 0.4, cy + R * 2.2, R * 0.8, -Math.PI / 2 - 0.2, 0.35);
+  // the ball: dark core then 8 stars, one point outward each
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * 0.98, 0, 7); const bg2 = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, 0, cx, cy, R); bg2.addColorStop(0, 'rgba(13,47,216,0.5)'); bg2.addColorStop(1, 'rgba(3,16,106,0.5)'); ctx.fillStyle = bg2; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(140,200,255,0.25)'; ctx.stroke(); ctx.restore();
+  for (let i = 0; i < 8; i++) { const an = rot + i * Math.PI / 4; one(cx + Math.cos(an) * R * 0.68, cy + Math.sin(an) * R * 0.68, R * 0.31, an, 1); }
+}
+function thumbStarball(v = 1, o = {}) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1;
+  starballBG(o.cx ?? 520, o.cy ?? 540, o.R ?? 520, o.rot ?? 0.2);
+  ctx.fillStyle = `rgba(2,8,60,${o.dim ?? 0.25})`; ctx.fillRect(0, 0, W, H);
+  const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const c = oc.getContext('2d');
+  c.save(); c.beginPath(); c.rect(W * 0.42, 0, W * 0.58, H); c.clip(); c.filter = 'saturate(1.2) contrast(1.1)'; coverDraw(c, PHI.y26vitinha, W * 0.71, H / 2, W * 0.58, H, 1.12, 0.55, 0.12); c.restore();
+  c.globalCompositeOperation = 'destination-in'; const g = c.createLinearGradient(W * 0.43, 0, W * 0.58, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  ctx.drawImage(oc, 0, 0);
+  const cols = v === 1 ? ['#2ee6ff', '#ffffff'] : v === 2 ? ['#ffffff', '#ffd23f'] : ['#ffffff', '#ffffff'];
+  const txt = (s, x, y, size, col) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.86, 1); ctx.font = `400 ${size}px ArchivoBlack`; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(0,0,30,0.8)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12; ctx.lineWidth = size * 0.11; ctx.strokeStyle = '#020a2e'; ctx.strokeText(s, 0, 0); ctx.shadowColor = 'transparent'; ctx.fillStyle = col; ctx.fillText(s, 0, 0); ctx.restore(); };
+  txt('ALL 71', 80, 320, 250, cols[0]); txt('FINALS', 80, 640, 250, cols[1]);
+}
+// background = user-supplied starball-stadium artwork (logo corner falls under the photo)
+function thumbStadium(img, v = 1, o = {}) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  const k = (o.k || 1) * H / img.height, dw = img.width * k, dh = img.height * k;
+  const ox = (o.sx ?? 470) - (o.bx ?? 250) * k, oy = (o.sy ?? 540) - (o.by ?? 168) * k;
+  ctx.fillStyle = '#030a24'; ctx.fillRect(0, 0, W, H);
+  ctx.filter = 'saturate(1.3) contrast(1.1) brightness(1.1)'; ctx.drawImage(img, ox, oy, dw, dh); ctx.filter = 'none';
+  ctx.fillStyle = `rgba(2,6,30,${o.dim ?? 0.15})`; ctx.fillRect(0, 0, W, H);
+  const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const c = oc.getContext('2d');
+  c.save(); c.beginPath(); c.rect(W * 0.42, 0, W * 0.58, H); c.clip(); c.filter = 'saturate(1.2) contrast(1.1)'; coverDraw(c, PHI.y26vitinha, W * 0.71, H / 2, W * 0.58, H, 1.12, 0.55, 0.12); c.restore();
+  c.globalCompositeOperation = 'destination-in'; const g = c.createLinearGradient(W * 0.43, 0, W * 0.58, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  ctx.drawImage(oc, 0, 0);
+  const cols = v === 1 ? ['#2ee6ff', '#ffffff'] : v === 2 ? ['#ffffff', '#ffd23f'] : ['#ffffff', '#ffffff'];
+  const txt = (s, x, y, size, col) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.86, 1); ctx.font = `400 ${size}px ArchivoBlack`; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(0,0,30,0.85)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12; ctx.lineWidth = size * 0.11; ctx.strokeStyle = '#020a2e'; ctx.strokeText(s, 0, 0); ctx.shadowColor = 'transparent'; ctx.fillStyle = col; ctx.fillText(s, 0, 0); ctx.restore(); };
+  const ty = o.ty || [320, 640]; txt('ALL 71', 80, ty[0], 250, cols[0]); txt('FINALS', 80, ty[1], 250, cols[1]);
 }
