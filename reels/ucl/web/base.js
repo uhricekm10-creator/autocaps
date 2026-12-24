@@ -444,15 +444,31 @@ function shot14(t) {
   tag(540, 140, 'LIVERPOOL 4–3 AGG', seg(t, t0 + 0.05, t0 + 0.25), '#ffd23f', INK, 60, -3);
 }
 // ---------- S15: Champions of Europe ----------
-function bigEars(x, y, s, glint = 0) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineJoin = 'round';
-  const sv = ctx.createLinearGradient(-70, 0, 70, 0); sv.addColorStop(0, '#8f98a3'); sv.addColorStop(0.35, '#f6f8fa'); sv.addColorStop(0.65, '#c2c9d1'); sv.addColorStop(1, '#7c8590'); ctx.fillStyle = sv;
-  ctx.beginPath(); ctx.moveTo(-46, 0); ctx.lineTo(46, 0); ctx.lineTo(30, -40); ctx.lineTo(-30, -40); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-14, -40); ctx.quadraticCurveTo(-6, -80, -12, -110); ctx.lineTo(12, -110); ctx.quadraticCurveTo(6, -80, 14, -40); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-58, -250); ctx.quadraticCurveTo(-64, -130, -12, -110); ctx.lineTo(12, -110); ctx.quadraticCurveTo(64, -130, 58, -250); ctx.closePath(); ctx.fill(); ctx.stroke();
-  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 56, -235); ctx.bezierCurveTo(sx * 150, -290, sx * 150, -120, sx * 40, -128); ctx.bezierCurveTo(sx * 118, -140, sx * 118, -250, sx * 58, -215); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(-36, -240, 9, 100);
-  if (glint > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = glint; ctx.translate(26, -220); ctx.rotate(glint * 2); ctx.fillStyle = '#fff'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 8 : 40; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.restore(); }
+function bigEars(x, y, s, glint = 0) { // the real "big ears": round domed foot, knopped stem, cone body widest at the shoulder, short neck, thin rod handles that curl at the rim and sweep down to the lower body
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const silver = (x0, x1) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#7d8792'); g.addColorStop(0.18, '#dfe4e9'); g.addColorStop(0.36, '#ffffff'); g.addColorStop(0.5, '#aab3bc'); g.addColorStop(0.62, '#5f6873'); g.addColorStop(0.78, '#d3d9df'); g.addColorStop(1, '#8a939d'); return g; };
+  const rod = pts => { const path = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); } const l = pts[pts.length - 1]; ctx.lineTo(l[0], l[1]); };
+    path(); ctx.strokeStyle = INK; ctx.lineWidth = 11; ctx.stroke(); path(); ctx.strokeStyle = '#c9d0d7'; ctx.lineWidth = 6; ctx.stroke(); path(); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.stroke(); };
+  const H1 = [[36, -209], [43, -221], [37, -232], [39, -248], [53, -260], [65, -262], [79, -255], [85, -232], [82, -192], [72, -142], [53, -98], [35, -74]];
+  // handles behind the body
+  for (const sx of [-1, 1]) rod(H1.map(([px, py]) => [px * sx, py]));
+  ctx.strokeStyle = INK; ctx.lineWidth = 4;
+  // foot
+  ctx.fillStyle = silver(-47, 47); ctx.beginPath(); ctx.moveTo(-47, 0); ctx.lineTo(47, 0); ctx.lineTo(46, -6); ctx.bezierCurveTo(36, -12, 18, -18, 14, -29); ctx.lineTo(-14, -29); ctx.bezierCurveTo(-18, -18, -36, -12, -46, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // stem with two knops
+  ctx.fillStyle = silver(-20, 20); ctx.beginPath(); ctx.moveTo(-14, -29); ctx.bezierCurveTo(-20, -33, -20, -37, -12, -40); ctx.bezierCurveTo(-19, -43, -18, -48, -11, -52); ctx.lineTo(11, -52); ctx.bezierCurveTo(18, -48, 19, -43, 12, -40); ctx.bezierCurveTo(20, -37, 20, -33, 14, -29); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // body: cone from a narrow bottom to a broad shoulder, then a short neck and a flared lip
+  ctx.fillStyle = silver(-62, 62); ctx.beginPath(); ctx.moveTo(-14, -52); ctx.bezierCurveTo(-34, -60, -56, -130, -61, -178); ctx.bezierCurveTo(-62, -192, -50, -198, -38, -201); ctx.bezierCurveTo(-36, -206, -40, -210, -44, -213);
+  ctx.lineTo(44, -213); ctx.bezierCurveTo(40, -210, 36, -206, 38, -201); ctx.bezierCurveTo(50, -198, 62, -192, 61, -178); ctx.bezierCurveTo(56, -130, 34, -60, 14, -52); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(40,46,56,0.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-58, -186); ctx.quadraticCurveTo(0, -180, 58, -186); ctx.stroke();
+  // mouth
+  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillStyle = '#5a636d'; ctx.beginPath(); ctx.ellipse(0, -213, 44, 5.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+  // engraved emblem + inscription lines
+  ctx.strokeStyle = 'rgba(40,46,56,0.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -162, 9, 0, 7); ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-36, -143); ctx.lineTo(36, -143); ctx.moveTo(-20, -134); ctx.lineTo(20, -134); ctx.stroke();
+  // highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.moveTo(-44, -176); ctx.bezierCurveTo(-46, -140, -36, -96, -22, -66); ctx.lineTo(-17, -68); ctx.bezierCurveTo(-30, -98, -38, -140, -37, -176); ctx.closePath(); ctx.fill();
+  if (glint > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = glint; ctx.translate(24, -176); ctx.rotate(glint * 2); ctx.fillStyle = '#fff'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 7 : 34; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.restore(); }
   ctx.restore();
 }
 function redConfetti(t, t0) { const k = t - t0; if (k < 0) return; const R = rng(8); const cols = ['#c8102e', '#ffffff', '#ffd23f', '#c8102e']; for (let i = 0; i < 110; i++) { const x = R() * W, vy = 300 + R() * 380, y = -40 + vy * k - 500 * R(), r = t * (2 + R() * 4) + R() * 6; if (y > H + 40 || y < -60) continue; ctx.save(); ctx.translate(x + Math.sin(t * 3 + i) * 34, y); ctx.rotate(r); ctx.fillStyle = cols[i % 4]; ctx.fillRect(-11, -6, 22, 12 * Math.abs(Math.cos(r))); ctx.restore(); } }
