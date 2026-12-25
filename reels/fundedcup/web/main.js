@@ -2,7 +2,7 @@ const cv = document.getElementById('c'), ctx = cv.getContext('2d'), W = 1080, H 
 const DUR = 32.0, END0 = LINES.end.t0 - 0.1;
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = x => 1 - Math.pow(1 - cl(x), 3), back = x => { x = cl(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 // assets from the FundedCup pack (assets/), placeholders if missing
-const AS = {}; for (const k of ['logo', 'dashboard', 'endcard']) { const im = new Image(); im.src = `../assets/${k}.png`; AS[k] = im; }
+const AS = {}; for (const k of ['mark', 'dashboard', 'endcard']) { const im = new Image(); if (ASSET[k]) im.src = ASSET[k]; AS[k] = im; }
 const ok = k => AS[k].complete && AS[k].naturalWidth > 0;
 const T = [
   { id: 'ars', name: 'ARSENAL', r: 9, body: '#d81e2c', sleeve: '#ffffff', trim: '#ffffff', chips: ['1ST', '37 PTS', '1 DEFEAT IN 16'] },
@@ -84,20 +84,29 @@ function hook(t) {
 }
 function placeholder(x, y, w, h, label) { rr(x, y, w, h, 30); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill(); ctx.setLineDash([18, 14]); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.stroke(); ctx.setLineDash([]); txt(label, x + w / 2, y + h / 2, 44, 'rgba(255,255,255,0.7)', { f: 'Archivo', stroke: false }); }
 function fit(im, x, y, w, h) { const k = Math.min(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k; ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); }
+function lockup(cx, cy, sc) { // brand mark + wordmark
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc);
+  ctx.font = '150px Archivo'; const tw = ctx.measureText('FundedCup').width, mw = 190, gap = 30, x0 = -(mw + gap + tw) / 2;
+  if (ok('mark')) ctx.drawImage(AS.mark, x0 - 30, -125, 250, 250);
+  txt('FundedCup', x0 + mw + gap, 8, 150, '#ffffff', { f: 'Archivo', al: 'left', stroke: false }); ctx.restore(); }
 function cta(t) {
-  const t0 = LINES.cta.t0 - 0.05, lt = t - t0; bg('#123a8c', t);
-  const a = back(lt / 0.4); ctx.save(); ctx.translate(540, 330); ctx.scale(a, a); txt('THINK MY RATINGS', 0, 0, 104, '#ffffff'); txt('ARE WRONG?', 0, 120, 104, '#ffd23f'); ctx.restore();
-  // FundedCup logo + dashboard from the asset pack
-  const b = ease((lt - 0.3) / 0.4); ctx.save(); ctx.globalAlpha = b; ctx.translate(0, (1 - b) * 80);
-  if (ok('logo')) fit(AS.logo, 190, 560, 700, 220); else placeholder(190, 560, 700, 220, 'FUNDEDCUP LOGO');
-  if (ok('dashboard')) { ctx.save(); rr(110, 840, 860, 640, 34); ctx.clip(); fit(AS.dashboard, 110, 840, 860, 640); ctx.restore(); } else placeholder(110, 840, 860, 640, 'FUNDEDCUP DASHBOARD');
-  ctx.restore();
-  const c = ease((lt - 1.4) / 0.35); ctx.save(); ctx.globalAlpha = c; txt('MAKE YOUR OWN PICKS', 540, 1590, 86, '#ffffff'); txt('FundedCup skill challenge', 540, 1700, 64, '#7fd4ff', { f: 'Archivo' }); ctx.restore();
+  const t0 = LINES.cta.t0 - 0.05, lt = t - t0; bg('#0b2a6e', t);
+  const a = back(lt / 0.4); ctx.save(); ctx.translate(540, 300); ctx.scale(a, a); txt('THINK MY RATINGS', 0, 0, 104, '#ffffff'); txt('ARE WRONG?', 0, 120, 104, '#ffd23f'); ctx.restore();
+  // my ratings recap, the viewer is invited to make their own
+  T.forEach((d, k) => { const p = ease((lt - 0.2 - k * 0.08) / 0.3); if (p <= 0) return; const y = 560 + k * 112; ctx.save(); ctx.globalAlpha = p; ctx.translate((1 - p) * -200, 0);
+    rr(170, y - 46, 740, 92, 46); ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fill(); shirt(235, y, 0.17, d, 0); txt(d.name, 300, y + 3, 64, '#ffffff', { al: 'left', stroke: false });
+    ctx.beginPath(); ctx.arc(850, y, 38, 0, 7); ctx.fillStyle = RC(d.r); ctx.fill(); txt(String(d.r), 850, y + 3, 56, '#05070f', { stroke: false }); ctx.restore(); });
+  const b = back((lt - 1.0) / 0.45); if (b > 0) { ctx.save(); ctx.translate(540, 1300); ctx.scale(b, b); rr(-470, -130, 940, 260, 60); ctx.fillStyle = '#05070f'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.stroke(); lockup(0, 0, 0.7); ctx.restore(); }
+  const c = ease((lt - 1.6) / 0.35); ctx.save(); ctx.globalAlpha = c; txt('MAKE YOUR OWN PICKS', 540, 1560, 86, '#ffffff'); txt('in the FundedCup skill challenge', 540, 1665, 48, '#7fd4ff', { f: 'Archivo' }); ctx.restore();
   txt('18+  ·  skill-based predictions', 540, 1840, 34, 'rgba(255,255,255,0.6)', { f: 'Archivo', stroke: false });
 }
 function endcard(t) {
-  if (ok('endcard')) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); fit(AS.endcard, 0, 0, W, H); }
-  else { bg('#123a8c', t); placeholder(90, 500, 900, 700, 'END CARD fundedcup.com/tiktok'); txt('fundedcup.com/tiktok', 540, 1400, 80, '#ffffff'); }
+  if (ok('endcard')) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); fit(AS.endcard, 0, 0, W, H); return; }
+  ctx.fillStyle = '#05070f'; ctx.fillRect(0, 0, W, H); const g = ctx.createRadialGradient(540, 860, 50, 540, 860, 900); g.addColorStop(0, 'rgba(40,90,220,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const lt = t - END0, a = back(lt / 0.4); ctx.save(); ctx.translate(540, 800); ctx.scale(a, a); if (ok('mark')) ctx.drawImage(AS.mark, -200, -200, 400, 400); ctx.restore();
+  txt('FundedCup', 540, 1100, 130, '#ffffff', { f: 'Archivo', stroke: false });
+  const b = ease((lt - 0.3) / 0.3); ctx.save(); ctx.globalAlpha = b; rr(140, 1250, 800, 130, 65); ctx.fillStyle = '#ffffff'; ctx.fill(); txt('fundedcup.com/tiktok', 540, 1318, 56, '#05070f', { f: 'Archivo', stroke: false }); ctx.restore();
+  txt('18+  ·  skill-based predictions', 540, 1840, 34, 'rgba(255,255,255,0.6)', { f: 'Archivo', stroke: false });
 }
 function renderAt(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
