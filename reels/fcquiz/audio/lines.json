@@ -1,0 +1,57 @@
+{
+ "hook": {
+  "t0": 0.15,
+  "t1": 2.769625,
+  "text": "Four football questions. Can you get all four?"
+ },
+ "q1": {
+  "t0": 2.969625,
+  "t1": 8.677291666666667,
+  "text": "Istanbul, two thousand five. Liverpool trail Milan three nil at half-time. Final score?"
+ },
+ "a1": {
+  "t0": 11.177291666666667,
+  "t1": 13.62275,
+  "text": "Three three. Liverpool won on penalties."
+ },
+ "q2": {
+  "t0": 13.87275,
+  "t1": 18.770166666666668,
+  "text": "Brazil against Germany, twenty fourteen World Cup semi-final. Final score?"
+ },
+ "a2": {
+  "t0": 21.270166666666668,
+  "t1": 22.693208333333335,
+  "text": "One seven. In Brazil."
+ },
+ "q3": {
+  "t0": 22.943208333333335,
+  "t1": 25.588541666666668,
+  "text": "Who won the twenty twenty-six Champions League final?"
+ },
+ "a3": {
+  "t0": 28.088541666666668,
+  "t1": 30.215375,
+  "text": "Paris Saint-Germain, against Arsenal."
+ },
+ "q4": {
+  "t0": 30.465375,
+  "t1": 33.20795833333334,
+  "text": "Leicester's shock Premier League title. Which season?"
+ },
+ "a4": {
+  "t0": 35.70795833333334,
+  "t1": 37.069625,
+  "text": "Twenty fifteen, sixteen."
+ },
+ "cta": {
+  "t0": 37.319625,
+  "t1": 42.536208333333335,
+  "text": "How many did you get? Think you can predict football too? Try the FundedCup skill challenge."
+ },
+ "end": {
+  "t0": 42.73620833333334,
+  "t1": 43.54016666666667,
+  "text": "Link below."
+ }
+}

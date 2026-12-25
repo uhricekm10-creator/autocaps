@@ -1,0 +1,9 @@
+frames/
+stills/
+*.mp4
+audio/mix.wav
+audio/music.wav
+photos/
+web/photos.js
+assets/
+web/assets.js
