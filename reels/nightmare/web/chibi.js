@@ -170,6 +170,7 @@ function chibiHead(o, fx, ex, back) {
     case 'shock': eye(E1, 5); eye(E2, 5); brow(E1, -10, -13); brow(E2, -13, -10); oMouth(9, 40); break;
     case 'sad': eye(E1, 7.5, 0.2); eye(E2, 7.5, 0.2); brow(E1, 2, -7, 2); brow(E2, -7, 2, 2); mouthLine(11, 42, -9); break;
     case 'focus': case 'serious': eye(E1, 7.5, 0.28); eye(E2, 7.5, 0.28); brow(E1, -7, 3, 1); brow(E2, 3, -7, 1); mouthLine(10, 40, 0); break;
+    case 'grim': eye(E1, 6.5, 0.12); eye(E2, 6.5, 0.12); brow(E1, 3, -9, 2); brow(E2, -9, 3, 2); ctx.fillStyle = '#3a1414'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(mx - 10, 46); ctx.quadraticCurveTo(mx, 34 - (o.mo || 0) * 6, mx + 10, 46); ctx.quadraticCurveTo(mx, 50, mx - 10, 46); ctx.fill(); ctx.stroke(); break;
     case 'talk': eye(E1, 7.5, 0.28); eye(E2, 7.5, 0.28); brow(E1, -6, 2, 1); brow(E2, 2, -6, 1); openMouth(11, 13, 40); break;
     case 'strain': closed(E1, false); closed(E2, false); brow(E1, -6, 4, 1); brow(E2, 4, -6, 1); mouthLine(12, 40, 0); break;
     case 'smug': eye(E1, 7.5, 0.35); eye(E2, 7.5, 0.35); brow(E1, -4, -8); brow(E2, -2, -2); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(mx - 12, 38); ctx.quadraticCurveTo(mx + 4, 46, mx + 15, 32); ctx.stroke(); break;

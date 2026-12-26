@@ -101,6 +101,14 @@ def musicbox(notes, step=0.36, g=0.1):
         tone = (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * 2 * f * t) + 0.12 * np.sin(2 * np.pi * 4.2 * f * t)) * env(n, 0.002, 0.45)
         a = int(i * step * sr); x[a:a + n] += tone[:len(x[a:a + n])]
     return verb(x, 0.3) * g
+def rustle(d, g=0.06):
+    n = int(d * sr); x = bp(R.standard_normal(n), 1200, 5000) * (0.4 + 0.6 * np.abs(np.sin(np.arange(n) / sr * 23))) * np.sin(np.linspace(0, np.pi, n)) ** 1.5; return x * g
+def breath(d=1.4, g=0.12):
+    n = int(d * sr); x = bp(R.standard_normal(n), 300, 2200) * np.sin(np.linspace(0, np.pi, n)) ** 2; return verb(x, 0.2) * g
+def whip(g=0.35):
+    n = int(0.25 * sr); x = hp(R.standard_normal(n), 1500) * env(n, 0.001, 0.025); return verb(x, 0.3) * g
+def dcreak(d=1.6, g=0.12):
+    t = tt(d); f = 140 + 90 * np.sin(t * 5.1) + 40 * np.sin(t * 13); ph = np.cumsum(f) / sr * 2 * np.pi; x = np.sign(np.sin(ph)) * (0.5 + 0.5 * np.sin(t * 31) ** 2); return verb(bp(x, 200, 2500) * np.sin(np.linspace(0, np.pi, len(t))), 0.35) * g
 def roomtone(d, g=0.01): return lp(R.standard_normal(int(d * sr)), 300) * g
 def fire(d, g=0.05):
     n = int(d * sr); x = lp(R.standard_normal(n), 900) * 0.6
@@ -130,7 +138,11 @@ if part == 'p1':
     put(amb, T['porchT'], creak(1.2, 0.03)); put(fx, T['grabT'], thud(0.25)); put(mus, T['grabT'], swell(1.0, 0.03, 110))
     put(amb, T['porchT'], fire(T['faceT'] - T['porchT'], 0.012))
     # "he is right behind you": silence -> heartbeat -> reveal
-    for i in range(4): put(fx, T['faceT'] + 0.1 + i * 0.62, heart(0.45 + 0.08 * i))
+    nb = int((T['revealT'] - T['faceT'] - 0.2) / 0.58)
+    for i in range(nb): put(fx, T['faceT'] + 0.1 + i * 0.58, heart(0.4 + 0.5 * i / max(1, nb)))
+    put(fx, WD('c4', 'breath') - 0.3, breath(1.6, 0.16))
+    # grass moves with no wind
+    put(fx, WD('b2', 'grass') - 0.2, rustle(2.6, 0.05)); i0, i1 = W(WD('b2', 'and'), LE('b2') + 0.5); amb[i0:i1] *= 0.4
     put(mus, T['revealT'] - 1.6, swell(1.6, 0.11, 73))
     put(fx, T['revealT'], boom(3.0, 0.9)); put(fx, T['revealT'], whoosh(0.5, 0.2, 200, 1200))
     put(fx, T['revealT'] + 0.6, whistle(0.18, (987.77, 880.0, 783.99), amp=0.05))
@@ -146,6 +158,10 @@ else:
     for i in range(10): put(fx, T['runT'] + 0.1 + i * 0.24, lp(R.standard_normal(int(0.08 * sr)), 700) * env(int(0.08 * sr), 0.002, 0.02) * 0.12)
     # by the fire: crackling, music low strings
     put(amb, T['fireT'], fire(T['wakeT'] - T['fireT'], 0.03))
+    sil = WD('f1', 'silent') + 0.25; cr2 = crickets(sil - T['fireT'], 0.018); cr2[-int(0.15 * sr):] *= np.linspace(1, 0, int(0.15 * sr)); put(amb, T['fireT'], cr2)
+    put(fx, WD('e2', 'whipped') + 0.05, whip(0.3)); put(fx, WD('e2', 'whipped') + 0.32, whip(0.22))
+    put(mus, LT('e3'), swell(3.0, 0.05, 65))
+    put(fx, LT('g3') + 0.1, dcreak(1.7, 0.1)); put(mus, LT('g3'), swell(2.2, 0.06, 61))
     put(mus, T['killT'] - 0.3, swell(0.8, 0.05, 98)); put(fx, T['killT'] + 0.25, thud(0.2))
     put(fx, T['curseT'] + 0.2, boom(1.5, 0.2)); put(mus, T['sackT'], swell(2.0, 0.05, 82))
     for i in range(6): put(fx, T['sackT'] + 0.2 + i * 0.4, clack(0.04))
@@ -161,7 +177,6 @@ else:
     b0 = T['barkS'] - 0.05
     for i in range(int((T['stopT'] - b0) / 0.34)): put(fx, b0 + i * 0.34 + R.uniform(-0.03, 0.03), verb(bark(0.4), 0.15))
     put(fx, T['stopT'] + 0.05, whoosh(0.8, 0.1, 200, 1500)); put(fx, T['stopT'] + 0.2, far(whistle(0.12, (987.77, 783.99, 523.25), amp=0.25), 0.25))
-    put(amb, LE('g2') - 0.2, creak(1.0, 0.05))
     i0, i1 = W(T['stopT'] + 0.3, T['wakeT']); amb[i0:i1] *= 0.3
     # morning: birds, then silence, then a whistle "very far away" = he is close
     i0, i1 = W(T['wakeT'], DUR); amb[i0:i1] *= 0.15

@@ -46,7 +46,9 @@ function sLlanos(t) {
   else { const u = ease(seg(t, P.heardT, P.heardT + 2.8)), dd = lerp(2.0, 4.6, u); c = C3([0.15, 1.45, 6 - dd], [0, 1.35, 6], 1150 * dd / 2.0); }
   const pose = up < 1 ? mixPose(P_SITG, P_STAND, up) : tense > 0 && relax < 1 ? mixPose(P_STAND, P_TENSE, tense * (1 - relax)) : walk > 0 ? runCyc(t * 7, 0) : P_STAND;
   const look = Math.sin(k * 1.3) * (1 - tense), front = heard;
-  llanos3(c, t, { hx: 2.5, hz: 60, wind: 1 - 0.8 * tense * (1 - relax), people: () => {
+  const rp = seg(t, WD('b2', 'grass') - 0.3, LE('b2') + 0.6), still = ease(seg(t, WD('b2', 'and') - 0.2, WD('b2', 'and') + 0.4)) * (1 - ease(seg(t, LE('b2') + 0.4, P.heardT)));
+  const rx = lerp(7, 0.9, rp), rz = lerp(24, 8.5, rp), bend = rp > 0 && rp < 1 ? (x, z, j) => { const dd = Math.hypot(x - rx, z - rz); return dd < 2.6 ? (1 - dd / 2.6) * (0.6 + Math.sin(t * 18 + j * 1.3 + x * 3) * 0.6) * (x > rx ? 1 : -1) : 0; } : null;
+  llanos3(c, t, { hx: 2.5, hz: 60, bend, wind: (1 - 0.8 * tense * (1 - relax)) * (1 - 0.9 * still), people: () => {
     man3(c, hz[0], hz[2], Object.assign({}, pose, { fx: tense > 0.3 && relax < 0.7 ? 0.9 : front ? 0 : look }), Object.assign({}, HERO, { front: front && walk === 0, back: !front && t >= P.houseT, expr: tense > 0.3 && relax < 0.6 ? 'shock' : relax > 0.6 ? 'smile' : k < 2 ? 'sad' : 'serious', gaze: tense > 0.3 && relax < 0.7 ? [0.9, -0.1] : [look, 0] }), { y: up < 1 ? -0.42 * (1 - up) : 0 });
   } });
   notes3(c, t, P.whistleT, [9, 3.5, 62], [-0.9, 0.25, -2.0], 4.5, 0.9);
@@ -67,19 +69,21 @@ function sPorch(t) {
 }
 function sClose(t) {
   const P = P1, k = t - P.closeT, fl = t > P.behindT && t < P.behindT + 0.6 ? (Math.sin(t * 70) > 0 ? 0.35 : 1) : 1;
-  const c = C3([-1.42 + 0.05 * k, 1.5, lerp(7.55, 7.75, seg(k, 0, 3))], [-1.42, 1.45, 8.9], 1150);
+  const c = C3([-1.42 + 0.05 * k, 1.42, lerp(7.25, 7.5, seg(k, 0, 3))], [-1.42, 1.25, 8.9], 1150);
   porch3(c, t, { people: () => {
-    man3(c, -1.42, 8.9, { tor: -90, head: 4, fx: 0, lL1: 0, lL2: 90, lR1: 180, lR2: 90, aL1: 110, aL2: 96, aR1: 70, aR2: 84 }, Object.assign({}, OLD, { front: true, expr: t > P.behindT - 0.1 ? 'shock' : 'talk', gaze: [0, 0] }), { y: -0.02, hat: true, shadow: false });
+    chairW(c, -1.42, 9.02, 'z+', { bh: 1.55, w: 0.62, h: 0.47, col: '#3a2616' });
+    man3(c, -1.42, 8.9, { tor: -90, head: 4, fx: 0, lL1: 112, lL2: 92, lR1: 68, lR2: 88, aL1: 110, aL2: 96, aR1: 70, aR2: 84 }, Object.assign({}, OLD, { front: true, expr: t > P.behindT - 0.1 ? 'shock' : 'grim', gaze: [0, 0] }), { y: -0.02, hat: true, shadow: false });
   } });
-  const g = ctx.createRadialGradient(560, 760, 50, 540, 900, 1000); g.addColorStop(0, `rgba(255,170,80,${0.15 * fl})`); g.addColorStop(1, 'rgba(0,0,0,0.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(560, 760, 50, 540, 900, 1000); g.addColorStop(0, `rgba(255,170,80,${0.12 * fl})`); g.addColorStop(1, 'rgba(0,0,0,0.85)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = `rgba(0,0,0,${1 - fl})`; ctx.fillRect(0, 0, W, H);
 }
 function sFace(t) {
   const P = P1, k = t - P.faceT, turn = ease(seg(t, P.turnT, P.turnT + 0.6));
   const c = C3([0.05, 1.52, lerp(4.55, 4.8, seg(k, 0, 2.3))], [0, 1.47, 6.3], 1150);
   llanos3(c, t, { hx: 2.5, hz: 60, wind: 0.1, n: 1800, people: () => {
-    man3(c, 0, 6.3, { tor: -90, head: 0, fx: lerp(0, 0.9, turn), aL1: 110, aL2: 96, aR1: 70, aR2: 84 }, Object.assign({}, HERO, { front: turn < 0.5, expr: 'shock', gaze: [lerp(0, 1, turn), 0] }));
+    man3(c, (t > WD('c4', 'breath') && t < P.turnT ? Math.sin(t * 60) * 0.008 : 0), 6.3, { tor: -90, head: 0, fx: lerp(0, 0.9, turn), aL1: 110, aL2: 96, aR1: 70, aR2: 84 }, Object.assign({}, HERO, { front: turn < 0.5, expr: 'shock', gaze: [lerp(0, 1, turn), 0] }));
   } });
+  { const bt = WD('c4', 'breath'), u = seg(t, bt - 0.25, bt + 1.3); if (u > 0 && u < 1) { const q = P3(c, [0.32, 1.25, 6.45]); if (q) for (let i = 0; i < 4; i++) { const v = clamp(u * 1.4 - i * 0.12), r = 30 + v * 130; ctx.fillStyle = `rgba(200,225,255,${0.22 * Math.sin(v * Math.PI)})`; ctx.beginPath(); ctx.ellipse(q[0] + 120 - v * 140 + i * 18, q[1] - 30 - v * 60 + i * 10, r, r * 0.6, -0.3, 0, 7); ctx.fill(); } } }
   const sd = seg(k, 0.4, 1.4); if (sd > 0 && sd < 1) { ctx.fillStyle = '#bfe0ff'; ctx.beginPath(); ctx.ellipse(640, 700 + sd * 70, 9, 14, 0, 0, 7); ctx.fill(); }
   vign(0.8);
 }

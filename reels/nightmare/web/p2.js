@@ -28,7 +28,7 @@ function sLoud(t) {
 }
 // 2 · tracking shot: he sprints to the farmhouse, a tiny tall figure on the horizon
 function sRun(t) {
-  const P = P2, k = t - P.runT, u = seg(k, 0, 2.6), hx = lerp(0.5, 4.4, u), hz = lerp(10, 24.5, u);
+  const P = P2, k = t - P.runT, u = seg(k, 0, 2.6), hz = lerp(10, 24.5, u), hx = pathX(hz);
   const c = C3([hx - 2.2, 1.5, hz - 4.6], [hx + 1.2, 1.3, hz + 8], 1150);
   llanos3(c, t, { hx: 2.5, hz: 30, people: () => {
     silbon3(c, -6, 60, t, { sil: true, sway: 0 });
@@ -51,9 +51,11 @@ function sLegend(t) {
   const P = P2, k = t - P.fireT, u = seg(k, 0, P.doorT - P.fireT);
   const c = C3([lerp(-2.5, -2.3, u), 1.6, 2.75], [3, 1.5, 2.75 + lerp(0.08, -0.08, u)], 1050);
   interior3(c, t, { panel: legendPanel(t), people: () => {
-    man3(c, 0.6, 3.85, Object.assign({}, P_SIT, { fx: 0.5 }), Object.assign({}, OLD, { expr: 'talk', gaze: [0.8, 0] }), { y: -0.27, hat: true });
+    chairW(c, 0.62, 3.95, 'z+', { bh: 1.05 }); chairW(c, 0.62, 1.55, 'z-', { bh: 1.05 });
+    table3(c, 1.15, 2.75, 0.62, 0.9, 0.62, t, { items: [['candle', 0.05, -0.1], ['cup', -0.15, 0.25], ['bottle', 0.12, 0.28], ['plate', -0.12, -0.28]] });
+    man3(c, 0.6, 3.85, Object.assign({}, P_SIT, { fx: 0.5 }), Object.assign({}, OLD, { expr: 'grim', gaze: [0.8, 0] }), { y: -0.27, hat: true });
     man3(c, 0.6, 1.65, Object.assign({}, P_SIT, { fx: -0.5 }), Object.assign({}, HERO, { dir: -1, expr: 'shock', gaze: [-0.8, -0.2] }), { y: -0.27 });
-    dog3(c, 0.9, 2.75, 'lie', t, 1);
+    dog3(c, -0.35, 2.75, 'lie', t, 1);
   } });
 }
 // 4 · midnight: something at the door
@@ -70,10 +72,13 @@ function sDoor(t) {
 // 6 · the old man whispers (close-up by the fire)
 function sWhisper(t) {
   const P = P2, k = t - P.whisperT;
-  const c = C3([-1.0 + 0.04 * k, 1.3, lerp(2.75, 2.95, seg(k, 0, 3.3))], [-1.05, 1.27, 3.9], 1150);
+  const c = C3([-1.0 + 0.04 * k, 1.36, lerp(2.2, 2.42, seg(k, 0, 3.3))], [-1.05, 1.1, 3.9], 1150);
   interior3(c, t, { people: () => {
-    man3(c, -1.05, 3.9, Object.assign({}, P_SIT, { fx: 0, aL1: 112, aL2: 98, aR1: 68, aR2: 82 }), Object.assign({}, OLD, { front: true, expr: t > WD('f4', 'dies') - 0.1 ? 'shock' : 'talk', gaze: [0, 0] }), { y: -0.27, hat: true });
+    chairW(c, -1.05, 4.02, 'z+', { bh: 1.45, w: 0.62 });
+    table3(c, -1.05, 3.52, 1.0, 0.42, 0.72, t, { items: [['candle', -0.34, -0.06], ['cup', 0.32, -0.02], ['rosary', 0.02, -0.1]] });
+    man3(c, -1.05, 3.9, Object.assign({}, P_SIT, { fx: 0, aL1: 112, aL2: 98, aR1: 68, aR2: 82 }), Object.assign({}, OLD, { front: true, expr: 'grim', gaze: [0, 0] }), { y: -0.27, hat: true });
   } });
+  { const g = ctx.createRadialGradient(470, 900, 120, 540, 950, 1000); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
   const a = ease(seg(k, 0.3, 0.6)); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(5,6,10,0.85)'; rrect(340, 230, 400, 92, 46); ctx.fill(); T('DAWN IN 4H 12M', 540, 277, 40, '#e0b26b', { f: 'Anton', w: 400, track: 3 }); ctx.globalAlpha = 1;
 }
 // 7 · the dog
@@ -81,11 +86,11 @@ function sBark(t) {
   const P = P2, barking = t > P.barkS - 0.1, stop = t > P.stopT, gone = t > P.stopT + 0.3, k = t - P.barkT;
   const sh = barking && !stop ? 0.015 : 0;
   const c = C3([lerp(-1.0, -0.8, seg(k, 0, 4)), 0.95, lerp(3.2, 3.5, seg(k, 0, 4))], [1.3, 0.85, 5.9], 1250, sh, t);
-  interior3(c, t, { fire: 0.6, gap: '#8aa0c0', feet: gone ? 0 : 1, people: () => {
+  interior3(c, t, { fire: 0.6, gap: '#8aa0c0', feet: gone ? 0 : 1, ajar: ease(seg(t, LT('g3'), LT('g3') + 1.4)) * 0.55, people: () => {
     dog3(c, 0.9, 4.9, barking && !stop ? 'bark' : 'alert', t, -1);
   } });
   if (barking && !stop) { const q = P3(c, [0.75, 0.6, 5.0]); if (q) { for (let i = 0; i < 3; i++) { const r = ((t * 2.2 + i / 3) % 1); ctx.strokeStyle = `rgba(255,230,190,${0.6 * (1 - r)})`; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(q[0], q[1], 40 + r * 180, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke(); } T('WOOF!', q[0] - 120, q[1] - 200 + Math.sin(t * 18) * 6, 80, '#ffe6b0', { f: 'Anton', w: 400, stroke: '#05060a' }); } }
-  if (t > LE('g2') + 0.1) { const u = ease(seg(t, LE('g2') + 0.1, LE('g2') + 0.6)); ctx.fillStyle = `rgba(0,0,0,${0.85 * u})`; ctx.fillRect(0, 0, W, H); }
+  if (t > LE('g2') + 0.1) { const u = ease(seg(t, LE('g2') + 0.1, LE('g2') + 0.6)) * (1 - 0.55 * ease(seg(t, LT('g3') - 0.1, LT('g3') + 0.4))) + ease(seg(t, LE('g3') - 0.2, LE('g3') + 0.5)) * 0.6; ctx.fillStyle = `rgba(0,0,0,${Math.min(0.96, 0.85 * u)})`; ctx.fillRect(0, 0, W, H); }
 }
 // 8 · wake up at home, morning
 function sWake(t) {
@@ -140,6 +145,6 @@ function scene(t) {
   const P = P2;
   if (t < P.runT) sLoud(t); else if (t < P.fireT) sRun(t); else if (t < P.doorT) sLegend(t); else if (t < P.countT) sDoor(t); else if (t < P.whisperT) sCount(t); else if (t < P.barkT) sWhisper(t); else if (t < P.wakeT) sBark(t); else if (t < P.stingT) sWake(t); else if (t < P.endT) sSting(t); else sEnd(t);
 }
-const CAP_IDS = ['d1', 'd2', 'e1', 'e2', 'e3', 'f1', 'f2', 'f4', 'g1', 'g2', 'h1', 'h2'];
+const CAP_IDS = ['d1', 'd2', 'e1', 'e2', 'e3', 'f1', 'f2', 'f4', 'g1', 'g2', 'g3', 'h1', 'h2'];
 function overlay(t) { if (t > P2.fireT && t < LE('e1') + 0.3) bossTag(t, LT('e1') + 0.2, 'EL SILBÓN', 'THE WHISTLER · VENEZUELA', 300);
   if (t < P2.stingT) T('NIGHTMARE #1 · PART 2', 70, 110, 34, 'rgba(208,24,24,0.85)', { al: 'left', f: 'Anton', w: 400, track: 6 }); }

@@ -82,14 +82,18 @@ function treeRing(c, seed = 6, r = 140, cz = 0) { const R = rng(seed); for (let 
     else { ctx.lineWidth = Math.max(1, 0.35 * m); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + 0.5 * m, sy - 5 * m, sx + 0.2 * m, sy - 10 * m); ctx.stroke(); ctx.lineWidth = Math.max(1, 0.28 * m); for (let k2 = 0; k2 < 8; k2++) { const an = -Math.PI + k2 * Math.PI / 7; ctx.beginPath(); ctx.moveTo(sx + 0.2 * m, sy - 10 * m); ctx.quadraticCurveTo(sx + Math.cos(an) * 2.4 * m, sy - 11.2 * m + Math.sin(an) * 0.8 * m, sx + Math.cos(an) * 4.4 * m, sy - 9.2 * m - Math.sin(an) * 0.6 * m); ctx.stroke(); } } }); } }
 // 3D tall grass: blades in a grid around the camera
 function grass3(c, t, opt = {}) { const R = rng(opt.seed || 17), n = opt.n || 2600, rad = opt.rad || 34, wind = opt.wind ?? 1, hgt = opt.h || 0.75, cx = opt.cx ?? c.x, cz = opt.cz ?? c.z;
-  for (let i = 0; i < n; i++) { const x = cx + (R() - 0.5) * 2 * rad, z = cz + (R() - 0.25) * 1.6 * rad, h = hgt * (0.5 + 0.7 * R()), lean = (R() - 0.5) * 0.25, ph = R() * 7, sh = R();
+  for (let i = 0; i < n; i++) { const x = cx + (R() - 0.5) * 2 * rad, z = cz + (R() - 0.25) * 1.6 * rad, h = hgt * (0.5 + 0.7 * R()), lean = (R() - 0.5) * 0.25, ph = R() * 7, sh = R(), nb = 2 + Math.floor(R() * 3), seed = R();
     if (opt.clear && opt.clear(x, z)) continue;
     const d = depth(c, [x, h / 2, z]); if (d < (opt.minD ?? 1.7) || d > rad * 1.6) continue;
     const b = P(c, [x, 0, z]); if (!b || b[0] < -80 || b[0] > W + 80 || b[1] < -50) continue;
-    dlAdd(d, () => { const sw = wind * Math.sin(t * 1.5 + x * 0.35 + z * 0.2 + ph) * 0.14 * h + lean * h, tp = P(c, [x + sw, h, z + sw * 0.3]); if (!tp) return; const m = P(c, [x + sw * 0.35, h * 0.55, z]);
-      const lum = 0.55 + 0.45 * sh, k = fogK(d); const base = [40 * lum, 66 * lum, 56 * lum], moon = opt.moonlit ?? 1;
-      ctx.strokeStyle = `rgb(${base.map((v, j) => Math.round(lerp(v * (1 + 0.5 * moon), FOG.col[j], k))).join(',')})`; ctx.lineWidth = Math.max(1, c.f * 0.022 / d); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.quadraticCurveTo(m[0], m[1], tp[0], tp[1]); ctx.stroke(); }); } }
+    dlAdd(d, () => { const k = fogK(d), moon = opt.moonlit ?? 1, lw = Math.max(1, c.f * 0.028 / d);
+      const col = (mul, add) => `rgb(${[40, 66, 54].map((v, j) => Math.round(lerp(v * (0.55 + 0.45 * sh) * mul + add[j], FOG.col[j], k))).join(',')})`;
+      ctx.lineCap = 'round';
+      for (let j = 0; j < nb; j++) { const ang = (j - (nb - 1) / 2) * 0.35 + lean, hh = h * (1 - 0.18 * ((j + Math.floor(seed * 5)) % 3)), sw = wind * Math.sin(t * 1.5 + x * 0.35 + z * 0.2 + ph + j * 0.6) * 0.14 * hh + (opt.bend ? opt.bend(x, z, j) * hh : 0);
+        const tp = P(c, [x + Math.sin(ang) * hh * 0.45 + sw, hh, z + sw * 0.3]), m = P(c, [x + Math.sin(ang) * hh * 0.12 + sw * 0.3, hh * 0.5, z]); if (!tp || !m) continue;
+        ctx.strokeStyle = col(0.65, [0, 0, 0]); ctx.lineWidth = lw * 1.35; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(m[0], m[1]); ctx.stroke();
+        ctx.strokeStyle = col(1.05 + 0.55 * moon, [22 * sh, 26 * sh, 6]); ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(m[0], m[1]); ctx.quadraticCurveTo((m[0] + tp[0]) / 2 + (tp[0] - b[0]) * 0.12, (m[1] + tp[1]) / 2, tp[0], tp[1]); ctx.stroke();
+        if (seed > 0.8 && j === 0) { ctx.fillStyle = col(1.7, [50, 40, 12]); ctx.beginPath(); ctx.ellipse(tp[0], tp[1], lw * 0.9, lw * 2.8, 0.2, 0, 7); ctx.fill(); } } }); } }
 // fog banks as soft billboards
 function fogBanks(c, t, opt = {}) { const R = rng(opt.seed || 3); for (let i = 0; i < (opt.n || 14); i++) { const x = (R() - 0.5) * 120 + Math.sin(t * 0.05 + i) * 4, z = 8 + R() * 90, w = 14 + R() * 20, a = (opt.a ?? 0.25) * (0.5 + 0.5 * R());
   spr3(c, [x, 0.4, z], (sx, sy, k) => { const rw = w * k; const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rw); g.addColorStop(0, `rgba(150,170,200,${a})`); g.addColorStop(1, 'rgba(150,170,200,0)'); ctx.save(); ctx.translate(sx, sy); ctx.scale(1, 0.18); ctx.fillStyle = g; ctx.fillRect(-rw, -rw, rw * 2, rw * 2); ctx.restore(); }); } }

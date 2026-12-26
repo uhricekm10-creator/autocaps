@@ -67,7 +67,7 @@ function llanos3(c, t, opt = {}) { FOG = { col: [16, 26, 44], near: 5, far: 90, 
   if (opt.details !== false) llanosDetails(c, t, opt);
   house3(c, opt.hx ?? 22, opt.hz ?? 95, t, { lit: opt.lit ?? 1 });
   fogBanks(c, t, { a: 0.22 });
-  grass3(c, t, { n: opt.n || 6500, rad: opt.rad || 28, wind: opt.wind ?? 1, h: opt.gh || 0.8, cx: opt.gcx, cz: opt.gcz, clear: opt.clear });
+  grass3(c, t, { n: opt.n || 6500, rad: opt.rad || 28, wind: opt.wind ?? 1, h: opt.gh || 0.8, cx: opt.gcx, cz: opt.gcz, bend: opt.bend, clear: opt.clear || (opt.details !== false ? (x, z) => onPath(x, z) : null) });
   if (opt.people) opt.people();
   dlFlush();
 }
@@ -115,7 +115,11 @@ function interior3(c, t, opt = {}) { FOG = { col: [8, 6, 5], near: 3, far: 14, m
   if (opt.panel) imgQuad(c, opt.panel, [[2.98, 2.5, 4.3], [2.98, 2.5, 1.2], [2.98, 0.3, 1.2], [2.98, 0.3, 4.3]], 10, 5);
   // door in the back wall
   const D = { x0: 0.9, x1: 2.0, y1: 2.15, z: 5.98 };
-  texPlane(c, [[D.x0, D.y1, D.z], [D.x1, D.y1, D.z], [D.x1, 0, D.z], [D.x0, 0, D.z]], TEX.wood, '#3a2a1a', 4, 6, 1, tint(0.35));
+  const aj = opt.ajar || 0, dw = D.x1 - D.x0;
+  if (aj > 0) { poly3(c, [[D.x0, D.y1, D.z + 0.01], [D.x1, D.y1, D.z + 0.01], [D.x1, 0, D.z + 0.01], [D.x0, 0, D.z + 0.01]], '#03050a'); poly3(c, [[D.x0 + 0.02, D.y1 - 0.05, D.z + 0.008], [D.x0 + 0.02 + dw * aj * 0.35, D.y1 - 0.05, D.z + 0.008], [D.x0 + 0.02 + dw * aj * 0.35, 0, D.z + 0.008], [D.x0 + 0.02, 0, D.z + 0.008]], '#16223a');
+    poly3(c, [[D.x0, 0.001, D.z - 0.01], [D.x0 + dw * aj, 0.001, D.z - 0.01], [D.x0 + dw * aj * 1.6, 0.001, D.z - 1.6 * aj], [D.x0 - 0.1, 0.001, D.z - 1.6 * aj]], 'rgba(120,150,200,0.18)');
+    const ex = D.x1, ez = D.z - Math.sin(aj * 1.4) * dw, ex0 = D.x1 - Math.cos(aj * 1.4) * dw; texPlane(c, [[ex0, D.y1, ez], [ex, D.y1, D.z], [ex, 0, D.z], [ex0, 0, ez]], TEX.wood, '#3a2a1a', 4, 6, 1, tint(0.45)); }
+  else texPlane(c, [[D.x0, D.y1, D.z], [D.x1, D.y1, D.z], [D.x1, 0, D.z], [D.x0, 0, D.z]], TEX.wood, '#3a2a1a', 4, 6, 1, tint(0.35));
   for (const [a, b] of [[[D.x0, 0], [D.x0, D.y1]], [[D.x1, 0], [D.x1, D.y1]], [[D.x0, D.y1], [D.x1, D.y1]]]) line3(c, [a[0], a[1], 5.97], [b[0], b[1], 5.97], '#120c07', 0.07);
   line3(c, [D.x0 - 0.1, 1.15, 5.95], [D.x1 + 0.1, 1.15, 5.95], '#5a4026', 0.1); line3(c, [D.x0 + 0.12, 1.0, 5.96], [D.x0 + 0.12, 1.0, 5.96], '#9a8a5a', 0.05);
   // the gap under the door: moonlight, maybe two feet
@@ -155,18 +159,22 @@ function skull3(c, p, s = 1) { spr3(c, p, (sx, sy, k) => { const m = k / 100 * s
   ctx.beginPath(); ctx.moveTo(sx - 10 * m, sy - 8 * m); ctx.lineTo(sx + 10 * m, sy - 8 * m); ctx.lineTo(sx + 5 * m, sy + 14 * m); ctx.lineTo(sx - 5 * m, sy + 14 * m); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1a140e'; ctx.beginPath(); ctx.arc(sx - 4 * m, sy - 2 * m, 2.4 * m, 0, 7); ctx.arc(sx + 4 * m, sy - 2 * m, 2.4 * m, 0, 7); ctx.fill(); }); }
 function termite3(c, x, z, h = 0.9) { spr3(c, [x, 0, z], (sx, sy, k) => { const m = k * h; ctx.fillStyle = fogC('#4a3a2a', depth(c, [x, 0, z])); ctx.beginPath(); ctx.moveTo(sx - 0.45 * m, sy); ctx.quadraticCurveTo(sx - 0.35 * m, sy - 0.7 * m, sx - 0.08 * m, sy - m); ctx.quadraticCurveTo(sx + 0.1 * m, sy - 1.05 * m, sx + 0.12 * m, sy - 0.8 * m); ctx.quadraticCurveTo(sx + 0.4 * m, sy - 0.5 * m, sx + 0.5 * m, sy); ctx.closePath(); ctx.fill(); }); }
 function bats(c, t) { for (let i = 0; i < 3; i++) { const u = ((t * 0.07 + i * 0.33) % 1), az = lerp(-1.0, 0.6, u), el = 0.3 + 0.08 * Math.sin(u * 9 + i), p = P(c, [c.x + Math.sin(az) * 500, c.y + el * 500, c.z + Math.cos(az) * 500]); if (!p) continue; const f = Math.sin(t * 22 + i) * 6; ctx.strokeStyle = '#05070c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p[0] - 12, p[1] - f); ctx.quadraticCurveTo(p[0] - 5, p[1] - 2, p[0], p[1]); ctx.quadraticCurveTo(p[0] + 5, p[1] - 2, p[0] + 12, p[1] - f); ctx.stroke(); } }
+const PATH = [[-1.2, -12], [-0.6, -4], [0.2, 6], [1.8, 20], [3.4, 36], [5.2, 50], [5.9, 58]];
+function pathX(z) { for (let i = 0; i < PATH.length - 1; i++) { const a = PATH[i], b = PATH[i + 1]; if (z >= a[1] && z <= b[1]) return lerp(a[0], b[0], (z - a[1]) / (b[1] - a[1])); } return 99; }
+const onPath = (x, z, w = 0.7) => Math.abs(x - pathX(z)) < w;
 function llanosDetails(c, t, opt = {}) {
-  pathGround(c, [[-1.2, -6], [0.2, 6], [1.8, 20], [3.4, 36], [5.2, 50], [5.9, 58]], 1.3, '#2a2a20');
+  pathGround(c, PATH, 2.0, '#2e2c20'); pathGround(c, PATH, 1.4, '#514a3a'); pathGround(c, PATH, 0.45, '#5e5644');
+  for (const o of [-0.32, 0.32]) pathGround(c, PATH.map(p => [p[0] + o, p[1]]), 0.14, '#433e30');
+  { const R = rng(91); for (let i = 0; i < 80; i++) { const z = c.z - 2 + R() * 26, x = pathX(z) + (R() - 0.5) * 1.3, s = 0.03 + R() * 0.05; if (depth(c, [x, 0, z]) < 1.2) continue; spr3(c, [x, 0.01, z], (sx, sy, k) => { ctx.fillStyle = fogC('#736b5a', depth(c, [x, 0, z])); ctx.beginPath(); ctx.ellipse(sx, sy, s * k, s * k * 0.45, 0, 0, 7); ctx.fill(); }, 0.5); } }
   fence3(c, -3.2, -4, -0.6, 58, 3.2);
   skull3(c, [-3.2 + 2.6 * (3 / 19.4), 1.32, -4 + 62 * (3 / 19.4)], 1.1);
   for (const [x, z, h] of [[6, 14, 0.9], [-9, 22, 1.3], [12, 35, 1.1], [-14, 48, 1.6], [3.5, 9, 0.6]]) termite3(c, x, z, h);
   fireflies(c, t, c.x, c.z + 2);
 }
-// porch details: hammock, gourds, skull over the door, clay pots, broom, saddle on the rail
+// porch details: gourds, skull over the door, clay pots, broom, saddle on the rail
 function curve3(c, a, b, sag, col, wM, n = 12) { let last = null; for (let i = 0; i <= n; i++) { const u = i / n, p = [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - sag * Math.sin(u * Math.PI), lerp(a[2], b[2], u)]; if (last) line3(c, last, p, col, wM); last = p; } }
 function porchDetails(c, t) {
   const sw = Math.sin(t * 0.9) * 0.04;
-  dlAdd(depth(c, [3.2, 1.4, 8.8]), () => { for (let i = 0; i < 7; i++) curve3(c, [3.82, 1.85 - i * 0.015, 7.7], [3.9, 1.85 - i * 0.015, 9.95], 0.75 + i * 0.03 + sw, i % 2 ? '#a8482e' : '#d8a040', 0.05); curve3(c, [3.82, 1.86, 7.7], [3.9, 1.86, 9.95], 0.72 + sw, '#3a1c10', 0.02); });
   for (const [x, y, r] of [[-3.2, 2.3, 0.13], [-3.5, 2.15, 0.1], [2.7, 2.35, 0.12]]) spr3(c, [x, y, 8.0], (sx, sy, k) => { const m = r * k; ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1, 0.01 * k); ctx.beginPath(); ctx.moveTo(sx, sy - 2.6 * m); ctx.lineTo(sx, sy - m); ctx.stroke(); ctx.fillStyle = '#b08a4a'; ctx.beginPath(); ctx.ellipse(sx, sy, m * 0.9, m, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(sx, sy - m * 0.9, m * 0.45, m * 0.5, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(sx + m * 0.3, sy + m * 0.1, m * 0.5, m * 0.8, 0, 0, 7); ctx.fill(); }, -0.3);
   skull3(c, [-2.25, 2.48, 9.97], 1.5);
   for (const [x, z, r, col] of [[2.75, 9.6, 0.22, '#8a4a2a'], [3.2, 9.5, 0.17, '#7a4024'], [-3.4, 9.6, 0.2, '#8a4a2a']]) spr3(c, [x, 0.25, z], (sx, sy, k) => { const m = r * k; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(sx - m * 0.5, sy); ctx.quadraticCurveTo(sx - m * 1.1, sy - m * 0.9, sx - m * 0.4, sy - m * 1.5); ctx.lineTo(sx + m * 0.4, sy - m * 1.5); ctx.quadraticCurveTo(sx + m * 1.1, sy - m * 0.9, sx + m * 0.5, sy); ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(255,200,150,0.15)'; ctx.fillRect(sx - m * 0.6, sy - m * 1.2, m * 0.2, m * 0.6); ctx.fillStyle = '#3a1c10'; ctx.fillRect(sx - m * 0.45, sy - m * 1.6, m * 0.9, m * 0.15); });
@@ -175,15 +183,13 @@ function porchDetails(c, t) {
   for (const z of [7.62]) { box3(c, -3.9, 0.95, z - 0.04, -2.2, 1.02, z + 0.04, '#2a1e12'); box3(c, 2.0, 0.95, z - 0.04, 3.75, 1.02, z + 0.04, '#2a1e12'); for (const x of [-3.2, -2.5, 2.6, 3.2]) box3(c, x - 0.03, 0.25, z - 0.03, x + 0.03, 0.95, z + 0.03, '#2a1e12'); }
   spr3(c, [2.9, 1.02, 7.6], (sx, sy, k) => { const m = k / 100; ctx.fillStyle = '#5a3218'; ctx.beginPath(); ctx.moveTo(sx - 30 * m, sy); ctx.quadraticCurveTo(sx - 26 * m, sy - 22 * m, sx - 6 * m, sy - 18 * m); ctx.quadraticCurveTo(sx + 10 * m, sy - 12 * m, sx + 22 * m, sy - 26 * m); ctx.quadraticCurveTo(sx + 30 * m, sy - 10 * m, sx + 30 * m, sy); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#3a1e0c'; ctx.fillRect(sx - 30 * m, sy, 60 * m, 30 * m); }, -0.1);
 }
-// interior details: shelf with pots + candles, cross, hammock, chili strings, firewood, chair
+// interior details: shelf with pots + candles, cross, chili strings, firewood, chair
 function interiorDetails(c, t) {
   const z = 5.97; box3(c, -1.9, 1.55, 5.75, -0.2, 1.6, 5.98, '#2a1d12');
   for (const [x, h, col] of [[-1.75, 0.2, '#8a4a2a'], [-1.5, 0.28, '#6a5a3a'], [-1.2, 0.16, '#a06030'], [-0.6, 0.22, '#7a4024']]) spr3(c, [x, 1.6, 5.86], (sx, sy, k) => { const m = h * k; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(sx - m * 0.3, sy); ctx.quadraticCurveTo(sx - m * 0.6, sy - m * 0.5, sx - m * 0.25, sy - m); ctx.lineTo(sx + m * 0.25, sy - m); ctx.quadraticCurveTo(sx + m * 0.6, sy - m * 0.5, sx + m * 0.3, sy); ctx.closePath(); ctx.fill(); }, -0.1);
   for (const x of [-0.95, -0.35]) { spr3(c, [x, 1.6, 5.86], (sx, sy, k) => { const m = k / 100; ctx.fillStyle = '#e8dcc0'; ctx.fillRect(sx - 2.5 * m, sy - 16 * m, 5 * m, 16 * m); const f = 0.8 + 0.2 * Math.sin(t * 13 + x * 9); ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.ellipse(sx, sy - 20 * m, 2.4 * m * f, 5 * m * f, 0, 0, 7); ctx.fill(); }, -0.12); }
   // cross on the back wall
   line3(c, [-1.05, 1.95, z], [-1.05, 2.4, z], '#2a1a0e', 0.04); line3(c, [-1.22, 2.25, z], [-0.88, 2.25, z], '#2a1a0e', 0.04);
-  // hammock in the far right corner
-  dlAdd(depth(c, [2.4, 1.3, 5.2]), () => { for (let i = 0; i < 6; i++) curve3(c, [1.95 + 0.0, 1.9 - i * 0.02, 5.95], [2.97, 1.9 - i * 0.02, 4.4], 0.7 + i * 0.03, i % 2 ? '#2e5a7a' : '#c8a040', 0.045); });
   // chili strings on the chimney
   for (const zz of [3.95, 5.05]) spr3(c, [-2.48, 2.2, zz], (sx, sy, k) => { const m = k / 100; ctx.strokeStyle = '#3a2a14'; ctx.lineWidth = Math.max(1, m); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy + 60 * m); ctx.stroke(); for (let i = 0; i < 7; i++) { ctx.fillStyle = i % 3 ? '#b8201a' : '#d83a20'; ctx.beginPath(); ctx.ellipse(sx + (i % 2 ? 3 : -3) * m, sy + (6 + i * 8) * m, 2.5 * m, 6 * m, i % 2 ? 0.4 : -0.4, 0, 7); ctx.fill(); } }, -0.2);
   // firewood stack
@@ -224,3 +230,24 @@ function bedroomDetails(c, t, day) {
   box3(c, 1.5, 0.42, 4.35, 1.95, 0.47, 4.8, '#4a301c'); for (const [x, zz] of [[1.5, 4.35], [1.91, 4.35], [1.5, 4.76], [1.91, 4.76]]) box3(c, x, 0, zz, x + 0.04, 0.42, zz + 0.04, '#3a2414'); box3(c, 1.5, 0.47, 4.76, 1.95, 0.95, 4.8, '#4a301c');
   spr3(c, [1.72, 0.47, 4.55], (sx, sy, k) => { const m = k / 100; ctx.fillStyle = day ? '#3a6a9a' : '#1e2e4a'; ctx.beginPath(); ctx.moveTo(sx - 22 * m, sy); ctx.quadraticCurveTo(sx - 10 * m, sy - 10 * m, sx + 6 * m, sy - 6 * m); ctx.lineTo(sx + 20 * m, sy + 18 * m); ctx.lineTo(sx + 12 * m, sy + 20 * m); ctx.lineTo(sx, sy + 2 * m); ctx.closePath(); ctx.fill(); }, -0.1);
 }
+
+// ---------- furniture ----------
+function chairW(c, x, z, back, opt = {}) { const w = opt.w || 0.46, sh = opt.h || 0.45, x0 = x - w / 2, x1 = x + w / 2, z0 = z - w / 2, z1 = z + w / 2, col = opt.col || '#4a3220', dk = '#24170d';
+  for (const [lx, lz] of [[x0, z0], [x1 - 0.05, z0], [x0, z1 - 0.05], [x1 - 0.05, z1 - 0.05]]) box3(c, lx, 0, lz, lx + 0.05, sh, lz + 0.05, dk);
+  box3(c, x0 - 0.02, sh, z0 - 0.02, x1 + 0.02, sh + 0.05, z1 + 0.02, { top: '#6a4a2c', side: col });
+  const bh = opt.bh || 1.0; let posts;
+  if (back === 'z+') posts = [[x0, z1 - 0.05], [x1 - 0.05, z1 - 0.05]]; else if (back === 'z-') posts = [[x0, z0], [x1 - 0.05, z0]]; else if (back === 'x+') posts = [[x1 - 0.05, z0], [x1 - 0.05, z1 - 0.05]]; else posts = [[x0, z0], [x0, z1 - 0.05]];
+  for (const [px, pz] of posts) box3(c, px, sh, pz, px + 0.05, bh, pz + 0.05, dk);
+  const [a, b] = posts; for (const yy of [bh - 0.12, bh - 0.3]) box3(c, Math.min(a[0], b[0]), yy, Math.min(a[1], b[1]), Math.max(a[0], b[0]) + 0.05, yy + 0.08, Math.max(a[1], b[1]) + 0.05, { top: '#6a4a2c', side: col }); }
+function table3(c, x, z, w, d, h, t, opt = {}) { const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, dk = '#24170d';
+  for (const [lx, lz] of [[x0 + 0.04, z0 + 0.04], [x1 - 0.1, z0 + 0.04], [x0 + 0.04, z1 - 0.1], [x1 - 0.1, z1 - 0.1]]) box3(c, lx, 0, lz, lx + 0.06, h - 0.05, lz + 0.06, dk);
+  box3(c, x0, h - 0.06, z0, x1, h, z1, { top: '#5e4128', side: '#3a2716' });
+  const items = opt.items || [];
+  for (const it of items) { const p = [x + it[1], h, z + it[2]];
+    spr3(c, p, (sx, sy, k) => { const m = k / 100;
+      if (it[0] === 'candle') { ctx.fillStyle = '#e8dcc0'; ctx.fillRect(sx - 3 * m, sy - 18 * m, 6 * m, 18 * m); const f = 0.8 + 0.2 * Math.sin(t * 13 + p[0] * 9); const g = ctx.createRadialGradient(sx, sy - 24 * m, 0, sx, sy - 24 * m, 60 * m); g.addColorStop(0, 'rgba(255,190,90,0.35)'); g.addColorStop(1, 'rgba(255,190,90,0)'); ctx.fillStyle = g; ctx.fillRect(sx - 60 * m, sy - 84 * m, 120 * m, 120 * m); ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.ellipse(sx, sy - 24 * m, 2.8 * m * f, 6 * m * f, 0, 0, 7); ctx.fill(); }
+      else if (it[0] === 'cup') { ctx.fillStyle = '#8a4a2a'; ctx.strokeStyle = '#2a140a'; ctx.lineWidth = Math.max(1, m); ctx.beginPath(); ctx.moveTo(sx - 6 * m, sy - 12 * m); ctx.lineTo(sx + 6 * m, sy - 12 * m); ctx.lineTo(sx + 5 * m, sy); ctx.lineTo(sx - 5 * m, sy); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      else if (it[0] === 'plate') { ctx.fillStyle = '#c8b898'; ctx.beginPath(); ctx.ellipse(sx, sy - 2 * m, 13 * m, 4 * m, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#d8b060'; ctx.beginPath(); ctx.ellipse(sx - 3 * m, sy - 4 * m, 6 * m, 2.5 * m, 0, 0, 7); ctx.ellipse(sx + 4 * m, sy - 4.5 * m, 6 * m, 2.5 * m, 0, 0, 7); ctx.fill(); }
+      else if (it[0] === 'bottle') { ctx.fillStyle = '#2a4a30'; ctx.fillRect(sx - 4 * m, sy - 20 * m, 8 * m, 20 * m); ctx.fillRect(sx - 1.6 * m, sy - 28 * m, 3.2 * m, 9 * m); }
+      else if (it[0] === 'rosary') { ctx.strokeStyle = '#a8906a'; ctx.lineWidth = Math.max(1, 1.2 * m); ctx.beginPath(); ctx.ellipse(sx, sy - 1 * m, 9 * m, 3 * m, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(sx + 8 * m, sy); ctx.lineTo(sx + 14 * m, sy + 1 * m); ctx.stroke(); }
+    }, -0.02); } }
