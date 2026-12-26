@@ -47,3 +47,36 @@ function povArm(x0, y0, x1, y1, sleeve, opt = {}) { const r = opt.r || 52; ctx.s
   ctx.restore(); }
 // heartbeat envelope (beats per second bps)
 const beat = (t, bps = 1.6) => { const u = (t * bps) % 1; return Math.exp(-u * 9) + 0.6 * Math.exp(-Math.max(0, u - 0.18) * 11) * (u > 0.18 ? 1 : 0); };
+// ===== particle system (stateless: every particle is derived from its seed + spawn time, so any frame can be rendered alone) =====
+// spec: { seed, rate (per s), t0, t1, life [min,max], pos(R) -> [x,y,z], vel(R) -> [vx,vy,vz], g [gx,gy,gz], drag, turb, size [min,max] (m), grow,
+//         col 'r,g,b', alpha, add (additive), glow, shape: 'soft'|'dot'|'mist'|'streak', fade [in,out] (fractions of life), bias }
+function particles(c, t, sp) {
+  const rate = sp.rate, t0 = sp.t0 ?? -10, t1 = Math.min(sp.t1 ?? 1e9, t), lifeMax = sp.life[1];
+  const i0 = Math.max(0, Math.floor((t - lifeMax - t0) * rate)), i1 = Math.floor((t1 - t0) * rate);
+  for (let i = i0; i <= i1; i++) {
+    const R = rng((sp.seed || 1) * 7919 + i * 104729 + 17), ts = t0 + (i + R()) / rate, age = t - ts, life = lerp(sp.life[0], sp.life[1], R());
+    if (age < 0 || age > life || ts > t1) continue;
+    const u = age / life, p0 = sp.pos(R), v0 = sp.vel ? sp.vel(R) : [0, 0, 0], g = sp.g || [0, 0, 0], dr = sp.drag || 0;
+    const k = dr > 0 ? (1 - Math.exp(-dr * age)) / dr : age, kg = dr > 0 ? (age - k) / dr : age * age / 2;   // integrated drag
+    const tb = sp.turb || 0, ph = R() * 50;
+    const p = [p0[0] + v0[0] * k + g[0] * kg + tb * Math.sin(age * 1.7 + ph), p0[1] + v0[1] * k + g[1] * kg + tb * 0.5 * Math.sin(age * 2.3 + ph * 1.3), p0[2] + v0[2] * k + g[2] * kg + tb * Math.cos(age * 1.3 + ph)];
+    const fi = sp.fade ? sp.fade[0] : 0.15, fo = sp.fade ? sp.fade[1] : 0.4, a = (sp.alpha ?? 1) * Math.min(1, u / Math.max(1e-3, fi)) * Math.min(1, (1 - u) / Math.max(1e-3, fo)) * (sp.flick ? 0.6 + 0.4 * Math.sin(t * 13 + ph) : 1);
+    if (a <= 0.003) continue;
+    const size = lerp(sp.size[0], sp.size[1], R()) * (1 + (sp.grow || 0) * u), col = typeof sp.col === 'function' ? sp.col(u, R) : sp.col, shape = sp.shape || 'soft';
+    const d = depth(c, p); if (d < 0.15) continue;
+    dlAdd(d + (sp.bias || 0), () => { const q = P(c, p); if (!q) return; const r = Math.max(0.8, c.f * size / q[2]); if (q[0] < -r || q[0] > W + r || q[1] < -r || q[1] > H + r) return;
+      ctx.save(); if (sp.add) ctx.globalCompositeOperation = 'lighter';
+      if (shape === 'dot') { ctx.fillStyle = `rgba(${col},${a})`; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 7); ctx.fill(); if (sp.glow) { const gg = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], r * sp.glow); gg.addColorStop(0, `rgba(${col},${a * 0.5})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.fillRect(q[0] - r * sp.glow, q[1] - r * sp.glow, r * sp.glow * 2, r * sp.glow * 2); } }
+      else if (shape === 'streak') { const q2 = P(c, [p[0] - v0[0] * 0.05, p[1] - v0[1] * 0.05 - g[1] * age * 0.05, p[2] - v0[2] * 0.05]); ctx.strokeStyle = `rgba(${col},${a})`; ctx.lineWidth = r; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(q[0], q[1]); if (q2) ctx.lineTo(q2[0], q2[1]); ctx.stroke(); }
+      else { const gg = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], r); gg.addColorStop(0, `rgba(${col},${a})`); gg.addColorStop(shape === 'mist' ? 0.5 : 0.35, `rgba(${col},${a * (shape === 'mist' ? 0.6 : 0.35)})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.fillRect(q[0] - r, q[1] - r, r * 2, r * 2); }
+      ctx.restore(); }); } }
+// presets
+const PFX = {
+  embers: (c, t, src, o = {}) => particles(c, t, Object.assign({ seed: 11, rate: 14, life: [1.6, 3.2], pos: R => [src[0] + (R() - 0.5) * 0.4, src[1] + R() * 0.15, src[2] + (R() - 0.5) * 0.4], vel: R => [0.25 + R() * 0.25, 0.5 + R() * 0.6, (R() - 0.5) * 0.3], g: [0, 0.25, 0], drag: 0.6, turb: 0.12, size: [0.006, 0.014], col: (u) => u < 0.4 ? '255,210,120' : '255,120,40', add: true, glow: 5, shape: 'dot', flick: true, fade: [0.05, 0.5] }, o)),
+  smoke: (c, t, src, o = {}) => particles(c, t, Object.assign({ seed: 12, rate: 5, life: [3, 5], pos: R => [src[0] + (R() - 0.5) * 0.2, src[1], src[2] + (R() - 0.5) * 0.2], vel: R => [0.15 + R() * 0.1, 0.35, 0], drag: 0.3, turb: 0.15, size: [0.12, 0.2], grow: 2.5, col: '60,50,45', alpha: 0.18, shape: 'mist', fade: [0.2, 0.6] }, o)),
+  dust: (c, t, box, o = {}) => particles(c, t, Object.assign({ seed: 13, rate: 18, life: [4, 7], pos: R => [lerp(box[0], box[3], R()), lerp(box[1], box[4], R()), lerp(box[2], box[5], R())], vel: R => [(R() - 0.5) * 0.05, -0.02, (R() - 0.5) * 0.05], turb: 0.08, size: [0.003, 0.007], col: '255,235,200', alpha: 0.55, add: true, glow: 4, shape: 'dot', fade: [0.3, 0.4] }, o)),
+  burst: (c, t, t0, src, o = {}) => particles(c, t, Object.assign({ seed: 14, rate: 260, t0, t1: t0 + 0.12, life: [0.6, 1.5], pos: R => [src[0] + (R() - 0.5) * 0.3, src[1] + R() * 0.05, src[2] + (R() - 0.5) * 0.2], vel: R => [(R() - 0.5) * 1.8, 0.3 + R() * 1.0, (R() - 0.5) * 1.2], g: [0, -1.2, 0], drag: 2.2, size: [0.02, 0.05], grow: 1.5, col: '150,130,110', alpha: 0.45, shape: 'mist', fade: [0.05, 0.7] }, o)),
+  mist: (c, t, t0, src, dir, o = {}) => particles(c, t, Object.assign({ seed: 15, rate: 22, t0, life: [2.5, 4], pos: R => [src[0] + (R() - 0.5) * 0.9, src[1] + R() * 0.25, src[2]], vel: R => [dir[0] + (R() - 0.5) * 0.3, dir[1] + R() * 0.05, dir[2] * (0.6 + R() * 0.6)], drag: 0.5, turb: 0.2, size: [0.25, 0.45], grow: 1.8, col: '150,175,215', alpha: 0.2, shape: 'mist', fade: [0.15, 0.6] }, o)),
+  seeds: (c, t, ctr, o = {}) => particles(c, t, Object.assign({ seed: 16, rate: 40, life: [3, 5], pos: R => [ctr[0] + (R() - 0.5) * 14, 0.2 + R() * 1.6, ctr[2] + (R() - 0.2) * 16], vel: R => [-0.8 - R() * 0.6, 0.05 + R() * 0.1, -0.3 + R() * 0.2], turb: 0.3, size: [0.006, 0.012], col: '210,220,190', alpha: 0.6, shape: 'dot', fade: [0.2, 0.3] }, o)),
+  notes: (c, t, t0, src, o = {}) => particles(c, t, Object.assign({ seed: 17, rate: 30, t0, t1: t0 + 1.5, life: [1.2, 2.2], pos: R => [src[0] + (R() - 0.5) * 0.3, src[1] + (R() - 0.5) * 0.3, src[2]], vel: R => { const a = R() * 6.283, s = 0.8 + R() * 1.4; return [Math.cos(a) * s, Math.sin(a) * s, -R() * 0.6]; }, drag: 1.2, size: [0.012, 0.03], col: '200,220,255', alpha: 0.8, add: true, glow: 4, shape: 'dot', fade: [0.05, 0.6] }, o)),
+};

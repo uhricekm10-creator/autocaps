@@ -20,6 +20,7 @@ function sLoud(t) {
   llanos3(c, t, { hx: 2.5, hz: 60, wind: gone ? 2.2 : 0.3, people: () => {
     const a = gone ? Math.max(0, 1 - k / 0.25) : 1; if (a > 0) silbon3(c, 0.7, 7.8, t, { k: 1.15, flip: -1, eyes: 0.5, alpha: a });
     man3(c, -0.75, 7.6, gone ? P_EARS : { tor: -92, head: -24, fx: 0.8, aL1: 150, aL2: 110, aR1: 30, aR2: 70 }, Object.assign({}, HERO, { expr: gone ? 'strain' : 'shock', gaze: [0.7, -0.8] }));
+    PFX.notes(c, t, P.vanishT, [0.7, 3.1, 7.8]); PFX.seeds(c, t, [0, 0, 8], { rate: gone ? 70 : 25 });
   } });
   if (gone) notes3(c, t, P.vanishT, [0.7, 3.2, 7.8], [-0.32, 0.12, -0.5], 0.8, 1, 8, 0.2);
   if (gone) for (let i = 0; i < 4; i++) { const r = ((k * 1.4 + i / 4) % 1), q = P3(c, [0.7, 3.4, 7.8]); if (!q) break; ctx.strokeStyle = `rgba(200,220,255,${0.35 * (1 - r)})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(q[0], q[1], 80 + r * 800, 0, 7); ctx.stroke(); }
@@ -33,6 +34,7 @@ function sRun(t) {
   llanos3(c, t, { hx: 2.5, hz: 30, people: () => {
     silbon3(c, -6, 60, t, { sil: true, sway: 0 });
     man3(c, hx, hz, Object.assign({}, runCyc(k * 13, 1), { tor: -82 }), Object.assign({}, HERO, { back: true, front: false }));
+    PFX.seeds(c, t, [hx, 0, hz], { seed: 71, rate: 60, vel: R => [-0.4 - R() * 0.4, 0.05, -1.5 - R()] });
   } });
   vign(0.6);
 }
@@ -56,9 +58,10 @@ function sLegend(t) {
     man3(c, 0.6, 3.85, Object.assign({}, P_SIT, { fx: 0.5 }), Object.assign({}, OLD, { expr: 'grim', gaze: [0.8, 0] }), { y: -0.27, hat: true });
     man3(c, 0.6, 1.65, Object.assign({}, P_SIT, { fx: -0.5 }), Object.assign({}, HERO, { dir: -1, expr: 'shock', gaze: [-0.8, -0.2] }), { y: -0.27 });
     dog3(c, -0.35, 2.75, 'lie', t, 1);
+    PFX.embers(c, t, [-2.15, 0.25, 4.5]); PFX.smoke(c, t, [-2.2, 0.6, 4.5]); PFX.dust(c, t, [-2.5, 0.3, 0.5, 2.5, 2.4, 5.5], { rate: 22 });
   } });
   { const q = P3(c, [-2.18, 0.4, 4.5]); if (q) rays(q[0], q[1], 0.07 * flick(t), '255,160,80', 7, t, 1400); }
-  embers(t, 34, 5);
+
 }
 // 4 · midnight: something at the door
 function sDoor(t) {
@@ -68,6 +71,10 @@ function sDoor(t) {
   const fa = ease(seg(k, 0.4, 1.0));
   interior3(c, t, { fire: 0.5, gap: '#8aa0c0', feet: fa, people: () => {
     man3(c, 2.3, 3.95, P_STAND, Object.assign({}, OLD, { back: true, front: false }), { hat: true });
+    PFX.dust(c, t, [0.2, 0.2, 2.8, 2.6, 2.3, 5.9], { seed: 31, rate: 20, col: '200,215,240' });
+    PFX.mist(c, t, P.doorT + 0.6, [1.45, 0.02, 5.94], [0, 0.02, -0.32], { seed: 32, rate: 10, size: [0.12, 0.25], alpha: 0.16 });
+    PFX.burst(c, t, P.thudT, [1.45, 2.12, 5.9], { seed: 33, rate: 300, vel: R => [(R() - 0.5) * 1.2, -0.2 - R() * 0.4, -R() * 0.4], g: [0, -2.5, 0], size: [0.01, 0.03], col: '170,150,120', alpha: 0.6 });
+    PFX.burst(c, t, P.thudT, [1.45, 0.03, 5.85], { seed: 34 });
   } });
   const tr = Math.sin(t * 37) * 3 * (0.4 + u);
   povArm(60, H + 120, 200 + tr, 1820, HERO.sleeveCol, { fist: true, bend: -30, r: 58 });
@@ -82,10 +89,11 @@ function sWhisper(t) {
   interior3(c, t, { people: () => {
     chairW(c, -1.05, 4.02, 'z+', { bh: 1.45, w: 0.62 });
     table3(c, -1.05, 3.52, 1.0, 0.42, 0.72, t, { items: [['candle', -0.34, -0.06], ['cup', 0.32, -0.02], ['rosary', 0.02, -0.1]] });
+    PFX.smoke(c, t, [-1.39, 0.98, 3.46], { seed: 21, rate: 3, size: [0.02, 0.04], grow: 3, vel: R => [0.02, 0.25, 0], alpha: 0.22, col: '120,110,100' }); PFX.embers(c, t, [-2.15, 0.25, 4.5], { seed: 22 }); PFX.dust(c, t, [-2.2, 0.6, 2.8, 0.2, 2.2, 4.6], { seed: 23, rate: 14 });
     man3(c, -1.05, 3.9, Object.assign({}, P_SIT, { fx: 0, aL1: 112, aL2: 98, aR1: 68, aR2: 82 }), Object.assign({}, OLD, { front: true, expr: 'grim', gaze: [0, 0] }), { y: -0.27, hat: true });
   } });
   { const g = ctx.createRadialGradient(470, 900, 120, 540, 950, 1000); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-  { const q = P3(c, [-1.39, 0.92, 3.46]); if (q) flare(q[0], q[1], 0.55 * flick(t), 460); } embers(t, 26, 9);
+  { const q = P3(c, [-1.39, 0.92, 3.46]); if (q) flare(q[0], q[1], 0.55 * flick(t), 460); }
   const a = ease(seg(k, 0.3, 0.6)); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(5,6,10,0.85)'; rrect(340, 230, 400, 92, 46); ctx.fill(); T('DAWN IN 4H 12M', 540, 277, 40, '#e0b26b', { f: 'Anton', w: 400, track: 3 }); ctx.globalAlpha = 1;
 }
 // 7 · the dog
@@ -96,6 +104,9 @@ function sBark(t) {
   const c = C3([0.62 + 0.45 * dz + 0.01 * br, 1.08 + 0.014 * Math.sin(t * 1.1), 1.55 + 0.25 * dz], [lerp(lerp(1.0, 1.25, look), 1.45, dz), lerp(0.95, 0.85, look) + 0.2 * dz, 5.9], lerp(1100, 1450, dz), sh, t);
   interior3(c, t, { fire: 0.6, gap: '#8aa0c0', feet: gone ? 0 : 1, ajar: ease(seg(t, LT('g3'), LT('g3') + 1.4)) * 0.55, noLantern: true, people: () => {
     table3(c, 1.55, 2.6, 0.62, 0.9, 0.62, t, { items: [['candle', 0.05, -0.1], ['cup', -0.15, 0.25], ['bottle', 0.12, 0.28], ['plate', -0.12, -0.28]] });
+    PFX.dust(c, t, [-0.5, 0.3, 2.6, 2.6, 2.3, 5.8], { seed: 51, rate: 18 });
+    PFX.mist(c, t, LT('g3') + 0.3, [1.25, 0.05, 5.85], [0.05, 0.03, -0.55], { seed: 52, rate: 26, size: [0.22, 0.4], alpha: 0.24 });
+    PFX.burst(c, t, LT('g3') + 0.2, [1.0, 1.0, 5.9], { seed: 53, rate: 220, pos: R => [0.9 + R() * 0.1, R() * 2.1, 5.9], vel: R => [(R() - 0.3) * 0.6, (R() - 0.5) * 0.3, -0.3 - R() * 0.5], g: [0, -0.4, 0], size: [0.006, 0.014], col: '190,200,220', alpha: 0.7, shape: 'dot' });
     man3(c, lerp(0.1, -1.1, ease(seg(t, LT('g3') + 0.1, LT('g3') + 1.0))), 4.4, P_TENSE, Object.assign({}, OLD, { back: true, front: false }), { hat: true });
     { const bk = ease(seg(t, LT('g3') + 0.1, LT('g3') + 0.8)); dog3(c, lerp(1.25, 3.6, bk), lerp(4.9, 4.3, bk), barking && !stop ? 'bark' : 'alert', t, -1); }
   } });
@@ -118,6 +129,7 @@ function sWake(t) {
   const winFn = (w, h) => { if (t > P.whistleT - 0.2) { ctx.globalAlpha = ease(seg(t, P.whistleT - 0.2, P.whistleT + 0.6)); ctx.filter = 'brightness(0)'; silbon(w * 0.62, h * 0.92, 0.3, t, { sway: 0.3 }); ctx.filter = 'none'; ctx.globalAlpha = 1; } };
   bedroom3(c, t, { lamp: 0, day: 0.8, ven: 1, window: winFn, blanket: false, people: () => {
     spr3(c, TIPW, () => dart3(c, TIPW, [0.05, -0.06, -0.24], t > P.whistleT ? Math.sin(t * 50) * 0.05 : 0), -0.5);
+    PFX.dust(c, t, [-0.6, 0.4, 3.2, 2.4, 2.5, 5.1], { seed: 61, rate: 26, col: '255,240,210', alpha: 0.7 });
   } });
   notes3(c, t, P.whistleT, [1.75, 2.25, 5.15], [-0.05, 0.03, -0.02], 0.5, 0.6, 7, 0.3);
   // my blanket + hands gripping it
@@ -147,6 +159,8 @@ function sCount(t) {
   porch3(c, t, { noWall: true, people: () => {
     silbon3(c, -2.9, 7.95, t, { k: 1.15, sack: false, sway: 0.4 });
     spr3(c, [-1.45, 0.25, 8.6], (sx, sy, kk) => { const m = kk / 100; ctx.fillStyle = '#5a4a32'; ctx.strokeStyle = '#05060a'; ctx.lineWidth = Math.max(2, 2 * m); ctx.beginPath(); ctx.ellipse(sx, sy - 18 * m, 34 * m, 20 * m, 0.2, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ddd6c4'; for (const [dx, r] of [[-10, -0.5], [6, 0.3]]) { ctx.save(); ctx.translate(sx + dx * m, sy - 34 * m); ctx.rotate(r); ctx.fillRect(-2.5 * m, -14 * m, 5 * m, 16 * m); ctx.restore(); } }, -0.2);
+    ns.forEach((n, i) => PFX.burst(c, t, n, [-2.02 - i * 0.14, 0.26, 9.45], { seed: 40 + i, rate: 200, size: [0.012, 0.03], vel: R => [(R() - 0.5) * 0.8, 0.15 + R() * 0.4, (R() - 0.5) * 0.4], col: '190,175,150' }));
+    PFX.mist(c, t, -5, [-2.4, 0.3, 6.5], [0.12, 0, 0.05], { seed: 45, rate: 6, pos: R => [-4 + R() * 3, 0.25 + R() * 0.6, 6 + R() * 2], size: [0.4, 0.8], alpha: 0.12, col: '120,135,160' });
     for (let i = 0; i < placed; i++) { const p = [-2.02 - i * 0.14, 0.255, 9.45]; spr3(c, p, (sx, sy, kk) => { const m = kk / 190; ctx.save(); ctx.translate(sx, sy); ctx.scale(1, 0.5); ctx.rotate(-0.1 + i * 0.12); ctx.fillStyle = '#ddd6c4'; ctx.strokeStyle = '#05060a'; ctx.lineWidth = 1.6 * m; ctx.fillRect(-3 * m, -22 * m, 6 * m, 44 * m); ctx.strokeRect(-3 * m, -22 * m, 6 * m, 44 * m); for (const yy of [-22, 22]) { ctx.beginPath(); ctx.arc(-3.5 * m, yy * m, 4.5 * m, 0, 7); ctx.arc(3.5 * m, yy * m, 4.5 * m, 0, 7); ctx.fill(); ctx.stroke(); } ctx.restore(); }, -0.3); }
   } });
   // the long hand coming down to place each bone

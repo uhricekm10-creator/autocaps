@@ -63,8 +63,12 @@ function dart3(c, p, back, wob = 0, k = 1) { const a = P(c, p), b = P(c, [p[0] +
 function llanos3(c, t, opt = {}) { FOG = { col: [16, 26, 44], near: 5, far: 90, max: 0.9 };
   nightSky3(c, t, { moon: opt.moon || [-0.5, 0.36, 0.8] });
   clouds3(c, t); bats(c, t);
-  treeRing(c, 6, 150, 20);
+  if (typeof groves3 === 'function') groves3(c, t, { hx: opt.hx ?? 22, hz: opt.hz ?? 95 }); else treeRing(c, 6, 150, 20);
   if (opt.details !== false) llanosDetails(c, t, opt);
+  if (typeof foliage3 === 'function') { const clr = opt.clear || (opt.details !== false ? (x, z) => onPath(x, z, 1.3) : null), hx = opt.hx ?? 22, hz = opt.hz ?? 95;
+    foliage3(c, t, { cell: 1.5, rad: 70, wind: opt.wind ?? 1, bend: opt.bend, minD: (opt.rad || 28) * 0.55, clear: (x, z) => (clr && clr(x, z)) || Math.hypot(x - hx, z - hz) < 9 }); }
+  if (typeof PFX !== 'undefined') { particles(c, t, { seed: 91, rate: 6, life: [3, 6], pos: R => [c.x + (R() - 0.5) * 16, 0.3 + R() * 1.4, c.z + 3 + R() * 18], vel: R => [(R() - 0.5) * 0.3, (R() - 0.5) * 0.15, (R() - 0.5) * 0.3], turb: 0.35, size: [0.012, 0.02], col: '200,255,140', alpha: 0.9, add: true, glow: 7, shape: 'dot', flick: true, fade: [0.25, 0.35] });
+    PFX.seeds(c, t, [c.x, 0, c.z + 6], { seed: 92, rate: 18 * (opt.wind ?? 1) }); }
   house3(c, opt.hx ?? 22, opt.hz ?? 95, t, { lit: opt.lit ?? 1 });
   fogBanks(c, t, { a: 0.22 });
   grass3(c, t, { n: opt.n || 6500, rad: opt.rad || 28, wind: opt.wind ?? 1, h: opt.gh || 0.8, cx: opt.gcx, cz: opt.gcz, bend: opt.bend, clear: opt.clear || (opt.details !== false ? (x, z) => onPath(x, z) : null) });
@@ -121,7 +125,9 @@ function interior3(c, t, opt = {}) { FOG = { col: [8, 6, 5], near: 3, far: 14, m
     const ex = D.x1, ez = D.z - Math.sin(aj * 1.4) * dw, ex0 = D.x1 - Math.cos(aj * 1.4) * dw; texPlane(c, [[ex0, D.y1, ez], [ex, D.y1, D.z], [ex, 0, D.z], [ex0, 0, ez]], TEX.wood, '#3a2a1a', 4, 6, 1, tint(0.45)); }
   else texPlane(c, [[D.x0, D.y1, D.z], [D.x1, D.y1, D.z], [D.x1, 0, D.z], [D.x0, 0, D.z]], TEX.wood, '#3a2a1a', 4, 6, 1, tint(0.35));
   for (const [a, b] of [[[D.x0, 0], [D.x0, D.y1]], [[D.x1, 0], [D.x1, D.y1]], [[D.x0, D.y1], [D.x1, D.y1]]]) line3(c, [a[0], a[1], 5.97], [b[0], b[1], 5.97], '#120c07', 0.07);
-  line3(c, [D.x0 - 0.1, 1.15, 5.95], [D.x1 + 0.1, 1.15, 5.95], '#5a4026', 0.1); line3(c, [D.x0 + 0.12, 1.0, 5.96], [D.x0 + 0.12, 1.0, 5.96], '#9a8a5a', 0.05);
+  if (!(opt.ajar > 0)) line3(c, [D.x0 - 0.1, 1.15, 5.95], [D.x1 + 0.1, 1.15, 5.95], '#5a4026', 0.1);
+  else { const a2 = opt.ajar * 1.4, ex0 = D.x1 - Math.cos(a2) * (D.x1 - D.x0), ez0 = D.z - Math.sin(a2) * (D.x1 - D.x0); line3(c, [ex0 + 0.02, 1.15, ez0 + 0.02], [D.x1, 1.15, D.z - 0.03], '#5a4026', 0.08); }
+  if (!(opt.ajar > 0)) line3(c, [D.x0 + 0.12, 1.0, 5.96], [D.x0 + 0.12, 1.0, 5.96], '#9a8a5a', 0.05);
   // the gap under the door: moonlight, maybe two feet
   const gap = [[D.x0 + 0.03, 0.07, 5.97], [D.x1 - 0.03, 0.07, 5.97], [D.x1 - 0.03, 0, 5.97], [D.x0 + 0.03, 0, 5.97]]; poly3(c, gap, opt.gap || '#6f86a6');
   if (opt.feet) for (const fx of [1.15, 1.55]) poly3(c, [[fx, 0.071, 5.965], [fx + 0.2, 0.071, 5.965], [fx + 0.16, 0, 5.965], [fx, 0, 5.965]], `rgba(0,0,0,${opt.feet})`);
