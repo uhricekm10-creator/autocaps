@@ -61,16 +61,18 @@ function sunVis(x, z, y0) { if (ENV.el < -0.05) return 0; const key = Math.round
   for (let s = 2; s < 700; s *= 1.12) { const hh = Hg(x + dx * s, z + dz * s); const a = (hh - h0) / s; if (a > mx) mx = a; }
   v = sstep(Math.atan(mx) - 0.035, Math.atan(mx) + 0.035, ENV.el); VISC.set(key, v); return v; }
 // ---------- procedural textures (albedo by slope / height / noise) ----------
+let ALB_RK = 0;
 function albedo(x, y, z, ny) { const n1 = fbm(x * 0.045, z * 0.045, 3), n2 = vn(x * 0.35, z * 0.35), slope = 1 - ny;
   const big = y > 8, nL = fbm(x * 0.008 + 5, z * 0.008, 3), nB = big ? nL : n2;
   const strat = big ? 0.5 + 0.5 * Math.sin(y * 0.11 + nL * 6 + fbm(x * 0.02, z * 0.02, 2) * 3) : 0.5;
   const rock = [0.6, 0.55, 0.52].map((v, i) => v * (0.74 + 0.3 * nL + 0.18 * strat) - (i === 2 ? 0.01 : 0));
   const moss = [0.2 + 0.06 * n2, 0.32 + 0.1 * n2, 0.13], n3 = fbm(x * 0.18, z * 0.18, 2), meadow = [0.3 + 0.1 * n2 + 0.08 * n3, 0.36 + 0.08 * n1 + 0.08 * n3, 0.15 + 0.04 * n2], snow = [0.94, 0.95, 1.0];
-  let a = mix3(big ? [0.19 + 0.04 * nL, 0.3 + 0.06 * nL, 0.14] : moss, rock, sstep(0.3, 0.55, slope + (nB - 0.5) * 0.12));
-  a = mix3(meadow, a, sstep(1.5, 7, y)); const sw = sstep(190 + 50 * nL, 215 + 50 * nL, y) * sstep(0.95, 0.6, slope); a = mix3(a, snow, sw); return a; }
+  const rk = sstep(0.3, 0.55, slope + (nB - 0.5) * 0.12); let a = mix3(big ? [0.19 + 0.04 * nL, 0.3 + 0.06 * nL, 0.14] : moss, rock, rk);
+  a = mix3(meadow, a, sstep(1.5, 7, y)); const sw = sstep(190 + 50 * nL, 215 + 50 * nL, y) * sstep(0.95, 0.6, slope); a = mix3(a, snow, sw); ALB_RK = rk * sstep(1.5, 7, y) * (1 - sw); ALB_SW = sw; return a; }
+let ALB_SW = 0;
 // ---------- terrain mesh ----------
 const MESH = (() => { const F = [], V = new Map();
-  const vert = (x, z) => { const k = Math.round(x * 4) + ',' + Math.round(z * 4); let v = V.get(k); if (!v) { const y = Hraw(x, z), e = y > 8 ? 7 : 1.5, nx = Hraw(x - e, z) - Hraw(x + e, z), nz = Hraw(x, z - e) - Hraw(x, z + e), l = Math.hypot(nx, 2 * e, nz); v = { p: [x, y, z], n: [nx / l, 2 * e / l, nz / l] }; v.alb = albedo(x, y, z, v.n[1]); V.set(k, v); } return v; };
+  const vert = (x, z) => { const k = Math.round(x * 4) + ',' + Math.round(z * 4); let v = V.get(k); if (!v) { const y = Hraw(x, z), e = y > 8 ? 7 : 1.5, nx = Hraw(x - e, z) - Hraw(x + e, z), nz = Hraw(x, z - e) - Hraw(x, z + e), l = Math.hypot(nx, 2 * e, nz); v = { p: [x, y, z], n: [nx / l, 2 * e / l, nz / l] }; v.alb = albedo(x, y, z, v.n[1]); v.rk = ALB_RK; v.fs = y + 16 * fbm(x * 0.02 + 9, z * 0.02, 3) + 0.12 * x - 0.05 * z; V.set(k, v); } return v; };
   const fine = (x, z) => x >= -60 && x < 156 && z >= -48 && z < 60;
   for (let x = -720; x < 720; x += 12) for (let z = -264; z < 900; z += 12) { if (fine(x + 6, z + 6)) continue; F.push([vert(x, z), vert(x + 12, z), vert(x + 12, z + 12), vert(x, z + 12)]); }
   const bv = (x, z) => { const onX = x === -60 || x === 156, onZ = z === -48 || z === 60; if (!onX && !onZ) return vert(x, z); const k = Math.round(x * 4) + ',' + Math.round(z * 4); if (V.has(k)) return V.get(k);
@@ -96,7 +98,20 @@ function terrain3(c) { relight();
     const col = aerial([0, 1, 2].map(i => (f[0].lit[i] + f[1].lit[i] + f[2].lit[i] + f[3].lit[i]) / 4), d, m[1]), s = rgb(col);
     const ground = mxY < 3.5; dlAdd(ground ? 1e5 + d : d + 4, () => { const a = P(c, f[0].p), b = P(c, f[2].p);
       if (a && b && !ground && d < 2400 && Math.hypot(a[0] - b[0], a[1] - b[1]) > 5) { const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]); g.addColorStop(0, rgb(aerial(f[0].lit, d, f[0].p[1]))); g.addColorStop(1, rgb(aerial(f[2].lit, d, f[2].p[1]))); poly3(c, pts, g, s, 1.2); }
-      else poly3(c, pts, s, s, 1.2); }); } }
+      else poly3(c, pts, s, s, 1.2);
+      const rk = (f[0].rk + f[1].rk + f[2].rk + f[3].rk) / 4; if (rk > 0.45 && d < 1500 && a && b) { const diag = Math.hypot(a[0] - b[0], a[1] - b[1]); if (diag > 16) rockDetail(c, f, d, rk, mnY); } }); } }
+function rockDetail(c, f, d, rk, mnY) { const step = d < 400 ? 7 : 14, fs = f.map(v => v.fs), lo = Math.min(...fs), hi = Math.max(...fs), vis = (f[0].vis + f[2].vis) / 2;
+  const k = clamp((rk - 0.45) / 0.3) * (1 - clamp((d - 500) / 900)), lw = Math.max(0.8, Math.min(3, c.f * 0.35 / d)), fogk = 1 - clamp((d - FOG.near) / (FOG.far - FOG.near)) * FOG.max;
+  ctx.save(); ctx.lineCap = 'round';
+  for (let L = Math.ceil(lo / step) * step; L < hi; L += step) { if (hash2(L * 0.37, 3.1) < 0.45) continue; const seg = []; for (let i = 0; i < 4; i++) { const A = f[i], B = f[(i + 1) % 4], fa = A.fs, fb = B.fs; if ((fa - L) * (fb - L) < 0) { const u = (L - fa) / (fb - fa); const p = [lerp(A.p[0], B.p[0], u), lerp(A.p[1], B.p[1], u), lerp(A.p[2], B.p[2], u)]; if (p[1] >= 0) seg.push(p); } }
+    if (seg.length !== 2) continue; const q0 = P(c, seg[0]), q1 = P(c, seg[1]); if (!q0 || !q1) continue; const wv = 1 + 0.6 * hash2(L, 7);
+    ctx.globalAlpha = 0.5 * k * fogk; ctx.strokeStyle = 'rgb(28,22,26)'; ctx.lineWidth = lw * wv * 1.6; ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.stroke();
+    ctx.globalAlpha = (0.12 + 0.25 * vis * ENV.day) * k * fogk; ctx.strokeStyle = 'rgb(255,226,196)'; ctx.lineWidth = lw * 0.7; ctx.beginPath(); ctx.moveTo(q0[0], q0[1] - lw * 1.3); ctx.lineTo(q1[0], q1[1] - lw * 1.3); ctx.stroke(); }
+  // vertical cracks
+  const ix = Math.round(f[0].p[0]), iz = Math.round(f[0].p[2]); if (d < 700 && hash2(ix, iz) < 0.3) { const u = hash2(iz, ix), top = [lerp(f[3].p[0], f[2].p[0], u), lerp(f[3].p[1], f[2].p[1], u), lerp(f[3].p[2], f[2].p[2], u)], bot = [lerp(f[0].p[0], f[1].p[0], u), lerp(f[0].p[1], f[1].p[1], u), lerp(f[0].p[2], f[1].p[2], u)];
+    const hiP = top[1] > bot[1] ? top : bot, loP = top[1] > bot[1] ? bot : top, mid = [lerp(loP[0], hiP[0], 0.5) + (hash2(ix + 1, iz) - 0.5) * 3, lerp(loP[1], hiP[1], 0.5), lerp(loP[2], hiP[2], 0.5)], qa = P(c, hiP), qm = P(c, mid), qb = P(c, loP);
+    if (qa && qm && qb && loP[1] >= 0) { ctx.globalAlpha = 0.3 * k * fogk; ctx.strokeStyle = 'rgb(24,18,22)'; ctx.lineWidth = lw * 1.1; ctx.beginPath(); ctx.moveTo(qa[0], qa[1]); ctx.lineTo(qm[0], qm[1]); ctx.lineTo(qb[0], qb[1]); ctx.stroke(); } }
+  ctx.restore(); }
 // distant ranges (beyond the mesh) with snowy peaks, at fixed radius around the lake
 function ranges3(c) { for (const [R0, hgt, seed, base] of [[2600, 520, 3, [0.5, 0.52, 0.66]], [1700, 380, 9, [0.36, 0.4, 0.48]]]) { const pts = [];
   for (let i = 0; i <= 160; i++) { const a = -Math.PI + i / 160 * Math.PI * 2, n = ridged(Math.cos(a) * 3 + seed, Math.sin(a) * 3 - seed, 5); pts.push([LK.cx + Math.sin(a) * R0, hgt * (0.25 + n * n * 1.1), LK.cz + Math.cos(a) * R0]); }
@@ -145,7 +160,7 @@ function silhouette(img, col) { let m = SILC.get(img); if (!m) { m = new Map(); 
 const qcol = a => rgb(a.map(v => Math.round(v * 24) / 24));
 const TREES = (() => { const out = []; for (let gx = -700; gx < 700; gx += 8) for (let gz = -250; gz < 900; gz += 8) { const x = gx + hash2(gx, gz) * 9, z = gz + hash2(gz, gx + 3) * 9, y = Hraw(x, z);
   if (y < 2.5 || y > 190 + 50 * vn(x * 0.02, z * 0.02)) continue; if (lakeQ(x, z) < 1.06) continue; if (x > -60 && x < 330 && z > -44 && z < 30) continue; const e = 3, sl = Math.hypot(Hraw(x + e, z) - Hraw(x - e, z), Hraw(x, z + e) - Hraw(x, z - e)) / (2 * e); if (sl > ((x < -60 && z < 120) || z < -60 ? 4.5 : 1.3)) continue;
-  if (fbm(x * 0.012, z * 0.012, 3) < (z < -60 || x < -60 ? 0.22 : 0.36) + 0.15 * sl) continue; out.push({ x, y, z, s: 0.75 + hash2(gz * 3, gx) * 0.6, v: Math.floor(hash2(gx + 7, gz) * 4) }); } return out; })();
+  if (fbm(x * 0.012, z * 0.012, 3) < (z < -60 || x < -60 ? 0.22 : 0.36) + 0.15 * sl) continue; { const e2 = 7, nx = Hraw(x - e2, z) - Hraw(x + e2, z), nz = Hraw(x, z - e2) - Hraw(x, z + e2), ny = 2 * e2 / Math.hypot(nx, 2 * e2, nz); albedo(x, y, z, ny); if (ALB_RK > 0.35 || ALB_SW > 0.2) continue; } out.push({ x, y, z, s: 0.75 + hash2(gz * 3, gx) * 0.6, v: Math.floor(hash2(gx + 7, gz) * 4) }); } return out; })();
 function cedars3(c, opt = {}) { const flip = (ENV.dir[0] * c.cy - ENV.dir[2] * c.sy) > 0; const shade = ENV.amb.map(v => v * 0.55);
   for (const tr of TREES) { const hgt = 24 * tr.s, d = depth(c, [tr.x, tr.y + hgt / 2, tr.z]); if (d < 6 || d > 2400) continue; const q = P(c, [tr.x, tr.y - 1, tr.z]); if (!q) continue; const hp = c.f * hgt / d; if (q[0] < -hp || q[0] > W + hp || q[1] < -10 || q[1] - hp > H + 10) continue; if (hp < 1.5) continue;
     dlAdd(d, () => { const img = CEDAR[tr.v], wp = hp * img.width / img.height, vis = sunVis(tr.x, tr.z, tr.y + 8); ctx.save(); ctx.translate(q[0], q[1]); if (flip) ctx.scale(-1, 1);
