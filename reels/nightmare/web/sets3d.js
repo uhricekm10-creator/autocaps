@@ -132,7 +132,7 @@ function interior3(c, t, opt = {}) { FOG = { col: [8, 6, 5], near: 3, far: 14, m
   spr3(c, fp, (sx, sy, k) => { const m = k / 100; ctx.fillStyle = '#0d0907'; ctx.beginPath(); ctx.ellipse(sx, sy - 40 * m, 30 * m, 44 * m, 0, Math.PI, 0); ctx.rect(sx - 30 * m, sy - 40 * m, 60 * m, 40 * m); ctx.fill();
     for (let i = 0; i < 6; i++) { const x = sx + (i - 2.5) * 8 * m, h = (34 + 22 * Math.sin(t * 7 + i * 1.7)) * f * m; ctx.fillStyle = i % 2 ? '#ff8a2a' : '#ffc14a'; ctx.beginPath(); ctx.moveTo(x - 7 * m, sy); ctx.quadraticCurveTo(x - 5 * m, sy - h * 0.6, x + Math.sin(t * 9 + i) * 3 * m, sy - h); ctx.quadraticCurveTo(x + 5 * m, sy - h * 0.6, x + 7 * m, sy); ctx.fill(); }
     ctx.fillStyle = '#2a1a10'; ctx.fillRect(sx - 26 * m, sy - 5 * m, 52 * m, 5 * m); }, -0.9);
-  interiorDetails(c, t);
+  interiorDetails(c, t, opt);
   if (opt.people) opt.people();
   dlFlush();
   glow3(c, [-2.0, 0.6, 4.5], 7 * f, '255,140,50', 0.5 * f);
@@ -184,7 +184,7 @@ function porchDetails(c, t) {
   spr3(c, [2.9, 1.02, 7.6], (sx, sy, k) => { const m = k / 100; ctx.fillStyle = '#5a3218'; ctx.beginPath(); ctx.moveTo(sx - 30 * m, sy); ctx.quadraticCurveTo(sx - 26 * m, sy - 22 * m, sx - 6 * m, sy - 18 * m); ctx.quadraticCurveTo(sx + 10 * m, sy - 12 * m, sx + 22 * m, sy - 26 * m); ctx.quadraticCurveTo(sx + 30 * m, sy - 10 * m, sx + 30 * m, sy); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#3a1e0c'; ctx.fillRect(sx - 30 * m, sy, 60 * m, 30 * m); }, -0.1);
 }
 // interior details: shelf with pots + candles, cross, chili strings, firewood, chair
-function interiorDetails(c, t) {
+function interiorDetails(c, t, opt = {}) {
   const z = 5.97; box3(c, -1.9, 1.55, 5.75, -0.2, 1.6, 5.98, '#2a1d12');
   for (const [x, h, col] of [[-1.75, 0.2, '#8a4a2a'], [-1.5, 0.28, '#6a5a3a'], [-1.2, 0.16, '#a06030'], [-0.6, 0.22, '#7a4024']]) spr3(c, [x, 1.6, 5.86], (sx, sy, k) => { const m = h * k; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(sx - m * 0.3, sy); ctx.quadraticCurveTo(sx - m * 0.6, sy - m * 0.5, sx - m * 0.25, sy - m); ctx.lineTo(sx + m * 0.25, sy - m); ctx.quadraticCurveTo(sx + m * 0.6, sy - m * 0.5, sx + m * 0.3, sy); ctx.closePath(); ctx.fill(); }, -0.1);
   for (const x of [-0.95, -0.35]) { spr3(c, [x, 1.6, 5.86], (sx, sy, k) => { const m = k / 100; ctx.fillStyle = '#e8dcc0'; ctx.fillRect(sx - 2.5 * m, sy - 16 * m, 5 * m, 16 * m); const f = 0.8 + 0.2 * Math.sin(t * 13 + x * 9); ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.ellipse(sx, sy - 20 * m, 2.4 * m * f, 5 * m * f, 0, 0, 7); ctx.fill(); }, -0.12); }
@@ -208,7 +208,7 @@ function interiorDetails(c, t) {
   // a wooden chair against the left wall
   box3(c, -2.9, 0.42, 1.6, -2.45, 0.47, 2.05, '#3a2818'); for (const [x, zz] of [[-2.88, 1.62], [-2.48, 1.62], [-2.88, 2.02], [-2.48, 2.02]]) box3(c, x, 0, zz, x + 0.04, 0.42, zz + 0.04, '#2a1d12'); box3(c, -2.92, 0.47, 1.6, -2.88, 1.0, 2.05, '#3a2818');
   // hanging lantern from the beam
-  spr3(c, [0.4, 2.15, 3.0], (sx, sy, k) => { const m = k / 100; ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1, m); ctx.beginPath(); ctx.moveTo(sx, sy - 40 * m); ctx.lineTo(sx, sy - 10 * m); ctx.stroke(); ctx.fillStyle = '#3a3020'; ctx.fillRect(sx - 7 * m, sy - 10 * m, 14 * m, 22 * m); ctx.fillStyle = '#ffbf6a'; ctx.fillRect(sx - 5 * m, sy - 7 * m, 10 * m, 16 * m); }, -0.3);
+  if (!opt.noLantern) spr3(c, [0.4, 2.15, 3.0], (sx, sy, k) => { const m = k / 100; ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1, m); ctx.beginPath(); ctx.moveTo(sx, sy - 40 * m); ctx.lineTo(sx, sy - 10 * m); ctx.stroke(); ctx.fillStyle = '#3a3020'; ctx.fillRect(sx - 7 * m, sy - 10 * m, 14 * m, 22 * m); ctx.fillStyle = '#ffbf6a'; ctx.fillRect(sx - 5 * m, sy - 7 * m, 10 * m, 16 * m); }, -0.3);
 }
 // bedroom details: rug, bookshelf, posters, clock, plant, slippers, clothes
 const POSTER = offCanvas(300, 420, (w, h) => { ctx.fillStyle = '#20263a'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#c94a3a'; ctx.beginPath(); ctx.arc(150, 170, 90, 0, 7); ctx.fill(); ctx.fillStyle = '#f2e6c8'; ctx.font = '900 46px Anton'; ctx.textAlign = 'center'; ctx.fillText('EXPLORE', 150, 330); ctx.font = '700 22px Inter'; ctx.fillText('THE WORLD', 150, 370); ctx.strokeStyle = '#f2e6c8'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(60, 220); ctx.lineTo(240, 220); ctx.stroke(); });

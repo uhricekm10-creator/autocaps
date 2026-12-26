@@ -57,17 +57,23 @@ function sLegend(t) {
     man3(c, 0.6, 1.65, Object.assign({}, P_SIT, { fx: -0.5 }), Object.assign({}, HERO, { dir: -1, expr: 'shock', gaze: [-0.8, -0.2] }), { y: -0.27 });
     dog3(c, -0.35, 2.75, 'lie', t, 1);
   } });
+  { const q = P3(c, [-2.18, 0.4, 4.5]); if (q) rays(q[0], q[1], 0.07 * flick(t), '255,160,80', 7, t, 1400); }
+  embers(t, 34, 5);
 }
 // 4 · midnight: something at the door
 function sDoor(t) {
-  const P = P2, k = t - P.doorT, thud = t > P.thudT ? Math.max(0, 1 - (t - P.thudT) / 0.35) : 0, u = ease(seg(k, 0, P.countT - P.doorT));
-  const c = C3([1.45, 1.4, lerp(1.2, 1.5, u)], [1.45, 1.0, 6], 1150, thud * 0.03, t);
+  const P = P2, k = t - P.doorT, thud = spike(t, P.thudT, 0.35), u = ease(seg(k, 0, P.countT - P.doorT)), br = Math.sin(t * 2.1);
+  // first person: I stare at the door, breathing; the old man beside me
+  const c = C3([1.22 + 0.012 * br, 1.36 + 0.018 * Math.sin(t * 1.05) - 0.05 * u, lerp(2.2, 2.85, u)], [1.45, 1.0 - 0.12 * u, 6], lerp(1100, 1380, u), thud * 0.05, t);
   const fa = ease(seg(k, 0.4, 1.0));
-  interior3(c, t, { fire: 0.55, gap: '#8aa0c0', feet: fa, people: () => {
-    man3(c, 0.69, 3.69, P_TENSE, Object.assign({}, HERO, { back: true, front: false }));
-    man3(c, 2.33, 4.07, P_STAND, Object.assign({}, OLD, { back: true, front: false }), { hat: true });
+  interior3(c, t, { fire: 0.5, gap: '#8aa0c0', feet: fa, people: () => {
+    man3(c, 2.3, 3.95, P_STAND, Object.assign({}, OLD, { back: true, front: false }), { hat: true });
   } });
-  if (thud > 0) { ctx.fillStyle = `rgba(0,0,0,${0.3 * thud})`; ctx.fillRect(0, 0, W, H); }
+  const tr = Math.sin(t * 37) * 3 * (0.4 + u);
+  povArm(60, H + 120, 200 + tr, 1820, HERO.sleeveCol, { fist: true, bend: -30, r: 58 });
+  povArm(1020, H + 120, 880 - tr, 1830, HERO.sleeveCol, { fist: true, bend: 30, r: 58 });
+  vign(0.5 + 0.25 * u);
+  if (thud > 0.02) { ctx.fillStyle = `rgba(0,0,0,${0.35 * thud})`; ctx.fillRect(0, 0, W, H); }
 }
 // 6 · the old man whispers (close-up by the fire)
 function sWhisper(t) {
@@ -79,31 +85,49 @@ function sWhisper(t) {
     man3(c, -1.05, 3.9, Object.assign({}, P_SIT, { fx: 0, aL1: 112, aL2: 98, aR1: 68, aR2: 82 }), Object.assign({}, OLD, { front: true, expr: 'grim', gaze: [0, 0] }), { y: -0.27, hat: true });
   } });
   { const g = ctx.createRadialGradient(470, 900, 120, 540, 950, 1000); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  { const q = P3(c, [-1.39, 0.92, 3.46]); if (q) flare(q[0], q[1], 0.55 * flick(t), 460); } embers(t, 26, 9);
   const a = ease(seg(k, 0.3, 0.6)); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(5,6,10,0.85)'; rrect(340, 230, 400, 92, 46); ctx.fill(); T('DAWN IN 4H 12M', 540, 277, 40, '#e0b26b', { f: 'Anton', w: 400, track: 3 }); ctx.globalAlpha = 1;
 }
 // 7 · the dog
 function sBark(t) {
   const P = P2, barking = t > P.barkS - 0.1, stop = t > P.stopT, gone = t > P.stopT + 0.3, k = t - P.barkT;
-  const sh = barking && !stop ? 0.015 : 0;
-  const c = C3([lerp(-1.0, -0.8, seg(k, 0, 4)), 0.95, lerp(3.2, 3.5, seg(k, 0, 4))], [1.3, 0.85, 5.9], 1250, sh, t);
-  interior3(c, t, { fire: 0.6, gap: '#8aa0c0', feet: gone ? 0 : 1, ajar: ease(seg(t, LT('g3'), LT('g3') + 1.4)) * 0.55, people: () => {
-    dog3(c, 0.9, 4.9, barking && !stop ? 'bark' : 'alert', t, -1);
+  // first person from my chair at the table
+  const sh = barking && !stop ? 0.01 : 0, br = Math.sin(t * 2), look = ease(seg(t, P.barkS - 0.3, P.barkS + 0.3)), dz = ease(seg(t, LT('g3'), LE('g3') + 0.3));
+  const c = C3([0.62 + 0.45 * dz + 0.01 * br, 1.08 + 0.014 * Math.sin(t * 1.1), 1.55 + 0.25 * dz], [lerp(lerp(1.0, 1.25, look), 1.45, dz), lerp(0.95, 0.85, look) + 0.2 * dz, 5.9], lerp(1100, 1450, dz), sh, t);
+  interior3(c, t, { fire: 0.6, gap: '#8aa0c0', feet: gone ? 0 : 1, ajar: ease(seg(t, LT('g3'), LT('g3') + 1.4)) * 0.55, noLantern: true, people: () => {
+    table3(c, 1.55, 2.6, 0.62, 0.9, 0.62, t, { items: [['candle', 0.05, -0.1], ['cup', -0.15, 0.25], ['bottle', 0.12, 0.28], ['plate', -0.12, -0.28]] });
+    man3(c, lerp(0.1, -1.1, ease(seg(t, LT('g3') + 0.1, LT('g3') + 1.0))), 4.4, P_TENSE, Object.assign({}, OLD, { back: true, front: false }), { hat: true });
+    { const bk = ease(seg(t, LT('g3') + 0.1, LT('g3') + 0.8)); dog3(c, lerp(1.25, 3.6, bk), lerp(4.9, 4.3, bk), barking && !stop ? 'bark' : 'alert', t, -1); }
   } });
-  if (barking && !stop) { const q = P3(c, [0.75, 0.6, 5.0]); if (q) { for (let i = 0; i < 3; i++) { const r = ((t * 2.2 + i / 3) % 1); ctx.strokeStyle = `rgba(255,230,190,${0.6 * (1 - r)})`; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(q[0], q[1], 40 + r * 180, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke(); } T('WOOF!', q[0] - 120, q[1] - 200 + Math.sin(t * 18) * 6, 80, '#ffe6b0', { f: 'Anton', w: 400, stroke: '#05060a' }); } }
+  const cq = P3(c, [1.6, 0.86, 2.5]); if (cq) flare(cq[0], cq[1], 0.45 * flick(t) * (1 - dz * 0.6), 380);
+  if (barking && !stop) { const q = P3(c, [1.1, 0.6, 5.0]); if (q) { for (let i = 0; i < 3; i++) { const r = ((t * 2.2 + i / 3) % 1); ctx.strokeStyle = `rgba(255,230,190,${0.6 * (1 - r)})`; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(q[0], q[1], 40 + r * 160, -2.4, -0.7); ctx.stroke(); } T('WOOF!', q[0], q[1] - 230, 64, '#f2ede0', { f: 'Anton', w: 400, stroke: '#05060a', a: 0.9 }); } }
+  const tr = Math.sin(t * 41) * 2.5;
+  povArm(120, H + 120, 250 + tr, 1830, HERO.sleeveCol, { fist: true, bend: -20, r: 56 });
+  povArm(960, H + 120, 830 - tr, 1840, HERO.sleeveCol, { fist: true, bend: 20, r: 56 });
+  vign(0.55);
   if (t > LE('g2') + 0.1) { const u = ease(seg(t, LE('g2') + 0.1, LE('g2') + 0.6)) * (1 - 0.55 * ease(seg(t, LT('g3') - 0.1, LT('g3') + 0.4))) + ease(seg(t, LE('g3') - 0.2, LE('g3') + 0.5)) * 0.6; ctx.fillStyle = `rgba(0,0,0,${Math.min(0.96, 0.85 * u)})`; ctx.fillRect(0, 0, W, H); }
 }
 // 8 · wake up at home, morning
 function sWake(t) {
-  const P = P2, k = t - P.wakeT, sit = ease(seg(k, 0.1, 0.8)), freeze = ease(seg(t, P.whistleT - 0.2, P.whistleT + 0.2)), push = ease(seg(t, P.farT - 0.2, P.stingT));
-  const c = C3(camLerp([0.7, 1.5, 1.3], [1.2, 1.7, 3.0], push), camLerp([-0.9, 1.25, 4.6], [1.4, 1.75, 5.2], push), 1150);
+  const P = P2, k = t - P.wakeT, blink = Math.max(0, 1 - Math.abs(k - 1.05) / 0.12), open = ease(seg(k, 0.1, 0.75)) * (1 - 0.95 * blink);
+  const sit = ease(seg(k, 1.3, 2.3)), freeze = ease(seg(t, P.whistleT - 0.2, P.whistleT + 0.2)), turn = ease(seg(t, P.farT - 0.3, P.whistleT + 0.2)), push = ease(seg(t, P.whistleT, P.stingT));
+  // first person: on the pillow looking up, then sitting on the edge of the bed
+  const br = Math.sin(t * 1.7) * 0.01;
+  const pos = camLerp([-1.75, 0.92, 4.6], [-1.25, 1.36, 3.05], sit), tg = camLerp(camLerp([-1.2, 2.75, 2.6], [-0.2, 1.4, 5.18], sit), [1.6, 1.78, 5.18], turn);
+  pos[1] += br; const c = C3(pos, tg, lerp(1100, 1750, push), freeze * 0.006, t);
   const winFn = (w, h) => { if (t > P.whistleT - 0.2) { ctx.globalAlpha = ease(seg(t, P.whistleT - 0.2, P.whistleT + 0.6)); ctx.filter = 'brightness(0)'; silbon(w * 0.62, h * 0.92, 0.3, t, { sway: 0.3 }); ctx.filter = 'none'; ctx.globalAlpha = 1; } };
-  const pose = mixPose(LIE, Object.assign({}, P_SIT, { fx: 0 }), sit);
-  bedroom3(c, t, { lamp: 0, day: 0.8, ven: 1, window: winFn, blanketZ: 4.25, people: () => {
-    man3(c, -1.75, 4.55, pose, Object.assign({}, PJ, { front: sit > 0.5, expr: freeze > 0.5 ? 'shock' : k < 1.2 ? 'sad' : 'smile', gaze: freeze > 0.5 ? [0.9, -0.2] : [0, 0] }), { y: -0.05, shadow: false });
+  bedroom3(c, t, { lamp: 0, day: 0.8, ven: 1, window: winFn, blanket: false, people: () => {
     spr3(c, TIPW, () => dart3(c, TIPW, [0.05, -0.06, -0.24], t > P.whistleT ? Math.sin(t * 50) * 0.05 : 0), -0.5);
   } });
   notes3(c, t, P.whistleT, [1.75, 2.25, 5.15], [-0.05, 0.03, -0.02], 0.5, 0.6, 7, 0.3);
+  // my blanket + hands gripping it
+  const by = lerp(H + 260, H - 150, sit) + Math.sin(t * 1.7) * 6; ctx.fillStyle = '#5b7fb8'; ctx.strokeStyle = '#121014'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.moveTo(-20, by + 40); ctx.quadraticCurveTo(300, by - 40, 560, by + 10); ctx.quadraticCurveTo(820, by + 50, W + 20, by - 10); ctx.lineTo(W + 20, H + 40); ctx.lineTo(-20, H + 40); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(20,30,60,0.35)'; ctx.lineWidth = 8; for (const x of [260, 520, 780]) { ctx.beginPath(); ctx.moveTo(x, by + 30); ctx.quadraticCurveTo(x + 30, by + 120, x - 10, H + 20); ctx.stroke(); }
+  if (sit > 0.05) { const gr = freeze * Math.sin(t * 45) * 3; povArm(150, H + 160, 290 + gr, by + 40, PJ.sleeveCol, { fist: true, bend: -20, r: 54 }); povArm(930, H + 160, 800 - gr, by + 30, PJ.sleeveCol, { fist: true, bend: 20, r: 54 }); }
   vign(0.35 + 0.35 * freeze);
+  blurAll(lerp(16, 0, ease(seg(k, 0.15, 1.3))) + 6 * blink);
+  eyelids(open);
 }
 // 10 · end: where next?
 function sEnd(t) {
@@ -146,5 +170,16 @@ function scene(t) {
   if (t < P.runT) sLoud(t); else if (t < P.fireT) sRun(t); else if (t < P.doorT) sLegend(t); else if (t < P.countT) sDoor(t); else if (t < P.whisperT) sCount(t); else if (t < P.barkT) sWhisper(t); else if (t < P.wakeT) sBark(t); else if (t < P.stingT) sWake(t); else if (t < P.endT) sSting(t); else sEnd(t);
 }
 const CAP_IDS = ['d1', 'd2', 'e1', 'e2', 'e3', 'f1', 'f2', 'f4', 'g1', 'g2', 'g3', 'h1', 'h2'];
+function post(t) {
+  const P = P2, G = t < P.fireT ? [0.15, 0.3] : t < P.wakeT ? (t >= P.countT && t < P.whisperT ? [0.2, 0.3] : [0.85, 0.3]) : t < P.endT ? [0.55, 0.25] : [0.3, 0.25];
+  grade(G[0], G[1]);
+  if (t >= P.doorT && t < P.countT) pulseZoom(1 + 0.012 * beat(t, 1.7) * (0.5 + seg(t, P.doorT, P.countT)));
+  if (t >= P.whisperT && t < P.barkT) pulseZoom(1 + 0.008 * beat(t, 1.4));
+  let ca = 16 * spike(t, P.vanishT, 0.5) + 12 * spike(t, P.thudT, 0.3) + 9 * (spike(t, P.n1, 0.2) + spike(t, P.n2, 0.2) + spike(t, P.n3, 0.2)) + 6 * spike(t, P.barkS, 0.25) + 10 * spike(t, WD('g3', 'open'), 0.6) + 12 * spike(t, P.whistleT, 0.5) + 14 * spike(t, P.stingT + 0.5, 0.45);
+  for (const cu of CUTS) { const d = t - cu; if (d >= 0 && d < 0.22) { zoomBlur(1 - d / 0.22); ca += 6 * (1 - d / 0.22); } }
+  chroma(ca);
+  const gl = spike(t, P.vanishT, 0.25) + spike(t, P.whistleT, 0.3) * 0.8 + spike(t, P.stingT + 0.5, 0.3) + spike(t, P.thudT, 0.15) * 0.6;
+  glitch(t, Math.min(1, gl));
+}
 function overlay(t) { if (t > P2.fireT && t < LE('e1') + 0.3) bossTag(t, LT('e1') + 0.2, 'EL SILBÓN', 'THE WHISTLER · VENEZUELA', 300);
   if (t < P2.stingT) T('NIGHTMARE #1 · PART 2', 70, 110, 34, 'rgba(208,24,24,0.85)', { al: 'left', f: 'Anton', w: 400, track: 6 }); }

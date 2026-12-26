@@ -109,6 +109,10 @@ def whip(g=0.35):
     n = int(0.25 * sr); x = hp(R.standard_normal(n), 1500) * env(n, 0.001, 0.025); return verb(x, 0.3) * g
 def dcreak(d=1.6, g=0.12):
     t = tt(d); f = 140 + 90 * np.sin(t * 5.1) + 40 * np.sin(t * 13); ph = np.cumsum(f) / sr * 2 * np.pi; x = np.sign(np.sin(ph)) * (0.5 + 0.5 * np.sin(t * 31) ** 2); return verb(bp(x, 200, 2500) * np.sin(np.linspace(0, np.pi, len(t))), 0.35) * g
+def zap(d=0.18, g=0.12):
+    n = int(d * sr); x = R.standard_normal(n); x = np.repeat(x[::40], 40)[:n]; return hp(x, 800) * env(n, 0.001, d / 3) * g
+def whimper(g=0.08):
+    t = tt(0.5); f = np.linspace(1100, 600, len(t)); ph = np.cumsum(f) / sr * 2 * np.pi; return verb(np.sin(ph) * (0.6 + 0.4 * np.sin(t * 40)) * np.sin(np.linspace(0, np.pi, len(t))), 0.3) * g
 def roomtone(d, g=0.01): return lp(R.standard_normal(int(d * sr)), 300) * g
 def fire(d, g=0.05):
     n = int(d * sr); x = lp(R.standard_normal(n), 900) * 0.6
@@ -161,7 +165,11 @@ else:
     sil = WD('f1', 'silent') + 0.25; cr2 = crickets(sil - T['fireT'], 0.018); cr2[-int(0.15 * sr):] *= np.linspace(1, 0, int(0.15 * sr)); put(amb, T['fireT'], cr2)
     put(fx, WD('e2', 'whipped') + 0.05, whip(0.3)); put(fx, WD('e2', 'whipped') + 0.32, whip(0.22))
     put(mus, LT('e3'), swell(3.0, 0.05, 65))
-    put(fx, LT('g3') + 0.1, dcreak(1.7, 0.1)); put(mus, LT('g3'), swell(2.2, 0.06, 61))
+    put(fx, LT('g3') + 0.1, dcreak(1.7, 0.1)); put(fx, LT('g3') + 0.15, whimper(0.07))
+    bt = T['doorT'] + 0.3
+    while bt < T['countT'] - 0.5: put(fx, bt, breath(0.9, 0.05)); bt += 1.35
+    for zt in [T['vanishT'], T['whistleT'], T['stingT'] + 0.5, T['thudT']]: put(fx, zt, zap(0.2, 0.1))
+    put(fx, T['wakeT'] + 0.15, breath(0.8, 0.12)); put(fx, T['wakeT'] + 1.3, rustle(1.0, 0.04)); put(mus, LT('g3'), swell(2.2, 0.06, 61))
     put(mus, T['killT'] - 0.3, swell(0.8, 0.05, 98)); put(fx, T['killT'] + 0.25, thud(0.2))
     put(fx, T['curseT'] + 0.2, boom(1.5, 0.2)); put(mus, T['sackT'], swell(2.0, 0.05, 82))
     for i in range(6): put(fx, T['sackT'] + 0.2 + i * 0.4, clack(0.04))
