@@ -60,13 +60,14 @@ function sunVis(x, z, y0) { if (ENV.el < -0.05) return 0; const key = Math.round
   v = sstep(Math.atan(mx) - 0.035, Math.atan(mx) + 0.035, ENV.el); VISC.set(key, v); return v; }
 // ---------- procedural textures (albedo by slope / height / noise) ----------
 function albedo(x, y, z, ny) { const n1 = fbm(x * 0.045, z * 0.045, 3), n2 = vn(x * 0.35, z * 0.35), slope = 1 - ny;
-  const rock = [0.56, 0.52, 0.48].map((v, i) => v * (0.72 + 0.5 * n1) + 0.06 * Math.sin(y * 0.9 + n1 * 7) - (i === 2 ? 0.02 : 0));
+  const big = y > 8, nL = fbm(x * 0.008 + 5, z * 0.008, 3), nB = big ? nL : n2;
+  const rock = [0.58, 0.54, 0.52].map((v, i) => v * (0.82 + 0.3 * nL) + 0.035 * Math.sin(y * 0.035 + nL * 5) - (i === 2 ? 0.01 : 0));
   const moss = [0.2 + 0.06 * n2, 0.32 + 0.1 * n2, 0.13], n3 = fbm(x * 0.18, z * 0.18, 2), meadow = [0.3 + 0.1 * n2 + 0.08 * n3, 0.36 + 0.08 * n1 + 0.08 * n3, 0.15 + 0.04 * n2], snow = [0.94, 0.95, 1.0];
-  let a = mix3(moss, rock, sstep(0.32, 0.58, slope + (n2 - 0.5) * 0.15));
-  a = mix3(meadow, a, sstep(1.5, 7, y)); const sw = sstep(200 + 60 * n1, 235 + 60 * n1, y) * sstep(0.85, 0.5, slope); a = mix3(a, snow, sw); return a; }
+  let a = mix3(big ? [0.19 + 0.04 * nL, 0.3 + 0.06 * nL, 0.14] : moss, rock, sstep(0.3, 0.55, slope + (nB - 0.5) * 0.12));
+  a = mix3(meadow, a, sstep(1.5, 7, y)); const sw = sstep(190 + 50 * nL, 215 + 50 * nL, y) * sstep(0.95, 0.6, slope); a = mix3(a, snow, sw); return a; }
 // ---------- terrain mesh ----------
 const MESH = (() => { const F = [], V = new Map();
-  const vert = (x, z) => { const k = Math.round(x * 4) + ',' + Math.round(z * 4); let v = V.get(k); if (!v) { const y = Hraw(x, z), e = 1.5, nx = Hraw(x - e, z) - Hraw(x + e, z), nz = Hraw(x, z - e) - Hraw(x, z + e), l = Math.hypot(nx, 2 * e, nz); v = { p: [x, y, z], n: [nx / l, 2 * e / l, nz / l] }; v.alb = albedo(x, y, z, v.n[1]); V.set(k, v); } return v; };
+  const vert = (x, z) => { const k = Math.round(x * 4) + ',' + Math.round(z * 4); let v = V.get(k); if (!v) { const y = Hraw(x, z), e = y > 8 ? 7 : 1.5, nx = Hraw(x - e, z) - Hraw(x + e, z), nz = Hraw(x, z - e) - Hraw(x, z + e), l = Math.hypot(nx, 2 * e, nz); v = { p: [x, y, z], n: [nx / l, 2 * e / l, nz / l] }; v.alb = albedo(x, y, z, v.n[1]); V.set(k, v); } return v; };
   const fine = (x, z) => x >= -60 && x < 156 && z >= -48 && z < 60;
   for (let x = -720; x < 720; x += 12) for (let z = -264; z < 900; z += 12) { if (fine(x + 6, z + 6)) continue; F.push([vert(x, z), vert(x + 12, z), vert(x + 12, z + 12), vert(x, z + 12)]); }
   const bv = (x, z) => { const onX = x === -60 || x === 156, onZ = z === -48 || z === 60; if (!onX && !onZ) return vert(x, z); const k = Math.round(x * 4) + ',' + Math.round(z * 4); if (V.has(k)) return V.get(k);
@@ -91,7 +92,7 @@ function terrain3(c) { relight();
     const pts = mnY < 0 ? clipY0(f.map(v => v.p)) : f.map(v => v.p); if (pts.length < 3) continue;
     const col = aerial([0, 1, 2].map(i => (f[0].lit[i] + f[1].lit[i] + f[2].lit[i] + f[3].lit[i]) / 4), d, m[1]), s = rgb(col);
     const ground = mxY < 3.5; dlAdd(ground ? 1e5 + d : d + 4, () => { const a = P(c, f[0].p), b = P(c, f[2].p);
-      if (a && b && !ground && d < 1400 && Math.hypot(a[0] - b[0], a[1] - b[1]) > 14) { const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]); g.addColorStop(0, rgb(aerial(f[0].lit, d, f[0].p[1]))); g.addColorStop(1, rgb(aerial(f[2].lit, d, f[2].p[1]))); poly3(c, pts, g, s, 1.2); }
+      if (a && b && !ground && d < 2400 && Math.hypot(a[0] - b[0], a[1] - b[1]) > 5) { const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]); g.addColorStop(0, rgb(aerial(f[0].lit, d, f[0].p[1]))); g.addColorStop(1, rgb(aerial(f[2].lit, d, f[2].p[1]))); poly3(c, pts, g, s, 1.2); }
       else poly3(c, pts, s, s, 1.2); }); } }
 // distant ranges (beyond the mesh) with snowy peaks, at fixed radius around the lake
 function ranges3(c) { for (const [R0, hgt, seed, base] of [[2600, 520, 3, [0.5, 0.52, 0.66]], [1700, 380, 9, [0.36, 0.4, 0.48]]]) { const pts = [];

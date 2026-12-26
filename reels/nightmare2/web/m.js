@@ -89,7 +89,7 @@ function candy2(x, y, s) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx
   ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(-7, -6, 6, 3, -0.5, 0, 7); ctx.fill(); ctx.restore(); }
 CLEAR_R.push([PIER.x0 - 0.5, PIER.x1 + 0.5, PIER.z0 - 0.6, PIER.z1 + 0.5]);
 // paper andon lanterns on the pier (emissive + bloom, reflected in the lake)
-const PLANT = [[PIER.x1 - 0.08, PIER.z0 + 1.3], [PIER.x0 + 0.08, PIER.z1 - 3.6]];
+const PLANT = [[PIER.x1 - 0.08, PIER.z0 + 1.3], [PIER.x0 + 0.08, PIER.z0 + 3.3]];
 function pierLanterns(c, t) { const on = 0.55 + 0.45 * clamp(ENV.night + ENV.u * 0.6), fl = 0.92 + 0.08 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1);
   for (const [x, z] of PLANT) { const y0 = PIER.y; box3(c, x - 0.045, y0, z - 0.045, x + 0.045, y0 + 0.95, z + 0.045, litc('#4a3524', x, z), { bias: 0.1 });
     spr3(c, [x, y0 + 0.95, z], (sx, sy, kk) => { const s = kk * 0.0042; ctx.save(); ctx.translate(sx, sy); ctx.scale(s, s);
