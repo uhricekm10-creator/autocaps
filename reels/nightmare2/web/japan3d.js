@@ -93,13 +93,52 @@ function clipY0(pts) { const out = []; for (let i = 0; i < pts.length; i++) { co
 function terrain3(c) { relight();
   for (const f of MESH.F) { let mxY = -99, mnY = 99; for (const v of f) { mxY = Math.max(mxY, v.p[1]); mnY = Math.min(mnY, v.p[1]); } if (mxY < 0.02) continue;
     const m = [(f[0].p[0] + f[2].p[0]) / 2, (f[0].p[1] + f[2].p[1]) / 2, (f[0].p[2] + f[2].p[2]) / 2], d = depth(c, m); if (d < -30) continue;
-    let on = false; for (const v of f) { const q = P(c, v.p); if (q && q[0] > -400 && q[0] < W + 400 && q[1] > -900 && q[1] < H + 600) { on = true; break; } } if (!on && d > 40) continue;
+    let on = false, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, nq = 0; for (const v of f) { const q = P(c, v.p); if (!q) continue; nq++; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } on = nq < 4 || (x1 > -50 && x0 < W + 50 && y1 > -50 && y0 < H + 50); if (!on && d > 40) continue;
     const pts = mnY < 0 ? clipY0(f.map(v => v.p)) : f.map(v => v.p); if (pts.length < 3) continue;
     const col = aerial([0, 1, 2].map(i => (f[0].lit[i] + f[1].lit[i] + f[2].lit[i] + f[3].lit[i]) / 4), d, m[1]), s = rgb(col);
     const ground = mxY < 3.5; dlAdd(ground ? 1e5 + d : d + 4, () => { const a = P(c, f[0].p), b = P(c, f[2].p);
       if (a && b && !ground && d < 2400 && Math.hypot(a[0] - b[0], a[1] - b[1]) > 5) { const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]); g.addColorStop(0, rgb(aerial(f[0].lit, d, f[0].p[1]))); g.addColorStop(1, rgb(aerial(f[2].lit, d, f[2].p[1]))); poly3(c, pts, g, s, 1.2); }
       else poly3(c, pts, s, s, 1.2);
-      const rk = (f[0].rk + f[1].rk + f[2].rk + f[3].rk) / 4; if (rk > 0.45 && d < 1500 && a && b) { const diag = Math.hypot(a[0] - b[0], a[1] - b[1]); if (diag > 16) rockDetail(c, f, d, rk, mnY); } }); } }
+      const rk = (f[0].rk + f[1].rk + f[2].rk + f[3].rk) / 4;  }); } }
+// ---------- instanced 3D boulders / rock outcrops (low-poly, flat-shaded, mossy tops) ----------
+const ROCKM = [1, 2, 3, 4, 5, 6].map(seed => { const R = rng(seed * 71 + 3), t = (1 + Math.sqrt(5)) / 2;
+  let V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => { const l = Math.hypot(...v); return v.map(a => a / l); });
+  let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  // one subdivision for chunkier facets
+  const mid = new Map(), mp = (a, b) => { const k = Math.min(a, b) + '_' + Math.max(a, b); if (mid.has(k)) return mid.get(k); const v = V[a].map((x, i) => (x + V[b][i]) / 2), l = Math.hypot(...v); V.push(v.map(x => x / l)); mid.set(k, V.length - 1); return V.length - 1; };
+  const F2 = []; for (const [a, b, c] of F) { const ab = mp(a, b), bc = mp(b, c), ca = mp(c, a); F2.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); } F = F2;
+  const cut = R() * 0.3; V = V.map(v => { const r = 0.75 + 0.45 * R(); let y = v[1] * r; if (y > 0.55 - cut) y = 0.55 - cut + (y - 0.55 + cut) * 0.25; return [v[0] * r * (0.9 + 0.3 * R()), y, v[2] * r]; });
+  return { V, F }; });
+// height of the drawn mesh (bilinear over the 4 m / 12 m grid) so props sit on the visible surface
+function meshLit(x, z) { const fineR = x >= -60 && x < 156 && z >= -48 && z < 60, g = fineR ? 4 : 12, ox = fineR ? 0 : -720, oz = fineR ? 0 : -264;
+  const gx = Math.floor((x - ox) / g) * g + ox, gz = Math.floor((z - oz) / g) * g + oz, u = (x - gx) / g, w = (z - gz) / g, gv = (a, b) => { const v = MESH.V.get(Math.round(a * 4) + ',' + Math.round(b * 4)); return v && v.lit ? v.lit : null; };
+  const A = gv(gx, gz), B = gv(gx + g, gz), C = gv(gx, gz + g), D = gv(gx + g, gz + g), fb = A || B || C || D || [0.3, 0.28, 0.27]; return [0, 1, 2].map(i => lerp(lerp((A || fb)[i], (B || fb)[i], u), lerp((C || fb)[i], (D || fb)[i], u), w)); }
+function meshH(x, z) { const fineR = x >= -60 && x < 156 && z >= -48 && z < 60, g = fineR ? 4 : 12, ox = fineR ? 0 : -720, oz = fineR ? 0 : -264;
+  const gx = Math.floor((x - ox) / g) * g + ox, gz = Math.floor((z - oz) / g) * g + oz, u = (x - gx) / g, w = (z - gz) / g; const h = (a, b) => Hraw(a, b);
+  return lerp(lerp(h(gx, gz), h(gx + g, gz), u), lerp(h(gx, gz + g), h(gx + g, gz + g), u), w); }
+let ROCKS_ = null; const getRocks = () => ROCKS_ || (ROCKS_ = (() => { const out = [], R = rng(404);
+  for (let gx = -300; gx < 460; gx += 7) for (let gz = -320; gz < 300; gz += 7) { const x = gx + R() * 7, z = gz + R() * 7, y = Hraw(x, z); if (y < 0.3) continue;
+    if (x > -60 && x < 330 && z > -70 && z < 26) continue; const e2 = 6, nx = Hraw(x - e2, z) - Hraw(x + e2, z), nz = Hraw(x, z - e2) - Hraw(x, z + e2), ny = 2 * e2 / Math.hypot(nx, 2 * e2, nz); albedo(x, y, z, ny); if (ALB_SW > 0.3) continue;
+    const rk = ALB_RK, cl = vn(x * 0.025 + 3, z * 0.025 - 7); let sz = 0; if (rk > 0.45 && cl > 0.42 && R() < 0.5) sz = 7 + 20 * R() ** 1.5; else if (rk > 0.15 && rk < 0.6 && cl > 0.55 && R() < 0.3) sz = 1.2 + 3 * R(); if (!sz) continue;
+    const my = meshH(x, z), mn = Math.min(meshH(x + sz * 0.6, z), meshH(x - sz * 0.6, z), meshH(x, z + sz * 0.6), meshH(x, z - sz * 0.6)); if (my - mn > sz * 0.9) continue;
+    out.push({ x, y: my - sz * 0.3, z, s: [sz * (0.8 + 0.6 * R()), sz * (0.55 + 0.4 * R()), sz * (0.8 + 0.6 * R())], r: R() * 6.28, m: Math.floor(R() * 6), ny }); }
+  // lakeshore + village edge stones
+  for (let i = 0; i < SHORE.length; i += 2) { const p = SHORE[i]; if (p[0] > -5 && p[0] < 1.5 && p[2] < 32) continue; if (R() < 0.5) continue; const x = p[0] + (R() - 0.5) * 3, z = p[2] + (R() - 0.5) * 3, sz = 0.5 + 1.6 * R() ** 2; out.push({ x, y: Math.max(-0.2, Hraw(x, z)) - sz * 0.3, z, s: [sz * 1.2, sz * 0.7, sz], r: R() * 6.28, m: Math.floor(R() * 6), ny: 1, shore: 1 }); }
+  // keep only the faces that stick out of the drawn terrain (painter's algorithm has no z-buffer)
+  for (const o of out) { const M = ROCKM[o.m], cr = Math.cos(o.r), sr = Math.sin(o.r); o.keep = M.F.map(f => { let cx = 0, cy = 0, cz = 0; for (const i of f) { const v = M.V[i], x = v[0] * o.s[0], z = v[2] * o.s[2]; cx += o.x + x * cr - z * sr; cy += o.y + v[1] * o.s[1]; cz += o.z + x * sr + z * cr; } cx /= 3; cy /= 3; cz /= 3; return o.shore ? cy > -0.3 : cy > meshH(cx, cz) - 0.15; }); }
+  return out; })());
+function rocks3(c) { const sd = ENV.dir;
+  for (const o of getRocks()) { const mx = Math.max(o.s[0], o.s[1], o.s[2]), d = depth(c, [o.x, o.y + o.s[1] * 0.3, o.z]); if (d < 0.8 || d > 1600) continue; if (c.f * mx / d < 2.5) continue; const q = P(c, [o.x, o.y, o.z]); if (!q || q[0] < -c.f * mx / d * 2 || q[0] > W + c.f * mx / d * 2 || q[1] < -300) continue;
+    if (REFL && !o.shore && d > 400) continue;
+    dlAdd(d, () => { const M = ROCKM[o.m], cr = Math.cos(o.r), sr = Math.sin(o.r), vis = sunVis(o.x, o.z, o.y + o.s[1]), ml = meshLit(o.x, o.z);
+      const WV = M.V.map(v => { const x = v[0] * o.s[0], z = v[2] * o.s[2]; return [o.x + x * cr - z * sr, o.y + v[1] * o.s[1], o.z + x * sr + z * cr]; });
+      const fl = []; for (let fi = 0; fi < M.F.length; fi++) { if (!o.keep[fi]) continue; const f = M.F[fi]; const a = WV[f[0]], b = WV[f[1]], e = WV[f[2]], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [e[0] - a[0], e[1] - a[1], e[2] - a[2]]; let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const nl = Math.hypot(...n); n = n.map(v => v / nl);
+        const cx = (a[0] + b[0] + e[0]) / 3, cy = (a[1] + b[1] + e[1]) / 3, cz = (a[2] + b[2] + e[2]) / 3; if ((cx - o.x) * n[0] + (cy - o.y) * n[1] + (cz - o.z) * n[2] < 0) n = n.map(v => -v); if (cy < -0.05 && !o.shore) continue; if (!REFL && (c.x - cx) * n[0] + (c.y - cy) * n[1] + (c.z - cz) * n[2] < 0) continue;
+        const ndl = Math.max(0, n[0] * sd[0] + n[1] * sd[1] + n[2] * sd[2]), hs = hash2(o.m * 13 + f[0], f[1]), kk = 0.8 + 0.22 * n[1] + 0.35 * ndl * vis * ENV.day + 0.08 * (hs - 0.5);
+        const lit = (o.shore ? [0.5, 0.47, 0.45].map((v, i) => v * (ENV.sunCol[i] * ndl * vis * 1.2 + ENV.amb[i] * (0.8 + 0.4 * n[1]) * 1.2)) : ml.map(v => v * kk)); fl.push([depth(c, [cx, cy, cz]), [a, b, e], rgb(aerial(lit, d, cy))]); }
+      fl.sort((p, q2) => q2[0] - p[0]); for (const [, pts, col] of fl) poly3(c, pts, col, col, 0.8);
+      // contact shadow
+      if (false) { const g = P(c, [o.x, Hf(o.x, o.z) + 0.02, o.z]); if (g) { const rr = c.f * mx * 0.9 / d; ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(g[0], g[1], rr, rr * 0.25, 0, 0, 7); ctx.fill(); ctx.restore(); } } }); } }
 function rockDetail(c, f, d, rk, mnY) { const step = d < 400 ? 7 : 14, fs = f.map(v => v.fs), lo = Math.min(...fs), hi = Math.max(...fs), vis = (f[0].vis + f[2].vis) / 2;
   const k = clamp((rk - 0.45) / 0.3) * (1 - clamp((d - 500) / 900)), lw = Math.max(0.8, Math.min(3, c.f * 0.35 / d)), fogk = 1 - clamp((d - FOG.near) / (FOG.far - FOG.near)) * FOG.max;
   ctx.save(); ctx.lineCap = 'round';
@@ -305,7 +344,7 @@ function vending3(c, x, z) { const e = Math.max(0.55, ENV.emis);
 function torii3(c, x, z) { const r = litc('#c4301c', x, z), k = litc('#1c1a1a', x, z); box3(c, x - 1.3, 0, z - 0.14, x - 1.05, 3.3, z + 0.14, r); box3(c, x + 1.05, 0, z - 0.14, x + 1.3, 3.3, z + 0.14, r); box3(c, x - 1.6, 2.65, z - 0.12, x + 1.6, 2.85, z + 0.12, r); box3(c, x - 1.9, 3.25, z - 0.18, x + 1.9, 3.55, z + 0.18, k, { bias: -0.05 }); }
 function lantern3(c, x, z, lit) { const s = litc('#8a8478', x, z); box3(c, x - 0.25, 0, z - 0.25, x + 0.25, 0.25, z + 0.25, s); box3(c, x - 0.1, 0.25, z - 0.1, x + 0.1, 0.9, z + 0.1, s); box3(c, x - 0.3, 0.9, z - 0.3, x + 0.3, 1.25, z + 0.3, s, { after: () => { if (lit > 0.05) { const q = P(c, [x, 1.07, z - 0.31]); if (q) { ctx.fillStyle = `rgba(255,190,100,${lit})`; const r = c.f * 0.12 / q[2]; ctx.fillRect(q[0] - r, q[1] - r * 0.8, r * 2, r * 1.6); } } } }); box3(c, x - 0.42, 1.25, z - 0.42, x + 0.42, 1.4, z + 0.42, s); emis3(c, [x, 1.07, z - 0.4], 1.2, '255,180,90', 0.7 * lit); }
 // standard world for the lake valley
-function world3(c, t, opt = {}) { const hy = sky3(c, t); if (opt.skyOnly) { if (opt.people) opt.people(c); dlFlush(); return hy; } ranges3(c); terrain3(c); cedars3(c); if (!REFL) lake3(c);
+function world3(c, t, opt = {}) { const hy = sky3(c, t); if (opt.skyOnly) { if (opt.people) opt.people(c); dlFlush(); return hy; } ranges3(c); terrain3(c); rocks3(c); cedars3(c); if (!REFL) lake3(c);
   road3(c); rail3(c); poles3(c, t); village3(c, t); vending3(c, 6, 10.6); maples3(c); torii3(c, -20, 23.5); lantern3(c, -16.5, 21.5, ENV.emis);
   if (opt.flora !== false) flora3(c, t, { rad: REFL ? 16 : (opt.frad || 26), wind: opt.wind ?? 1, minD: opt.minD, clear: opt.clear });
   if (opt.flora !== false && !REFL) grassField(c, t, { rad: Math.min(22, opt.frad || 22), wind: opt.wind ?? 1, clear: opt.clear });
