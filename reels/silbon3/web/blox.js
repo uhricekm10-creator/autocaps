@@ -2,7 +2,7 @@
 // ---------- environment / lighting ----------
 let ENV = null;
 function setEnv(mode, k = 0) { // mode: 'night' | 'dawn' | 'day'
-  const night = { amb: [0.25, 0.29, 0.47], key: [0.55, 0.62, 0.9], dir: norm3([0.55, 0.62, 0.42]), fog: [36, 46, 76], sky0: [6, 9, 22], sky1: [24, 34, 64], moon: 1, stars: 1 };
+  const night = { amb: [0.2, 0.235, 0.4], key: [0.55, 0.62, 0.9], dir: norm3([0.55, 0.62, 0.42]), fog: [36, 46, 76], sky0: [6, 9, 22], sky1: [24, 34, 64], moon: 1, stars: 1 };
   const dawn = { amb: [0.42, 0.37, 0.42], key: [0.95, 0.62, 0.4], dir: norm3([-0.6, 0.34, 0.7]), fog: [190, 140, 120], sky0: [70, 90, 150], sky1: [250, 170, 120], moon: 0, stars: 0 };
   const day = { amb: [0.48, 0.5, 0.58], key: [0.85, 0.78, 0.66], dir: norm3([-0.5, 0.6, 0.6]), fog: [175, 195, 215], sky0: [95, 150, 220], sky1: [200, 220, 235], moon: 0, stars: 0 };
   const A = { night, dawn, day }[mode], B = k > 0 ? { night: dawn, dawn: day, day }[mode] : A, mix = (a, b) => Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], k)) : lerp(a, b, k);
@@ -36,7 +36,7 @@ function obox(c, o, u, v, w, col, opt = {}) { const cs = typeof col === 'string'
     [w, [C(1, -1, 1), C(-1, -1, 1), C(-1, 1, 1), C(1, 1, 1)], cs.front || cs.side, 'F'], [w.map(a => -a), [C(-1, -1, -1), C(1, -1, -1), C(1, 1, -1), C(-1, 1, -1)], cs.back || cs.side, 'B']];
   const d = depth(c, o) + (opt.bias || 0); if (d < NEAR) return; const vis = [];
   for (const f of faces) { const nl = Math.hypot(...f[0]), n = f[0].map(a => a / nl), fc = f[1].reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4, s[2] + p[2] / 4], [0, 0, 0]); if ((c.x - fc[0]) * n[0] + (c.y - fc[1]) * n[1] + (c.z - fc[2]) * n[2] <= 0) continue; vis.push([f, n, fc]); }
-  dlAdd(d, () => { for (const [f, n, fc] of vis) { const dc = f[3] === 'F' ? opt.decal : f[3] === 'B' ? opt.decalB : null; if (!dc) { poly3(c, f[1], fogged(shadeRGB(f[2], n, fc, opt.emis || 0), d), opt.edge ?? EDGE, opt.lw ?? 1.2); continue; }
+  dlAdd(d, () => { for (const [f, n, fc] of vis) { const dc = f[3] === 'F' ? opt.decal : f[3] === 'B' ? opt.decalB : null; if (!dc) { poly3(c, f[1], fogged(shadeRGB(f[2], n, fc, opt.emis || 0), d * (opt.fogMul ?? 1)), opt.edge ?? EDGE, opt.lw ?? 1.2); continue; }
     // decal faces: raw colour + decal, then multiply by the light, then emissive pass, then fog
     poly3(c, f[1], f[2], null); decal(c, f[1], dc, d, 'base', f[2]); const lw = shadeRGB('#ffffff', n, fc).map(v => Math.round(Math.min(255, v)));
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; poly3(c, f[1], `rgb(${lw.join(',')})`, null); ctx.restore(); decal(c, f[1], dc, d, 'emis');

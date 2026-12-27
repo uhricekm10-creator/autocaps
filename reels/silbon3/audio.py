@@ -211,6 +211,21 @@ cuts = {'s': ['busT', 'doorsT', 'postT', 'grabT', 'pedroT', 'mornT', 'bedT', 'do
 for c in cuts: put(fx, T[c] - 0.22, whoosh(0.4, 0.06, 400, 2500))
 # VO + ducking
 v = np.zeros(N); n = min(len(vo), N); v[:n] = vo[:n]
+if part == 's':
+    # narrator chain: warmth (low shelf), de-harsh, gentle compression, small dark room; whispered lines get breath noise
+    def comp(x, th=0.08, ratio=3.0, att=0.004, rel=0.12):
+        e = np.abs(x); out = np.zeros_like(e); a1 = np.exp(-1 / (att * sr)); r1 = np.exp(-1 / (rel * sr)); g = 0.0
+        # vectorised envelope via smoothing (approx. peak follower)
+        e = np.maximum.reduce([e, np.roll(e, 1), np.roll(e, 2)]); env_ = np.convolve(e, np.ones(int(0.01 * sr)) / int(0.01 * sr), mode='same')
+        over = np.maximum(env_ / th, 1); gain = over ** (1 / ratio - 1); gain = np.convolve(gain, np.ones(int(0.03 * sr)) / int(0.03 * sr), mode='same'); return x * gain
+    v = v + lp(v, 180, 2) * 0.55 - bp(v, 3500, 6500) * 0.18
+    for k, ln in L.items():
+        if ln.get('fx') == 'whisper':
+            a0, b0 = W(ln['t0'], ln['t1'] + 0.1); seg_ = v[a0:b0].copy(); e = np.convolve(np.abs(seg_), np.ones(960) / 960, mode='same')
+            br_ = bp(R.standard_normal(len(seg_)), 1800, 7000) * e * 2.2; v[a0:b0] = hp(seg_, 350) * 0.55 + br_
+    v = comp(v); v = v / max(1e-6, np.abs(v).max()) * 0.9
+    IRs = R.standard_normal(int(0.9 * sr)) * np.exp(-np.arange(int(0.9 * sr)) / sr / 0.22); IRs = lp(IRs, 3500); IRs /= np.sqrt((IRs ** 2).sum())
+    v = v * 0.88 + fftconvolve(v, IRs)[:len(v)] * 0.16
 envv = np.convolve(np.abs(v), np.ones(4800) / 4800, mode='same'); duck = 1 - 0.55 * np.clip(envv / 0.03, 0, 1)
 bed = (amb + mus) * duck
 mix = v * 1.0 + bed + fx * (1 - 0.25 * np.clip(envv / 0.03, 0, 1))

@@ -44,7 +44,7 @@ def run(VO,tag,lead=0.25):
         if pf!=1.0: a=resample_poly(a,int(round(1000/pf)),1000)
         d=len(a)/sr
         ws=[[sw[i],round(t+(rg[i][0]-st)/sr/pf,3),round(t+(rg[i][1]-st)/sr/pf,3)] for i in range(len(sw))]
-        lines[lid]={'t0':round(t,3),'t1':round(t+d,3),'words':ws,'voice':voice}
+        lines[lid]={'t0':round(t,3),'t1':round(t+d,3),'words':ws,'voice':voice,'fx':row[6] if len(row)>6 else ''}
         out.append(a); out.append(np.zeros(int(sr*p))); t+=d+p
     y=np.concatenate(out); sf.write(f'audio/vo_{tag}.wav',y,sr)
     json.dump(lines,open(f'audio/lines_{tag}.json','w'),indent=0)

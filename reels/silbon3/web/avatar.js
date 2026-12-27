@@ -1,9 +1,21 @@
 // ===== classic block avatar (big head, 2x2 torso, 1x2 arms/legs) + accessories, and a realistic 3D El Silbón =====
 // generic convex prism from a list of local vertices (rings) — faces: quads between rings + caps
 function shadeFace(n, fc, col, d, emis = 0) { return fogged(shadeRGB(col, n, fc, emis), d); }
-function drawFaces(c, faces, d, opt = {}) { dlAdd(d + (opt.bias || 0), () => { for (const f of faces) { if (f.vis === false) continue; if (window.PLASTIC) { plasticFace(c, f, d, opt); continue; } poly3(c, f.p, shadeFace(f.n, f.fc, f.col, d, opt.emis || 0), opt.edge === undefined ? 'rgba(0,0,0,0.22)' : opt.edge, opt.lw ?? 1.1); if (f.decal) { const lw = shadeRGB('#ffffff', f.n, f.fc).map(v => Math.round(Math.min(255, Math.max(v, (opt.lift || 0) * 255)))); decal(c, f.p, f.decal, d, 'base'); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.999; poly3(c, f.p, `rgb(${lw.join(',')})`, null); ctx.restore(); decal(c, f.p, f.decal, d, 'emis'); poly3(c, f.p, null, 'rgba(0,0,0,0.22)', 1.1); } } }); }
+function drawFaces(c, faces, d, opt = {}) { const pl = window.PLASTIC || PLAST_ON; dlAdd(d + (opt.bias || 0), () => { for (const f of faces) { if (f.vis === false) continue; if (pl) { plasticFace(c, f, d, opt); continue; } poly3(c, f.p, shadeFace(f.n, f.fc, f.col, d * (opt.fogMul ?? 1), opt.emis || 0), opt.edge === undefined ? 'rgba(0,0,0,0.22)' : opt.edge, opt.lw ?? 1.1); if (f.decal) { const lw = shadeRGB('#ffffff', f.n, f.fc).map(v => Math.round(Math.min(255, Math.max(v, (opt.lift || 0) * 255)))); decal(c, f.p, f.decal, d, 'base'); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.999; poly3(c, f.p, `rgb(${lw.join(',')})`, null); ctx.restore(); decal(c, f.p, f.decal, d, 'emis'); poly3(c, f.p, null, 'rgba(0,0,0,0.22)', 1.1); } } }); }
 function faceOf(c, p, col, ctr) { const fc = p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length, s[2] + q[2] / p.length], [0, 0, 0]); let n = norm3(cross3(sub3(p[1], p[0]), sub3(p[2], p[0]))); if (ctr) { const o = sub3(fc, ctr); if (o[0] * n[0] + o[1] * n[1] + o[2] * n[2] < 0) n = n.map(v => -v); } const vis = (c.x - fc[0]) * n[0] + (c.y - fc[1]) * n[1] + (c.z - fc[2]) * n[2] > 0; return { p, n, fc, col, vis }; }
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+let PLAST_ON = false;
+const rgbS = a => `rgb(${a.map(v => Math.round(clamp(v, 0, 255))).join(',')})`;
+// smooth-plastic face: soft vertical gradient + Blinn specular + faint rim, then decal * light
+function plasticFace(c, f, d, opt) { const pts = f.p.map(p => P(c, p)); if (pts.some(p => !p)) return; let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); }
+  const base = shadeRGB(f.col, f.n, f.fc, opt.emis || 0), vd = norm3(sub3([c.x, c.y, c.z], f.fc)), hv = norm3(add3(ENV.dir, vd)), nh = Math.max(0, dot3(f.n, hv)), spec = Math.pow(nh, 28) * 0.55 + Math.pow(nh, 6) * 0.1, rim = Math.pow(1 - Math.max(0, dot3(f.n, vd)), 3) * 0.25;
+  const path = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); };
+  ctx.save(); path(); const g = ctx.createLinearGradient(0, y0, 0, y1 + 0.01); g.addColorStop(0, rgbS(base.map(v => v * 1.07 + 6))); g.addColorStop(1, rgbS(base.map(v => v * 0.9))); ctx.fillStyle = g; ctx.fill();
+  if (f.decal) { ctx.restore(); const lw = shadeRGB('#ffffff', f.n, f.fc).map(v => Math.round(Math.min(255, Math.max(v, (opt.lift || 0) * 255)))); decal(c, f.p, f.decal, d, 'base'); ctx.save(); ctx.globalCompositeOperation = 'multiply'; path(); ctx.fillStyle = `rgb(${lw.join(',')})`; ctx.fill(); ctx.restore(); decal(c, f.p, f.decal, d, 'emis'); ctx.save(); path(); }
+  ctx.clip(); const sg = ctx.createLinearGradient(x0, y0, x1 * 0.3 + x0 * 0.7, y1); sg.addColorStop(0, `rgba(255,255,255,${(spec + rim).toFixed(3)})`); sg.addColorStop(1, `rgba(255,255,255,${(spec * 0.25 + rim * 0.5).toFixed(3)})`); ctx.fillStyle = sg; ctx.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4); ctx.restore();
+  if (opt.noStroke) return; ctx.save(); path(); ctx.strokeStyle = 'rgba(20,24,40,0.16)'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); }
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
 // chamfered box: centre o, axes u (right), v (up), w (front) as unit vectors, half sizes a,b,e, chamfer k (fraction of the smaller of a/e) on the 4 vertical edges
 function cbox(c, o, u, v, w, a, b, e, k, col, opt = {}) { const cs = typeof col === 'string' ? { side: col } : col; const ch = Math.min(a, e) * k; const ring = [[a - ch, e], [-(a - ch), e], [-a, e - ch], [-a, -(e - ch)], [-(a - ch), -e], [a - ch, -e], [a, -(e - ch)], [a, e - ch]];
   const Pt = (x, y, z) => [o[0] + u[0] * x + v[0] * y + w[0] * z, o[1] + u[1] * x + v[1] * y + w[1] * z, o[2] + u[2] * x + v[2] * y + w[2] * z]; const faces = [];
@@ -18,7 +30,8 @@ function tube(c, a, b, ra, rb, col, opt = {}) { const n = opt.n || 7, ax = norm3
   const d = depth(c, m); if (d < NEAR) return; drawFaces(c, faces.filter(f => f.vis), d, Object.assign({ edge: null }, opt)); }
 // ---------- classic avatar ----------
 // look: skin, shirt, sleeve ('short'|'long'|'none'), pants, shoes, hair {style, col}, hat {type, col}, beard, mustache, glasses, top (decal kind), pack, skirt, h
-function blox(c, x, z, yaw, look = {}, pose = {}, opt = {}) { const q = (look.h || 1) * 0.7 * 2.62 / 5.2, tI = typeof CURT === 'number' ? CURT : 0, ph = hashR((look.shirt || '').length * 3.1 + (look.skin || '').charCodeAt(2), (look.hair || '').charCodeAt(3) || 1) * 6.28;
+function blox(c, x, z, yaw, look = {}, pose = {}, opt = {}) { PLAST_ON = true; try { return bloxI(c, x, z, yaw, look, pose, opt); } finally { PLAST_ON = false; } }
+function bloxI(c, x, z, yaw, look = {}, pose = {}, opt = {}) { const q = (look.h || 1) * 0.7 * 2.62 / 5.2, tI = typeof CURT === 'number' ? CURT : 0, ph = hashR((look.shirt || '').length * 3.1 + (look.skin || '').charCodeAt(2), (look.hair || '').charCodeAt(3) || 1) * 6.28;
   const ww = pose.walk != null ? (pose.walkW ?? 1) : 0, idle = 1 - ww * 0.7;   // Idle track sits under Movement/Action tracks
   if (pose.lookAt) pose = Object.assign({}, pose, { head: (pose.head || 0) + lookYaw(x, z, yaw, pose.lookAt, pose.lookLim || 1.1, pose.lookW ?? 1) });
   pose = Object.assign({}, pose, { head: (pose.head || 0) + idle * 0.05 * Math.sin(tI * 0.55 + ph) });
@@ -42,7 +55,7 @@ function blox(c, x, z, yaw, look = {}, pose = {}, opt = {}) { const q = (look.h 
   const hL = limb(TP(-1.5, 1.75, 0), aL[0] + ln, aL[1], armSegs, 0.25), hR = limb(TP(1.5, 1.75, 0), aR[0] + ln, aR[1], armSegs, 0.25);
   // head (rounded block) with face
   const hy = norm3(add3(mul3(rotY(fw, pose.head || 0), Math.cos(ln * 0.5)), mul3(up, -Math.sin(ln * 0.5)))), hr = rotY(rt, pose.head || 0), hu = norm3(cross3(hy, hr)), hc = TP(0, 2.62, 0);
-  cbox(c, hc, hr, hu, hy, 0.62 * q, 0.6 * q, 0.62 * q, 0.38, skin, { decal: p => faceDecal(look.face || 'calm', look, p), bias: -0.01, emis: 0.07, lift: 0.5 });
+  headCyl(c, hc, hr, hu, hy, q, skin, p => faceDecal(look.face || 'calm', look, p), { bias: -0.01, emis: 0.07, lift: 0.5 });
   const H = (a, b, e) => add3(hc, add3(add3(mul3(hr, a * q), mul3(hu, b * q)), mul3(hy, e * q)));
   hairBlox(c, look, H, hr, hu, hy, q); if (look.hat) hatBlox2(c, look.hat, H, hr, hu, hy, q);
   if (look.beard) cbox(c, H(0, -0.48, 0.6), hr, hu, hy, 0.42 * q, 0.16 * q, 0.07 * q, 0.3, look.beard, { bias: -0.03 });
@@ -53,6 +66,16 @@ function blox(c, x, z, yaw, look = {}, pose = {}, opt = {}) { const q = (look.h 
   if (opt.headAcc) opt.headAcc(H, hr, hu, hy, q); if (opt.bodyAcc) opt.bodyAcc(TP, rt, tvU, tvF, q, hL, hR);
   if (opt.hold) opt.hold(hL, hR, fw, rt, q * 5.2 / 2.62);
   return { hL, hR, head: hc, fw, rt, S: q * 5.2 / 2.62 }; }
+// classic avatar head: rounded cylinder (bevelled rims), face decal wrapped across the front facets
+function headCyl(c, hc, hr, hu, hy, q, col, fn, opt = {}) { const N = 22, TM = 1.2, ys = [-0.6, -0.5, 0.5, 0.6], rs = [0.5, 0.62, 0.62, 0.5];
+  const Pt = (th, y, r) => add3(hc, add3(add3(mul3(hr, Math.sin(th) * r * q), mul3(hu, y * q)), mul3(hy, Math.cos(th) * r * q))), faces = [], uF = th => 50 - 50 * Math.sin(th) / Math.sin(TM);
+  for (let i = 0; i < N; i++) { const t0 = (i - N / 2) / N * Math.PI * 2, t1 = (i + 1 - N / 2) / N * Math.PI * 2;
+    for (let b = 0; b < 3; b++) { const f = faceOf(c, [Pt(t0, ys[b], rs[b]), Pt(t1, ys[b], rs[b]), Pt(t1, ys[b + 1], rs[b + 1]), Pt(t0, ys[b + 1], rs[b + 1])], col, hc);
+      if (b === 1 && fn && Math.abs((t0 + t1) / 2) < TM) { const u0 = uF(t1), u1 = uF(t0); f.p = [Pt(t1, ys[1], rs[1]), Pt(t0, ys[1], rs[1]), Pt(t0, ys[2], rs[2]), Pt(t1, ys[2], rs[2])];
+        f.decal = p => { ctx.save(); ctx.scale(100 / (u1 - u0), 100 / 83.3); ctx.translate(-u0, -8.35); fn(p); ctx.restore(); }; } faces.push(f); } }
+  const cap = (y, r) => { const pts = []; for (let i = 0; i < N; i++) pts.push(Pt((i - N / 2) / N * Math.PI * 2, y, r)); return pts; };
+  faces.push(faceOf(c, cap(0.6, 0.5), col, hc)); faces.push(faceOf(c, cap(-0.6, 0.5).reverse(), col, hc));
+  const d = depth(c, hc); if (d < NEAR) return; drawFaces(c, faces.filter(f => f.vis), d, Object.assign({ edge: 'rgba(0,0,0,0.05)', noStroke: true }, opt)); }
 function hairBlox(c, look, H, hr, hu, hy, q) { const hs = look.hairStyle || (look.hair ? 'flat' : null), col = look.hair; if (!hs || look.hat && look.hat.type !== 'cap' && hs !== 'long') return;
   const B = (a, b, e, sa, sb, se, k = 0.35, bias = -0.02) => cbox(c, H(a, b, e), hr, hu, hy, sa * q, sb * q, se * q, k, col, { bias });
   if (hs === 'flat' || hs === 'side' || hs === 'long' || hs === 'bun') { B(0, 0.62, -0.04, 0.66, 0.12, 0.68); B(0, 0.1, -0.6, 0.66, 0.56, 0.1, 0.3, 0.03); B(-0.62, 0.25, -0.1, 0.06, 0.4, 0.55, 0.3, 0.01); B(0.62, 0.25, -0.1, 0.06, 0.4, 0.55, 0.3, 0.01); }

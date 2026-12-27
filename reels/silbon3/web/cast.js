@@ -1,16 +1,5 @@
 // Studio line-up of 5 original blocky avatars (own designs): plastic shading, studio lights, clean backdrop.
 window.PLASTIC = true;
-const rgbS = a => `rgb(${a.map(v => Math.round(clamp(v, 0, 255))).join(',')})`;
-// smooth-plastic face: soft vertical gradient + Blinn specular + faint rim, then decal * light
-function plasticFace(c, f, d, opt) { const pts = f.p.map(p => P(c, p)); if (pts.some(p => !p)) return; let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); }
-  const base = shadeRGB(f.col, f.n, f.fc, opt.emis || 0), vd = norm3(sub3([c.x, c.y, c.z], f.fc)), hv = norm3(add3(ENV.dir, vd)), nh = Math.max(0, dot3(f.n, hv)), spec = Math.pow(nh, 28) * 0.55 + Math.pow(nh, 6) * 0.1, rim = Math.pow(1 - Math.max(0, dot3(f.n, vd)), 3) * 0.25;
-  const path = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); };
-  ctx.save(); path(); const g = ctx.createLinearGradient(0, y0, 0, y1 + 0.01); g.addColorStop(0, rgbS(base.map(v => v * 1.07 + 6))); g.addColorStop(1, rgbS(base.map(v => v * 0.9))); ctx.fillStyle = g; ctx.fill();
-  if (f.decal) { ctx.restore(); const lw = shadeRGB('#ffffff', f.n, f.fc).map(v => Math.round(Math.min(255, Math.max(v, (opt.lift || 0) * 255)))); decal(c, f.p, f.decal, d, 'base'); ctx.save(); ctx.globalCompositeOperation = 'multiply'; path(); ctx.fillStyle = `rgb(${lw.join(',')})`; ctx.fill(); ctx.restore(); decal(c, f.p, f.decal, d, 'emis'); ctx.save(); path(); }
-  ctx.clip(); const sg = ctx.createLinearGradient(x0, y0, x1 * 0.3 + x0 * 0.7, y1); sg.addColorStop(0, `rgba(255,255,255,${(spec + rim).toFixed(3)})`); sg.addColorStop(1, `rgba(255,255,255,${(spec * 0.25 + rim * 0.5).toFixed(3)})`); ctx.fillStyle = sg; ctx.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4); ctx.restore();
-  ctx.save(); path(); ctx.strokeStyle = 'rgba(20,24,40,0.16)'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); }
-const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
 // --- extra expressive faces ---
 const _faceDecal = faceDecal;
 faceDecal = function (kind, look = {}, pass = 'base') { const NEW = ['grin', 'wink', 'cool', 'joy', 'sweet']; if (!NEW.includes(kind)) return _faceDecal(kind, look, pass); if (pass === 'emis') return;

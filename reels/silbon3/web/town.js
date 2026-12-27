@@ -161,7 +161,7 @@ function bus3(c, z, lights = 1) { const x0 = 0.6, x1 = 3.4, z0 = z, z1 = z + 10.
 // ---------- world ----------
 function town3(c, t, opt = {}) { SKIP = opt.skip || null; sky3(c, t, opt); ground3(c, opt);
   for (const h of HOUSES) bhouse3(c, h); for (let i = 0; i < LAMPS.length; i++) lamp3(c, i); for (const [x, z] of PALMS) if (Math.abs(z - c.z) < 150) palm3(c, x, z, 0.85);
-  for (const [x, z, s] of TREES) { if (Math.abs(z - c.z) > 200) continue; tree3(c, x, z, s); } church3(c);
+  for (const [x, z, s] of TREES) { if (Math.abs(z - c.z) > 200) continue; tree3(c, x, z, s); } church3(c); nature3(c, t); strings3(c, t); lanterns3(c, t); if (!SKIP) fireflies3(c, t);
   if (!SKIP) ambientVFX(c, t); if (opt.people) opt.people(c); dlFlush(); if (opt.fog !== false) fogLayer(c, t, opt.fogA ?? 0.55); }
 // ground mist (night) / floating sun dust (dawn): world-anchored emitters on a grid near the camera (distance culled)
 function ambientVFX(c, t) { const z0 = Math.floor(c.z / 8) * 8;
@@ -169,6 +169,7 @@ function ambientVFX(c, t) { const z0 = Math.floor(c.z / 8) * 8;
   else for (let zz = z0 - 8; zz <= z0 + 24; zz += 8) emit3(c, t, { seed: 600 + zz, at: [c.x * 0.3, 1.5, zz], shape: 'box', ext: [4, 1.3, 4], rate: 16, life: [4, 6], speed: [0.02, 0.06], dir: [0.3, 1, 0.2], spread: 1.2, wobble: 0.16, wfreq: 0.6, size: 0.011, alpha: [[0, 0], [0.3, 0.6], [0.7, 0.6], [1, 0]], col: '255,228,185', add: 1, kind: 'spark', cull: 22 }); }
 // lights for a camera: lamps within range + extras
 function setLights(c, extra = []) { LIGHTS = []; if (ENV.mode === 'night') { for (let i = 0; i < LAMPS.length; i++) { const [x, z] = LAMPS[i], on = LAMPOFF(i); if (on < 0.05 || Math.abs(z - c.z) > 70) continue; LIGHTS.push({ p: [x + (x > 0 ? -0.55 : 0.55), 3.2, z], col: [1.0, 0.68, 0.36], r: 11, i: 1.25 * on }); } }
+  if (ENV.mode === 'night') for (const s of STRINGS) { if (Math.abs(s.z - c.z) > 40) continue; LIGHTS.push({ p: catPt(s, 0.5), col: [1, 0.66, 0.38], r: 7, i: 0.45 }); }
   if (ENV.mode === 'night') for (const h of HOUSES) { if (h.dead || h.id === SKIP || !houseLit(h)) continue; for (let i = 0; i < h.win.length; i++) { const wz = winZ(h, i); if (Math.abs(wz - c.z) > 30) continue; LIGHTS.push({ p: [h.side * (HX0 - 0.4), 1.8, wz], col: [1, 0.62, 0.3], r: 3.5, i: 0.45 + 0.6 * WINOPEN(h, i) }); } }
   if (ENV.mode === 'night' && !PEDRO_H.dark && Math.abs(c.z - 41) < 40) LIGHTS.push({ p: [HX0 - 0.35, 2.55, doorZ(PEDRO_H) + 1.0], col: [1, 0.66, 0.36], r: 7, i: 1.3 });
   for (const e of extra) LIGHTS.push(e); }

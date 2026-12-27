@@ -6,7 +6,7 @@ const M = (() => { const o = {}; o.streetT = LT('a2') - 0.08; o.seeT = WD('a2', 
   o.pedroT = LT('d1') - 0.25; o.laughT = WD('d1', 'laughed'); o.outT = LT('d3') - 0.1; o.mornT = LT('d4') - 0.25; o.hatT = LT('d5') - 0.1; o.ignT = LT('d6') - 0.15; o.hereT = WD('d6', 'here');
   o.bedT = LT('e1') - 0.3; o.heardT = WD('e1', 'heard'); o.farT = LT('e2') - 0.1; o.winS = LT('e3') - 0.15; o.bonesT = WD('e4', 'bones'); o.eyesT = LT('e5') - 0.1; o.shutT = WD('e5', 'shut');
   o.door1 = LT('f1') - 0.15; o.stopT = WD('f1', 'stopped'); o.doorOut = WD('f1', 'and') - 0.1; o.countT = LT('f2') - 0.12; o.c1 = WD('f2', 'one'); o.c2 = WD('f2', 'two'); o.c3 = WD('f2', 'three'); o.faceT = LT('f3') - 0.12; o.lateT = WD('f3', 'late');
-  o.dogT = LT('g1') - 0.1; o.barkT = WD('g1', 'barking'); o.stopC = WD('g1', 'stopped'); o.sunT = LT('g2') - 0.2; o.openT = WD('g2', 'opened'); o.stillT = WD('g2', 'still'); o.postT2 = LT('g3') - 0.15; o.newT = WD('g3', 'new'); o.meT = LT('g4') - 0.06; o.endT = LE('g4') + 0.65; o.end2 = o.endT + 4.2; o.DUR = o.endT + 8.3; return o; })();
+  o.dogT = LT('g1') - 0.1; o.barkT = WD('g1', 'barking'); o.stopC = WD('g1', 'stopped'); o.sunT = LT('g2') - 0.2; o.openT = WD('g2', 'opened'); o.stillT = WD('g2', 'still'); o.postT2 = LT('g3') - 0.15; o.newT = WD('g3', 'new'); o.meT = LT('g4') - 0.06; o.endT = LE('g4') + 0.65; o.end2 = o.endT + 3.6; o.DUR = o.endT + 6.6; return o; })();
 const DUR = M.DUR;
 const CUTS = [M.streetT, M.busT, M.doorsT, M.postT, M.nobodyT, M.grabT, M.talkT, M.ruleA, M.ruleB, M.pedroT, M.mornT, M.hatT, M.ignT, M.bedT, M.winS, M.door1, M.doorOut, M.countT, M.faceT, M.dogT, M.sunT, M.postT2, M.endT];
 const CAP_IDS = Object.keys(LINES);
