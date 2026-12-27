@@ -12,12 +12,18 @@ const CUTS = [M.streetT, M.busT, M.doorsT, M.postT, M.nobodyT, M.grabT, M.talkT,
 const CAP_IDS = Object.keys(LINES);
 // ---------- cast ----------
 const HEROL = Object.assign({}, HERO_LOOK);
-const OLDL = { shirt: '#b89a6a', arm: '#a88a5a', pants: '#4a3a2a', skin: '#c99a6a', hair: '#cfcfcf', beard: '#efefef', face: 'old', h: 0.95 };
-const PEDRO = { shirt: '#3c9a5a', pants: '#2a3048', skin: '#d2a06e', hair: '#2a1c14', hat: '#d9b86a', face: 'laugh' };
-const FOLK = [{ shirt: '#8a4ab0', pants: '#2a2a3a', skin: '#e0b080', hair: '#141414', face: 'worried' }, { shirt: '#c04a3a', pants: '#3a3020', skin: '#a87850', hair: '#3a2a1e', face: 'worried' }, { shirt: '#3aa0a0', pants: '#24324f', skin: '#f0c8a0', hair: '#b88a3a', face: 'worried', h: 0.9 }];
-const pack = (hL, hR, fw, rt, S) => {}; // hero backpack drawn by heroB
-function heroB(c, x, z, yaw, pose = {}, look = {}) { const L = Object.assign({}, HEROL, look); const r = blox(c, x, z, yaw, L, pose); const S = r.S, b = add3(add3([x, S * 1.5 + (pose.walk != null ? Math.abs(Math.cos(pose.walk)) * 0.05 * S : 0), z], mul3(r.fw, -0.36 * S)), [0, 0, 0]);
-  obox(c, b, mul3(r.rt, 0.3 * S), [0, 0.36 * S, 0], mul3(r.fw, 0.14 * S), { side: '#3a5a2a', top: '#4a6a34' }); blob3(c, x, z, 0.5); return r; }
+const OLDL = { shirt: '#6a5a48', sleeve: 'long', pants: '#4a3a2a', shoes: '#5a3a22', skin: '#c99a6a', hair: '#d8d8d8', hairStyle: 'flat', beard: '#efefef', mustache: '#efefef', poncho: '#c9b48a', face: 'old', h: 0.95 };
+const PEDRO = { shirt: '#3c9a5a', top: 'buttons', pants: '#2a3048', shoes: '#3a2416', skin: '#d2a06e', hair: '#2a1c14', hat: { type: 'straw', col: '#d9b86a' }, mustache: '#2a1c14', face: 'laugh' };
+// procedural townsfolk: every one different (outfit, hair, hat, accessories)
+function genFolk(seed, base = {}) { const R = rng(seed * 7919 + 13), pick = a => a[Math.floor(R() * a.length)];
+  const skins = ['#f0c8a0', '#e8b98a', '#d2a06e', '#c99a6a', '#a87850', '#8a5a3a', '#f4d4b4'], hairs = ['#141414', '#2a1c14', '#5a3a22', '#b88a3a', '#8a3a1a', '#d8d8d8'];
+  const shirts = ['#c04a3a', '#3aa0a0', '#8a4ab0', '#e0b040', '#4a7ac0', '#f2ede0', '#5aa05a', '#d06a8a', '#2f3a5a', '#e07a2a'], pantsC = ['#2a2a3a', '#3a3020', '#24324f', '#5a4a3a', '#6a6a6a', '#2f4a2f', '#e8e0c8'];
+  const L = { skin: pick(skins), hair: pick(hairs), hairStyle: pick(['flat', 'side', 'long', 'bun', 'spiky', 'afro', 'flat']), shirt: pick(shirts), pants: pick(pantsC), shoes: pick(['#2a2a2a', '#5a3a22', '#e8e8ec', '#8a2a2a']), sleeve: pick(['short', 'long', 'short', 'none']),
+    top: pick([null, 'stripes', 'plaid', 'buttons', 'overalls', 'dress', null]), top2: pick(['rgba(255,255,255,0.7)', 'rgba(20,20,30,0.45)', '#3a5a8a']), face: 'worried' };
+  const acc = R(); if (acc < 0.3) L.hat = { type: pick(['cap', 'beanie', 'straw', 'bandana']), col: pick(['#c04a3a', '#2f3a5a', '#d9b86a', '#3a6a4a', '#e8e0c8']) }; else if (acc < 0.45) L.glasses = true; else if (acc < 0.6) L.scarf = pick(['#c04a3a', '#e0b040', '#3aa0a0']);
+  if (L.hairStyle === 'long' && R() < 0.6) L.skirt = pick(['#8a4ab0', '#c04a3a', '#3a5a8a', '#e0b040']); if (R() < 0.25) L.mustache = L.hair; return Object.assign(L, base); }
+const FOLK = [genFolk(1, { face: 'worried' }), genFolk(2, { face: 'worried' }), genFolk(3, { face: 'worried', h: 0.92 })];
+function heroB(c, x, z, yaw, pose = {}, look = {}) { const L = Object.assign({}, HEROL, look); const r = blox(c, x, z, yaw, L, pose); blob3(c, x, z, 0.5); return r; }
 function oldB(c, x, z, yaw, pose = {}, lanternOn = 1) { const r = blox(c, x, z, yaw, OLDL, pose, { hold: (hL, hR) => { const p = add3(hL, [0, -0.25, 0]); blk(c, p[0] - 0.13, p[1] - 0.18, p[2] - 0.13, p[0] + 0.13, p[1] + 0.18, p[2] + 0.13, { side: '#ffd890', top: '#2a2a2a' }, { emis: 0.45 * lanternOn }); blk(c, p[0] - 0.02, p[1] + 0.18, p[2] - 0.02, p[0] + 0.02, hL[1], p[2] + 0.02, '#222'); emis3b(c, p, 0.8, '255,180,90', 0.4 * lanternOn); } }); blob3(c, x, z, 0.45); return r; }
 // glowing whistle notes (3D sprites)
 function wnotes3(c, t, p0, dir, a = 1, n = 6, sc = 1, spread = 1) { for (let i = 0; i < n; i++) { const k = ((t * 0.35 + i / n) % 1), p = add3(p0, [dir[0] * k * 4 + Math.sin(t * 2 + i * 2) * 0.4 * spread, dir[1] * k * 4 + Math.sin(t * 3 + i) * 0.25 + i * 0.15, dir[2] * k * 4 + Math.cos(t * 1.7 + i) * 0.4 * spread]);
@@ -27,8 +33,8 @@ function wnotes3(c, t, p0, dir, a = 1, n = 6, sc = 1, spread = 1) { for (let i =
 const RM = { x0: -11.3, x1: -5.75, z0: 34.3, z1: 45.7, y1: 3.4, wz0: 40.6, wz1: 42.2, wy0: 1.1, wy1: 2.6, dz0: 36.4, dz1: 37.6, dy: 2.3 };
 const BED = { x0: -11.25, x1: -9.75, z0: 37.9, z1: 40.5 };
 let SIL = null; // {z, walk, x} silbón outside (for window shadow)
-function silOcc(y, z) { if (!SIL) return false; const S = 2.1 * 0.7, wd = 0.62, zs = SIL.z; if (y < S) { const sw = SIL.walk != null ? Math.sin(SIL.walk) * 0.45 * 0.7 : 0; for (const ph of [1, -1]) { const zl = zs + Math.sin(ph * sw) * (S - y) * 0.9; if (Math.abs(z - zl) < 0.15 * S) return true; } return false; }
-  if (y < 2 * S) return Math.abs(z - zs) < 0.22 * S || (SIL.sack && Math.abs(z - (zs - 0.05)) < 0.3 * S && y < 1.5 * S && y > 0.75 * S); if (y < 2.62 * S) return Math.abs(z - zs) < 0.3 * S; if (y < 2.75 * S) return Math.abs(z - zs) < 0.78 * S; return false; }
+function silOcc(y, z) { if (!SIL) return false; const zs = SIL.z; if (y < 1.0) { const sw = SIL.walk != null ? Math.sin(SIL.walk) * 0.42 : 0; for (const ph of [1, -1]) { const zl = zs + Math.sin(ph * sw) * (1.95 - y) * 0.9; if (Math.abs(z - zl) < 0.07) return true; } return false; }
+  if (y < 3.0) return Math.abs(z - zs) < 0.3 || (SIL.sack && y > 0.9 && y < 1.8 && Math.abs(z - zs + 0.1) < 0.26); if (y < 3.35) return Math.abs(z - zs) < 0.14; if (y < 3.45) return Math.abs(z - zs) < 0.5; return false; }
 function room3(c, t, o = {}) { const k0 = ENV.key; ENV.key = ENV.key.map(v => v * 0.18); const day = ENV.mode !== 'night';
   const wall = day ? '#e8dcc4' : '#cfc6b4', W0 = (pts, n, col) => { const d = 1e5; dlAdd(d + Math.random() * 1e-3, () => poly3(c, pts, fogged(shadeRGB(col, n, pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length, s[2] + p[2] / pts.length], [0, 0, 0])), 2), 'rgba(0,0,0,0.25)', 1.2)); };
   const { x0, x1, z0, z1, y1, wz0, wz1, wy0, wy1 } = RM;
@@ -77,8 +83,8 @@ const night = () => { setEnv('night'); LAMPOFF = () => 1; WINOPEN = () => 0; DOO
 const dawn = (k = 0.25) => { setEnv('dawn', k); LAMPOFF = () => 0; WINOPEN = () => 0; DOOROPEN = () => 0; PORCH_HAT = false; NEWPOSTER = 0; PEDROPOST = 1; SIL = null; PEDRO_H.dark = true; };
 function shoot(c, t, opt = {}) { lastCam = c; setLights(c, opt.lights || []); town3(c, t, opt); }
 function sOpen(t) { night(); const u = seg(t, 0, M.streetT); const c = C3([0.5, lerp(17, 9, ease(u)), lerp(-22, -9, ease(u))], [0, lerp(2, 3.5, u), 70], 1050); shoot(c, t, { people: c => {} }); }
-function sStreet(t) { night(); const k = t - M.streetT, gone = t > M.goneT + 0.25; LAMPOFF = i => { const [x, z] = LAMPS[i]; if (z < 50 || z > 68) return 1; const f = t > M.goneT - 0.2 && t < M.goneT + 0.25 ? (Math.sin(t * 90) > 0 ? 1 : 0.1) : gone ? 0 : 1; return f; };
-  const c = C3([0.4, 1.5, lerp(26, 34, ease(k / 3.6))], [0, 2.4, 60], lerp(1250, 1500, ease(k / 3.6))); shoot(c, t, { fogA: 0.3, lights: [{ p: [0.2, 6, 64], col: [0.5, 0.6, 0.9], r: 9, i: 1.4 }], people: c => { if (!gone) { silbonBlox(c, 0.2, 60, Math.PI, t, { glow: 2.2 }); blob3(c, 0.2, 60, 0.6); } wnotes3(c, t, [0, 3.5, 57], [0, 0.3, -1], 0.6, 5, 1.5); } }); }
+function sStreet(t) { night(); const k = t - M.streetT, gone = t > M.goneT + 0.25; LAMPOFF = i => { const [x, z] = LAMPS[i]; if (z < 42 || z > 58) return 1; const f = t > M.goneT - 0.2 && t < M.goneT + 0.25 ? (Math.sin(t * 90) > 0 ? 1 : 0.1) : gone ? 0 : 1; return f; };
+  const c = C3([0.4, 1.5, lerp(26, 34, ease(k / 3.6))], [0, 2.2, 50], lerp(1700, 2000, ease(k / 3.6))); shoot(c, t, { fogA: 0.3, lights: [{ p: [0.2, 6, 54], col: [0.5, 0.6, 0.9], r: 9, i: 1.4 }], people: c => { if (!gone) { silbonBlox(c, 0.2, 50, Math.PI, t, { glow: 2.2 }); blob3(c, 0.2, 50, 0.6); } wnotes3(c, t, [0, 3.5, 47], [0, 0.3, -1], 0.6, 5, 1.5); } }); }
 function sBus(t) { night(); const k = t - M.busT; const bz = 7 + k * k * 1.6 + k * 1.0; const c = C3([2.3, 1.7, -2.4 + k * 0.15], [3.7, 1.75, 20], 1050);
   shoot(c, t, { people: c => { bus3(c, bz, 1); heroB(c, 4.5, 2.4, -0.2, { head: 0.45 * Math.sin(k * 0.9) }); } }); }
 function sDoors(t) { night(); const k = t - M.doorsT, z = 10 + k * 1.9, ph = k * 8.5; WINOPEN = (h, i) => { if (h.side < 0) return 0; const zz = winZ(h, i); if (zz < z + 2 || zz > z + 18) return 0; const tt = M.winT + 0.2 + (zz - z) * 0.03; return t < tt ? 1 : 1 - ease(seg(t, tt, tt + 0.12)); };
@@ -122,7 +128,7 @@ function sBed(t) { night(); const k = t - M.bedT, wide = ease(seg(t, M.farT, M.f
 const SILP = (t) => { const u = clamp((t - M.winS) / 2.6); return [-4.45, lerp(49, 41.4, u), u < 1 ? (t - M.winS) * 6.2 : null]; };
 function povBed(t, yaw, f = 900, up = 0) { return C3([-10.3, 1.12 + up, 39.9], [-5.7, 1.45 + up * 0.5, 39.9 + Math.tan(yaw) * 4.6], f); }
 // he walks past, stops (bones rattle), turns to the window and bends down to look in
-function silWin(c, t) { const [sx0, sz, wk] = SILP(t), turn = ease(seg(t, M.bonesT + 0.55, M.bonesT + 1.0)), bend = ease(seg(t, M.bonesT + 0.85, M.eyesT + 0.1)), sx = lerp(sx0, -3.35, turn), rattle = t > M.bonesT && t < M.bonesT + 1.2 ? Math.sin(t * 60) * 0.06 : 0;
+function silWin(c, t) { const [sx0, sz, wk] = SILP(t), turn = ease(seg(t, M.bonesT + 0.55, M.bonesT + 1.0)), bend = ease(seg(t, M.bonesT + 0.85, M.eyesT + 0.1)), sx = lerp(sx0, -3.8, turn), rattle = t > M.bonesT && t < M.bonesT + 1.2 ? Math.sin(t * 60) * 0.06 : 0;
   SIL = bend < 0.2 ? { x: sx, z: sz, walk: wk, sack: true } : null; silbonBlox(c, sx, sz, lerp(Math.PI, -Math.PI / 2, turn), t, { walk: wk, sackHand: true, lean: lerp(0.12, 1.2, bend), armR: [0.15 + rattle, 0.12], glow: 1.3 + 1.5 * bend }); }
 function sWindow(t) { night(); const k = t - M.winS; const c = povBed(t, lerp(0.36, 0.3, ease(k / 4)), lerp(1050, 1200, ease(k / 4.4))); inside(c, t, {}, c => silWin(c, t)); }
 function sEyes(t) { night(); const c = povBed(t, 0.3, lerp(1200, 1300, ease(seg(t, M.eyesT, M.shutT)))); inside(c, t, {}, c => silWin(c, t)); }
@@ -139,13 +145,19 @@ function sDog(t) { night(); const k = t - M.dogT, turn = ease(seg(t, M.stopC, M.
     silbonBlox(c, lerp(-4.75, -3.2, go > 0 ? 1 : 0) * (go > 0 ? 1 : 1), sz, lerp(-Math.PI / 2, go > 0 ? 0 : 0.6, turn), t, { walk: go > 0 ? go * 6 : null, head: lerp(0, 0.9, turn) * (go > 0 ? 0 : 1) }); blob3(c, -4.75, sz, 0.7); if (go > 0.2) wnotes3(c, t, [-4.5, 3.5, sz], [0, 0.3, 1], 0.6, 5, 1.2); } }); }
 function sSun(t) { dawn(0.55); const k = t - M.sunT, up = ease(seg(t, M.stillT - 0.4, M.stillT + 0.6)) * 0.45; const c = povBed(t, lerp(0.15, 0.32, ease(k / 3.5)), 950, up); inside(c, t, { candle: false }, c => {}); }
 function sPoster(t) { dawn(0.6); const k = t - M.postT2, me = ease(seg(t, M.meT, M.meT + 0.2)); NEWPOSTER = 1; const np = newPosterPos(), arrive = ease(seg(t, M.postT2, M.newT + 0.15));
-  const c = C3([lerp(-3.0, -3.6, arrive) + me * 1.6, lerp(2.1, np[1], arrive), lerp(19.0, np[2] - 0.4, arrive)], [lerp(-5.6, np[0], arrive), lerp(2.2, np[1], arrive), lerp(21.5, np[2], arrive)], lerp(1100, 1500, arrive) * (1 + me * 0.45)); shoot(c, t, { fogA: 0.4 }); }
+  const c = C3([lerp(-3.0, -3.6, arrive) + me * 1.6, lerp(2.1, np[1], arrive), lerp(19.0, np[2] - 0.4, arrive)], [lerp(-5.6, np[0], arrive), lerp(2.2, np[1], arrive), lerp(21.5, np[2], arrive)], lerp(1100, 1700, arrive) * (1 + me * 0.6)); shoot(c, t, { fogA: 0.4 }); }
 function sEnd(t) { night(); const k = t - M.endT; const c = C3([0, 26 - k * 0.6, -40 + k * 1.2], [0, 4, 80], 1050); shoot(c, t); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, W, H); }
 const SHOTS = [[0, sOpen], [M.streetT, sStreet], [M.busT, sBus], [M.doorsT, sDoors], [M.postT, sPosters], [M.nobodyT, sNobody], [M.grabT, sGrab], [M.talkT, sTalk], [M.ruleA, sRuleA], [M.ruleB, sRuleB], [M.pedroT, sPedro], [M.outT, sOut], [M.mornT, sMorning], [M.hatT, sHat], [M.ignT, sIgnore],
   [M.bedT, sBed], [M.winS, sWindow], [M.eyesT, sEyes], [M.door1, sDoor1], [M.doorOut, sDoorOut], [M.countT, sCount], [M.faceT, sFace], [M.dogT, sDog], [M.sunT, sSun], [M.postT2, sPoster], [M.endT, sEnd]];
 function scene(t) { let f = SHOTS[0][1]; for (const [t0, fn] of SHOTS) if (t >= t0) f = fn; CUR = f; CURT = t; dlReset(); f(t); }
 // ---------- post ----------
-function post(t) { const nightS = ENV.mode === 'night'; bloom(nightS ? 0.5 : 0.35, nightS ? 0.55 : 0.68); grade(nightS ? 0.25 : 0.85, 0.2); snap(); ctx.save(); ctx.globalCompositeOperation = 'copy'; ctx.filter = nightS ? 'contrast(1.12) saturate(1.2)' : 'contrast(1.08) saturate(1.15)'; ctx.drawImage(FXC, 0, 0); ctx.restore();
+// eye adaptation: each shot has a scene brightness; after a cut the 'eye' is still adapted to the previous one and settles over ~1 s
+const SHOTLUM = f => [sMorning, sHat, sIgnore, sPoster].includes(f) ? 3.2 : f === sSun ? 2.6 : [sBed, sWindow, sEyes, sDoor1, sCount, sFace].includes(f) ? 0.75 : f === sEnd ? 0.6 : 1;
+function exposure(t) { let i = 0; for (let k = 0; k < SHOTS.length; k++) if (t >= SHOTS[k][0]) i = k; const cur = SHOTLUM(SHOTS[i][1]); let prev = cur, t0 = SHOTS[i][0];
+  if (i > 0) { const pl = SHOTLUM(SHOTS[i - 1][1]), pt = SHOTS[i - 1][0], pa = i > 1 ? SHOTLUM(SHOTS[i - 2][1]) : pl; prev = pl + (pa - pl) * Math.exp(-(t0 - pt) / 0.9); }
+  let ad = cur + (prev - cur) * Math.exp(-(t - t0) / 0.9); if (CUR === sSun) { const o = seg(t, M.sunT + 0.3, M.openT + 0.5); ad = lerp(0.75, ad, ease(o)) ; }
+  return clamp(Math.pow(cur / ad, 0.6), 0.45, 2.1); }
+function post(t) { const nightS = ENV.mode === 'night'; const E = exposure(t); bloom((nightS ? 0.5 : 0.35) * Math.max(1, E), (nightS ? 0.55 : 0.68) / Math.max(1, Math.sqrt(E))); grade(nightS ? 0.25 : 0.85, 0.2); snap(); ctx.save(); ctx.globalCompositeOperation = 'copy'; ctx.filter = (nightS ? 'contrast(1.12) saturate(1.2)' : 'contrast(1.08) saturate(1.15)') + ` brightness(${E.toFixed(3)})`; ctx.drawImage(FXC, 0, 0); ctx.restore();
   for (const c of CUTS) { const d = t - c; if (d >= 0 && d < 0.2) zoomBlur((1 - d / 0.2) * 0.05); }
   for (const [s, a] of [[M.seeT, 8], [M.nextT, 12], [M.meT, 14], [M.farT, 6], [M.stopT, 5]]) { const d = t - s; if (d >= 0 && d < 0.5) chroma(a * Math.exp(-d * 7)); }
   for (const s of [M.nextT, M.meT]) { const d = t - s; if (d >= 0 && d < 0.3) glitch(t, 1 - d / 0.3); }

@@ -2,19 +2,20 @@
 // ---------- environment / lighting ----------
 let ENV = null;
 function setEnv(mode, k = 0) { // mode: 'night' | 'dawn' | 'day'
-  const night = { amb: [0.25, 0.29, 0.47], key: [0.55, 0.62, 0.9], dir: norm3([0.55, 0.62, 0.42]), fog: [18, 24, 44], sky0: [6, 9, 22], sky1: [24, 34, 64], moon: 1, stars: 1 };
+  const night = { amb: [0.25, 0.29, 0.47], key: [0.55, 0.62, 0.9], dir: norm3([0.55, 0.62, 0.42]), fog: [36, 46, 76], sky0: [6, 9, 22], sky1: [24, 34, 64], moon: 1, stars: 1 };
   const dawn = { amb: [0.42, 0.37, 0.42], key: [0.95, 0.62, 0.4], dir: norm3([-0.6, 0.34, 0.7]), fog: [190, 140, 120], sky0: [70, 90, 150], sky1: [250, 170, 120], moon: 0, stars: 0 };
   const day = { amb: [0.48, 0.5, 0.58], key: [0.85, 0.78, 0.66], dir: norm3([-0.5, 0.6, 0.6]), fog: [175, 195, 215], sky0: [95, 150, 220], sky1: [200, 220, 235], moon: 0, stars: 0 };
   const A = { night, dawn, day }[mode], B = k > 0 ? { night: dawn, dawn: day, day }[mode] : A, mix = (a, b) => Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], k)) : lerp(a, b, k);
   ENV = {}; for (const key in A) ENV[key] = mix(A[key], B[key]); ENV.dir = norm3(ENV.dir); ENV.mode = mode;
-  FOG = { col: ENV.fog.map(Math.round), near: mode === 'night' ? 18 : 40, far: mode === 'night' ? 120 : 260, max: mode === 'night' ? 0.85 : 0.55 }; }
+  FOG = { col: ENV.fog.map(Math.round), near: mode === 'night' ? 8 : 25, far: mode === 'night' ? 85 : 200, max: mode === 'night' ? 0.92 : 0.7 }; }
 function norm3(v) { const l = Math.hypot(...v); return v.map(a => a / l); }
 let LIGHTS = []; // {p:[x,y,z], col:[r,g,b], r: radius, i: intensity}
 function shadeRGB(base, n, p, emis = 0) { const b = hex(base).map(v => v / 255); const nd = Math.max(0, n[0] * ENV.dir[0] + n[1] * ENV.dir[1] + n[2] * ENV.dir[2]);
   const L = [0, 1, 2].map(i => ENV.amb[i] * (0.8 + 0.25 * n[1]) + ENV.key[i] * nd * 0.75);
   for (const l of LIGHTS) { const dx = l.p[0] - p[0], dy = l.p[1] - p[1], dz = l.p[2] - p[2], dd = Math.hypot(dx, dy, dz); if (dd > l.r) continue; const ndl = Math.max(0, (n[0] * dx + n[1] * dy + n[2] * dz) / dd) * 0.75 + 0.25, f = (1 - dd / l.r) ** 2 * l.i * ndl; for (let i = 0; i < 3; i++) L[i] += l.col[i] * f; }
   return b.map((v, i) => Math.min(255, v * 255 * L[i] + emis * 255)); }
-function fogged(rgb3, d) { const k = clamp((d - FOG.near) / (FOG.far - FOG.near)) * FOG.max; return `rgb(${rgb3.map((v, i) => Math.round(lerp(v, FOG.col[i], k))).join(',')})`; }
+function fogK2(d) { const u = clamp((d - FOG.near) / (FOG.far - FOG.near)); return (1 - Math.exp(-u * 2.6)) / (1 - Math.exp(-2.6)) * FOG.max; }
+function fogged(rgb3, d) { const k = fogK2(d); return `rgb(${rgb3.map((v, i) => Math.round(lerp(v, FOG.col[i], k))).join(',')})`; }
 // ---------- primitives ----------
 const EDGE = 'rgba(0,0,0,0.28)';
 // axis-aligned block with lighting; col string or {top, side, front, back, left, right}
@@ -39,7 +40,7 @@ function obox(c, o, u, v, w, col, opt = {}) { const cs = typeof col === 'string'
     // decal faces: raw colour + decal, then multiply by the light, then emissive pass, then fog
     poly3(c, f[1], f[2], null); decal(c, f[1], dc, d, 'base'); const lw = shadeRGB('#ffffff', n, fc).map(v => Math.round(Math.min(255, v)));
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; poly3(c, f[1], `rgb(${lw.join(',')})`, null); ctx.restore(); decal(c, f[1], dc, d, 'emis');
-    const k = clamp((d - FOG.near) / (FOG.far - FOG.near)) * FOG.max; if (k > 0.01) { ctx.save(); ctx.globalAlpha = k; poly3(c, f[1], `rgb(${FOG.col.join(',')})`, null); ctx.restore(); } poly3(c, f[1], null, opt.edge ?? EDGE, opt.lw ?? 1.2); } }); }
+    const k = fogK2(d); if (k > 0.01) { ctx.save(); ctx.globalAlpha = k; poly3(c, f[1], `rgb(${FOG.col.join(',')})`, null); ctx.restore(); } poly3(c, f[1], null, opt.edge ?? EDGE, opt.lw ?? 1.2); } }); }
 // draw fn(ctx) in a 100x100 box mapped (affinely) onto a projected quad [bl, br, tr, tl]
 function decal(c, q4, fn, d, pass = 'base') { if (pass === 'emis' && fn.length === 0) return;
   const [bl, br, tr, tl] = q4, W3 = (x, y) => [0, 1, 2].map(i => tl[i] + (tr[i] - tl[i]) * x / 100 + (bl[i] - tl[i]) * y / 100);
@@ -130,3 +131,11 @@ function sackDecal() { ctx.strokeStyle = 'rgba(30,20,10,0.6)'; ctx.lineWidth = 3
   ctx.fillStyle = '#e8e0c8'; ctx.fillRect(70, 8, 8, 18); ctx.fillRect(66, 6, 16, 6); }
 
 function glassesD() { ctx.save(); ctx.strokeStyle = '#141414'; ctx.lineWidth = 4.5; ctx.strokeRect(19, 30, 28, 24); ctx.strokeRect(53, 30, 28, 24); ctx.beginPath(); ctx.moveTo(47, 40); ctx.lineTo(53, 40); ctx.stroke(); ctx.fillStyle = 'rgba(190,220,255,0.18)'; ctx.fillRect(19, 30, 28, 24); ctx.fillRect(53, 30, 28, 24); ctx.restore(); }
+
+// emissive light pool on the ground (additive, perspective-correct ellipse via 3 projected points)
+function pool3(c, p, r, col, a, bias = 0) { if (a <= 0.01) return; const d = depth(c, p); if (d < 0.5) return; dlAdd(1e6 - 0.8 + d * 1e-7 + bias, () => { const o = P(c, [p[0], 0.17, p[2]]), ax = P(c, [p[0] + r, 0.17, p[2]]), az = P(c, [p[0], 0.17, p[2] + r]); if (!o || !ax || !az) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.transform(ax[0] - o[0], ax[1] - o[1], az[0] - o[0], az[1] - o[1], o[0], o[1]); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.5, `rgba(${col},${a * 0.35})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); }); }
+// volumetric light cone from an emissive lamp down to the ground (fades with depth fog)
+function cone3(c, p, r, col, a) { const d = depth(c, p); if (d < 0.6) return; dlAdd(d - 0.35, () => { const top = P(c, p), N = 10, pts = []; if (!top) return; for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2, q = P(c, [p[0] + Math.cos(t) * r, 0.15, p[2] + Math.sin(t) * r]); if (q) pts.push(q); } if (pts.length < 3) return;
+  let mx = Infinity, Mx = -Infinity, my = -Infinity; for (const q of pts) { mx = Math.min(mx, q[0]); Mx = Math.max(Mx, q[0]); my = Math.max(my, q[1]); } const k = 1 - fogK2(d);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, top[1], 0, my); g.addColorStop(0, `rgba(${col},${a * k})`); g.addColorStop(1, `rgba(${col},${a * 0.25 * k})`); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(top[0] - 4, top[1]); ctx.lineTo(top[0] + 4, top[1]); ctx.lineTo(Mx, my - (my - top[1]) * 0.02); ctx.lineTo(mx, my - (my - top[1]) * 0.02); ctx.closePath(); ctx.filter = 'blur(6px)'; ctx.fill(); ctx.restore(); }); }

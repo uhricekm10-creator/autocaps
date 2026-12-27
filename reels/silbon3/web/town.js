@@ -32,7 +32,7 @@ function bhouse3(c, h) { if (h.dead || h.id === SKIP) return; const sd = h.side,
   for (let i = 0; i < 3; i++) { const x0 = sd * (HX0 - 0.6 + i * 1.1), x1 = sd * (HX0 + HD + 0.4), y = h.h + i * 0.32;
     blk(c, Math.min(x0, x1), y, h.z0 - 0.35, Math.max(x0, x1), y + 0.34, h.z1 + 0.35, { top: h.roof, side: shadeHex(h.roof, 0.82), bot: '#6a4a32' }, { bias: 3.6 - i * 0.05 }); }
   // window glow on the street (warm light leaking from shutter slats)
-  if (ENV.mode === 'night' && houseLit(h)) for (let i = 0; i < h.win.length; i++) { const o = WINOPEN(h, i); emis3b(c, [sd * (HX0 - 0.05), 1.7, winZ(h, i)], 1.4 + o * 1.2, '255,170,90', 0.16 + 0.35 * o, -0.1); }
+  if (ENV.mode === 'night' && houseLit(h)) for (let i = 0; i < h.win.length; i++) { const o = WINOPEN(h, i); emis3b(c, [sd * (HX0 - 0.05), 1.7, winZ(h, i)], 1.4 + o * 1.2, '255,170,90', 0.16 + 0.35 * o, -0.1); pool3(c, [sd * (HX0 - 1.2), 0, winZ(h, i)], 1.6 + o, '255,160,80', 0.12 + 0.2 * o); }
   if (h.porch) porch3(c, h); }
 // front-face decal in cm (0,0 = top-left as seen from the street)
 function houseDecal(h, Wc, Hc, pass) { if (pass === 'emis') return houseEmis(h, Wc, Hc); const R = rng(h.seed); ctx.save(); ctx.scale(100 / Wc, 100 / Hc); const sd = h.side, X = f => sd > 0 ? (1 - f) * Wc : f * Wc; // decal x runs along -z on the right side, +z on the left
@@ -60,7 +60,7 @@ function houseEmis(h, Wc, Hc) { if (ENV.mode !== 'night' || !houseLit(h)) return
   if (h.id === 'hero') { } ctx.restore(); }
 // ---------- missing posters ----------
 const PEOPLE = [['#d2a06e', '#2a1c14', '#3c7ac0'], ['#e8b98a', '#5a3a22', '#c04a3a'], ['#c99a6a', '#141414', '#5aa05a'], ['#f0c8a0', '#b88a3a', '#8a4ab0'], ['#a87850', '#141414', '#d0a030'], ['#e0b080', '#3a2a1e', '#3aa0a0'], ['#d8a878', '#202020', '#e07a2a'], ['#bf8f62', '#6a4a2a', '#4a5ab0']];
-const HERO_LOOK = { shirt: '#e07a2a', pants: '#2f3a5a', skin: '#e8b98a', hair: '#3a2a1e', glasses: true, face: 'calm' };
+const HERO_LOOK = { shirt: '#e07a2a', top: 'hoodie', sleeve: 'long', pants: '#2f3a5a', shoes: '#e8e8ec', skin: '#e8b98a', hair: '#3a2a1e', hairStyle: 'side', glasses: true, pack: '#3a5a2a', face: 'calm' };
 let NEWPOSTER = 0, PEDROPOST = 0; // 0..1 visibility of the hero's poster
 function posterArt(look, fresh, R, name) { // 60 x 80 cm poster drawn at origin
   ctx.fillStyle = fresh ? '#fbfaf4' : ['#efe2c0', '#e8d8b0', '#f0e6cc'][Math.floor(R() * 3)]; ctx.fillRect(0, 0, 60, 80);
@@ -91,7 +91,7 @@ function porch3(c, h) { const sd = h.side, x0 = sd * (HX0 - 2.2), x1 = sd * HX0,
   blk(c, X0 - 0.2, 3.2, z0 - 0.2, X1, 3.45, z1 + 0.2, { top: '#b2502e', side: '#8a3a22' }, { bias: 0.4 });
   // porch lantern
   const lp = [sd * (HX0 - 0.35), 2.55, doorZ(h) + 1.0]; blk(c, lp[0] - 0.14, lp[1] - 0.2, lp[2] - 0.14, lp[0] + 0.14, lp[1] + 0.2, lp[2] + 0.14, '#ffcf7a', { emis: ENV.mode === 'night' && !h.dark ? 0.6 : 0.1, bias: -0.1 });
-  if (ENV.mode === 'night' && !h.dark) emis3b(c, lp, 1.3, '255,180,90', 0.55);
+  if (ENV.mode === 'night' && !h.dark) { emis3b(c, lp, 1.3, '255,180,90', 0.55); pool3(c, [lp[0] - sd * 1.2, 0, lp[2]], 2.6, '255,170,90', 0.25); }
   // a rocking chair
   const cz = z0 + 1.4, cxx = sd * (HX0 - 1.2); blk(c, cxx - 0.35, 0.3, cz - 0.3, cxx + 0.35, 0.75, cz + 0.3, '#4a3320', { bias: 0.2 }); blk(c, cxx + sd * 0.25 - 0.08, 0.75, cz - 0.3, cxx + sd * 0.25 + 0.08, 1.5, cz + 0.3, '#4a3320', { bias: 0.25 });
   if (PORCH_HAT) { const hp = [sd * (HX0 - 0.9), 0.33, doorZ(h) - 0.9]; hatBlox(c, hp, norm3([1, 0, 0.3]), norm3([-0.3, 0, 1]), 0.7, '#d9b86a'); } }
@@ -102,7 +102,7 @@ function lamp3(c, i) { const [x, z] = LAMPS[i], on = LAMPOFF(i) * (ENV.mode === 
   blk(c, x - 0.1, 0, z - 0.1, x + 0.1, 3.6, z + 0.1, '#2a2a30', { edge: 'rgba(0,0,0,0.4)' }); const ax = x > 0 ? -0.55 : 0.55;
   blk(c, Math.min(x, x + ax) - 0.05, 3.5, z - 0.06, Math.max(x, x + ax) + 0.05, 3.62, z + 0.06, '#2a2a30');
   blk(c, x + ax - 0.22, 3.0, z - 0.22, x + ax + 0.22, 3.5, z + 0.22, { side: on > 0.1 ? '#ffe2a0' : '#6a6a6a', top: '#2a2a30' }, { emis: on * 0.8, bias: -0.05 });
-  if (on > 0.05) emis3b(c, [x + ax, 3.25, z], 2.2, '255,190,110', 0.55 * on); }
+  if (on > 0.05) { emis3b(c, [x + ax, 3.25, z], 2.2, '255,190,110', 0.55 * on); pool3(c, [x + ax, 0, z], 3.4, '255,170,90', 0.3 * on); if (Math.abs(z - c.z) < 45) cone3(c, [x + ax, 3.0, z], 1.6, '255,190,120', 0.07 * on); } }
 function palm3(c, x, z, s = 1) { for (let i = 0; i < 6; i++) { const y = i * 1.1 * s, ox = Math.sin(i * 0.5) * 0.25 * s; blk(c, x + ox - 0.22 * s, y, z - 0.22 * s, x + ox + 0.22 * s, y + 1.12 * s, z + 0.22 * s, i % 2 ? '#7a5a3a' : '#6a4c30'); }
   const tx = x + Math.sin(3) * 0.25 * s, ty = 6.6 * s, sw = Math.sin(CURT * 1.3 + x) * 0.04;
   for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3, dx = Math.cos(a), dz = Math.sin(a); obox(c, [tx + dx * 1.3 * s, ty - 0.3 * s, z + dz * 1.3 * s], mul3(norm3([dx, -0.35 - sw, dz]), 1.35 * s), [0, 0.05 * s, 0], mul3([-dz, 0, dx], 0.42 * s), { side: k % 2 ? '#3d7a3a' : '#326a32', top: '#4a8c44' }); }
@@ -126,12 +126,19 @@ function ground3(c, opt = {}) { const R = 160, z0 = Math.floor((c.z - 40) / 2) *
   for (let z = Math.max(-60, z0); z < Math.min(150, z1); z += 2) for (let x = -14; x < 14; x += 2) { const xc = x + 1, zc = z + 1, d = depth(c, [xc, 0, zc]); if (d < -3 || d > 190) continue;
       const ax = Math.abs(xc); let col; if (ax < 4) { const n = hash2(x, z); col = n < 0.5 ? '#8b7556' : n < 0.8 ? '#82694c' : '#937d5c'; } else if (ax < HX0) col = (Math.floor(x / 2) + Math.floor(z / 2)) % 2 ? '#a19a8e' : '#968f84'; else { const n = hash2(x + 3, z); col = n < 0.6 ? '#4f6a36' : '#587540'; }
       const y = ax >= 4 && ax < HX0 ? 0.14 : 0; const p = [[x, y, z], [x + 2, y, z], [x + 2, y, z + 2], [x, y, z + 2]];
+      if (ax < 4 && d < 24) { cobbles(c, x, z, d); continue; }
       dlAdd(1e6 + d, () => poly3(c, p, fogged(shadeRGB(col, [0, 1, 0], [xc, 0, zc]), d), d < 30 ? 'rgba(0,0,0,0.12)' : null, 1)); }
   // curbs
   for (const sd of [-1, 1]) { const x = sd * 4; const d = depth(c, [x, 0.07, c.z + 20]); dlAdd(1e6 - 0.5 + Math.max(0, d) * 1e-6, () => { for (let z = Math.max(-60, z0); z < Math.min(150, z1); z += 2) { const dd = depth(c, [x, 0, z + 1]); if (dd < -2 || dd > 190) continue; if ((c.x - x) * sd < 0) continue; poly3(c, [[x, 0, z], [x, 0, z + 2], [x, 0.14, z + 2], [x, 0.14, z]], fogged(shadeRGB('#7d776c', [-sd, 0, 0], [x, 0.07, z + 1]), dd), null); } }); }
   // far fields (big flat quads)
   for (let z = -60; z < 400; z += 30) for (let x = -300; x < 300; x += 30) { if (Math.abs(x + 15) < 15 && z < 150) continue; if (x > -30 && x < 30 && z < 150 && z > -60 && Math.abs(x + 15) < 30) continue; const d = depth(c, [x + 15, 0, z + 15]); if (d < -40 || d > 420) continue;
     const col = hash2(x * 0.1, z * 0.1) < 0.5 ? '#4b6634' : '#526d3a'; dlAdd(1e6 + 500 + d, () => poly3(c, [[x, -0.02, z], [x + 30, -0.02, z], [x + 30, -0.02, z + 30], [x, -0.02, z + 30]], fogged(shadeRGB(col, [0, 1, 0], [x + 15, 0, z + 15]), d), null)); } }
+// procedural cobblestones: jittered grid of rounded stones on a dark mortar bed (2 m tile)
+function cobbles(c, x, z, d) { dlAdd(1e6 + d, () => { const R = rng(Math.floor(x * 131 + z * 7919) >>> 0), lit = shadeRGB('#5e5040', [0, 1, 0], [x + 1, 0, z + 1]); poly3(c, [[x, 0, z], [x + 2, 0, z], [x + 2, 0, z + 2], [x, 0, z + 2]], fogged(lit, d), null);
+  const n = d < 12 ? 8 : 6; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const s = 2 / n, cx = x + (i + 0.5) * s + (j % 2 ? s * 0.3 : 0) + (R() - 0.5) * 0.03, cz = z + (j + 0.5) * s + (R() - 0.5) * 0.03, r = s * (0.44 + R() * 0.04), k = 0.92 + R() * 0.16; if (cx + r > x + 2.05) continue;
+    const pts = []; for (let a = 0; a < 6; a++) { const th = a / 6 * Math.PI * 2 + R() * 0.3, rr = r * (0.85 + R() * 0.2); pts.push([cx + Math.cos(th) * rr, 0.02, Math.min(z + 2, cz + Math.sin(th) * rr)]); }
+    const base = hex(['#8b7556', '#82694c', '#937d5c', '#7a6a58'][Math.floor(R() * 4)]).map(v => v * k), col = '#' + base.map(v => Math.round(Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+    poly3(c, pts, fogged(shadeRGB(col, [0, 1, 0], [cx, 0, cz]), d), null); } }); }
 // blob shadow under a figure
 function blob3(c, x, z, r = 0.55, a = 0.35) { const d = depth(c, [x, 0, z]); if (d < 0.3) return; dlAdd(1e6 - 1 + d * 1e-6, () => { ctx.save(); ctx.globalAlpha = a; poly3(c, [[x - r, 0.16, z - r], [x + r, 0.16, z - r], [x + r, 0.16, z + r], [x - r, 0.16, z + r]], '#000', null); ctx.restore(); }); }
 // ---------- sky ----------
@@ -157,5 +164,6 @@ function town3(c, t, opt = {}) { SKIP = opt.skip || null; sky3(c, t, opt); groun
   if (opt.people) opt.people(c); dlFlush(); if (opt.fog !== false) fogLayer(c, t, opt.fogA ?? 0.55); }
 // lights for a camera: lamps within range + extras
 function setLights(c, extra = []) { LIGHTS = []; if (ENV.mode === 'night') { for (let i = 0; i < LAMPS.length; i++) { const [x, z] = LAMPS[i], on = LAMPOFF(i); if (on < 0.05 || Math.abs(z - c.z) > 70) continue; LIGHTS.push({ p: [x + (x > 0 ? -0.55 : 0.55), 3.2, z], col: [1.0, 0.68, 0.36], r: 11, i: 1.25 * on }); } }
+  if (ENV.mode === 'night') for (const h of HOUSES) { if (h.dead || h.id === SKIP || !houseLit(h)) continue; for (let i = 0; i < h.win.length; i++) { const wz = winZ(h, i); if (Math.abs(wz - c.z) > 30) continue; LIGHTS.push({ p: [h.side * (HX0 - 0.4), 1.8, wz], col: [1, 0.62, 0.3], r: 3.5, i: 0.45 + 0.6 * WINOPEN(h, i) }); } }
   if (ENV.mode === 'night' && !PEDRO_H.dark && Math.abs(c.z - 41) < 40) LIGHTS.push({ p: [HX0 - 0.35, 2.55, doorZ(PEDRO_H) + 1.0], col: [1, 0.66, 0.36], r: 7, i: 1.3 });
   for (const e of extra) LIGHTS.push(e); }
