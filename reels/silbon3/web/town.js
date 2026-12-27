@@ -102,7 +102,8 @@ function lamp3(c, i) { const [x, z] = LAMPS[i], on = LAMPOFF(i) * (ENV.mode === 
   blk(c, x - 0.1, 0, z - 0.1, x + 0.1, 3.6, z + 0.1, '#2a2a30', { edge: 'rgba(0,0,0,0.4)' }); const ax = x > 0 ? -0.55 : 0.55;
   blk(c, Math.min(x, x + ax) - 0.05, 3.5, z - 0.06, Math.max(x, x + ax) + 0.05, 3.62, z + 0.06, '#2a2a30');
   blk(c, x + ax - 0.22, 3.0, z - 0.22, x + ax + 0.22, 3.5, z + 0.22, { side: on > 0.1 ? '#ffe2a0' : '#6a6a6a', top: '#2a2a30' }, { emis: on * 0.8, bias: -0.05 });
-  if (on > 0.05) { emis3b(c, [x + ax, 3.25, z], 2.2, '255,190,110', 0.55 * on); pool3(c, [x + ax, 0, z], 3.4, '255,170,90', 0.3 * on); if (Math.abs(z - c.z) < 45) cone3(c, [x + ax, 3.0, z], 1.6, '255,190,120', 0.07 * on); } }
+  if (on > 0.05) { emis3b(c, [x + ax, 3.25, z], 2.2, '255,190,110', 0.55 * on); pool3(c, [x + ax, 0, z], 3.4, '255,170,90', 0.3 * on); if (Math.abs(z - c.z) < 45) cone3(c, [x + ax, 3.0, z], 1.6, '255,190,120', 0.07 * on);
+    if (!SKIP) emit3(c, CURT, { seed: 91 + i * 17, at: [x + ax, 3.15, z], shape: 'sphere', r: 0.55, rate: 5 * on, life: [1.5, 2.6], speed: [0.2, 0.5], dir: [0, 1, 0], spread: 3, drag: 1.6, wobble: 0.3, wfreq: 2.2, size: 0.028, alpha: [[0, 0], [0.2, 0.95], [0.8, 0.95], [1, 0]], col: '255,225,170', add: 1, kind: 'spark', cull: 24 }); } }
 function palm3(c, x, z, s = 1) { for (let i = 0; i < 6; i++) { const y = i * 1.1 * s, ox = Math.sin(i * 0.5) * 0.25 * s; blk(c, x + ox - 0.22 * s, y, z - 0.22 * s, x + ox + 0.22 * s, y + 1.12 * s, z + 0.22 * s, i % 2 ? '#7a5a3a' : '#6a4c30'); }
   const tx = x + Math.sin(3) * 0.25 * s, ty = 6.6 * s, sw = Math.sin(CURT * 1.3 + x) * 0.04;
   for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3, dx = Math.cos(a), dz = Math.sin(a); obox(c, [tx + dx * 1.3 * s, ty - 0.3 * s, z + dz * 1.3 * s], mul3(norm3([dx, -0.35 - sw, dz]), 1.35 * s), [0, 0.05 * s, 0], mul3([-dz, 0, dx], 0.42 * s), { side: k % 2 ? '#3d7a3a' : '#326a32', top: '#4a8c44' }); }
@@ -161,7 +162,11 @@ function bus3(c, z, lights = 1) { const x0 = 0.6, x1 = 3.4, z0 = z, z1 = z + 10.
 function town3(c, t, opt = {}) { SKIP = opt.skip || null; sky3(c, t, opt); ground3(c, opt);
   for (const h of HOUSES) bhouse3(c, h); for (let i = 0; i < LAMPS.length; i++) lamp3(c, i); for (const [x, z] of PALMS) if (Math.abs(z - c.z) < 150) palm3(c, x, z, 0.85);
   for (const [x, z, s] of TREES) { if (Math.abs(z - c.z) > 200) continue; tree3(c, x, z, s); } church3(c);
-  if (opt.people) opt.people(c); dlFlush(); if (opt.fog !== false) fogLayer(c, t, opt.fogA ?? 0.55); }
+  if (!SKIP) ambientVFX(c, t); if (opt.people) opt.people(c); dlFlush(); if (opt.fog !== false) fogLayer(c, t, opt.fogA ?? 0.55); }
+// ground mist (night) / floating sun dust (dawn): world-anchored emitters on a grid near the camera (distance culled)
+function ambientVFX(c, t) { const z0 = Math.floor(c.z / 8) * 8;
+  if (ENV.mode === 'night') for (let zz = z0 - 8; zz <= z0 + 48; zz += 8) emit3(c, t, { seed: 300 + zz, at: [0, 0.12, zz], shape: 'box', ext: [5.2, 0.05, 4], rate: 0.9, life: [7, 10], speed: [0.08, 0.2], dir: [1, 0.05, 0.3], spread: 0.8, size: [[0, 0.9], [1, 2.0]], squash: 0.6, alpha: [[0, 0], [0.35, 0.15], [1, 0]], col: '120,140,190', kind: 'smoke' });
+  else for (let zz = z0 - 8; zz <= z0 + 24; zz += 8) emit3(c, t, { seed: 600 + zz, at: [c.x * 0.3, 1.5, zz], shape: 'box', ext: [4, 1.3, 4], rate: 16, life: [4, 6], speed: [0.02, 0.06], dir: [0.3, 1, 0.2], spread: 1.2, wobble: 0.16, wfreq: 0.6, size: 0.011, alpha: [[0, 0], [0.3, 0.6], [0.7, 0.6], [1, 0]], col: '255,228,185', add: 1, kind: 'spark', cull: 22 }); }
 // lights for a camera: lamps within range + extras
 function setLights(c, extra = []) { LIGHTS = []; if (ENV.mode === 'night') { for (let i = 0; i < LAMPS.length; i++) { const [x, z] = LAMPS[i], on = LAMPOFF(i); if (on < 0.05 || Math.abs(z - c.z) > 70) continue; LIGHTS.push({ p: [x + (x > 0 ? -0.55 : 0.55), 3.2, z], col: [1.0, 0.68, 0.36], r: 11, i: 1.25 * on }); } }
   if (ENV.mode === 'night') for (const h of HOUSES) { if (h.dead || h.id === SKIP || !houseLit(h)) continue; for (let i = 0; i < h.win.length; i++) { const wz = winZ(h, i); if (Math.abs(wz - c.z) > 30) continue; LIGHTS.push({ p: [h.side * (HX0 - 0.4), 1.8, wz], col: [1, 0.62, 0.3], r: 3.5, i: 0.45 + 0.6 * WINOPEN(h, i) }); } }

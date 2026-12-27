@@ -18,9 +18,14 @@ function tube(c, a, b, ra, rb, col, opt = {}) { const n = opt.n || 7, ax = norm3
   const d = depth(c, m); if (d < NEAR) return; drawFaces(c, faces.filter(f => f.vis), d, Object.assign({ edge: null }, opt)); }
 // ---------- classic avatar ----------
 // look: skin, shirt, sleeve ('short'|'long'|'none'), pants, shoes, hair {style, col}, hat {type, col}, beard, mustache, glasses, top (decal kind), pack, skirt, h
-function blox(c, x, z, yaw, look = {}, pose = {}, opt = {}) { const q = (look.h || 1) * 0.7 * 2.62 / 5.2, y0 = opt.y || 0;
+function blox(c, x, z, yaw, look = {}, pose = {}, opt = {}) { const q = (look.h || 1) * 0.7 * 2.62 / 5.2, tI = typeof CURT === 'number' ? CURT : 0, ph = hashR((look.shirt || '').length * 3.1 + (look.skin || '').charCodeAt(2), (look.hair || '').charCodeAt(3) || 1) * 6.28;
+  const ww = pose.walk != null ? (pose.walkW ?? 1) : 0, idle = 1 - ww * 0.7;   // Idle track sits under Movement/Action tracks
+  if (pose.lookAt) pose = Object.assign({}, pose, { head: (pose.head || 0) + lookYaw(x, z, yaw, pose.lookAt, pose.lookLim || 1.1, pose.lookW ?? 1) });
+  pose = Object.assign({}, pose, { head: (pose.head || 0) + idle * 0.05 * Math.sin(tI * 0.55 + ph) });
+  const y0 = (opt.y || 0) + idle * 0.012 * q * Math.sin(tI * 2.3 + ph);
+  if (pose.walk != null && ww > 0.25 && opt.dust !== false) footDust(c, tI, x, z, yaw, pose.walk, pose.wr || 8, { seed: Math.floor(ph * 50), half: 0.5 * q, col: ENV.mode === 'night' ? '88,92,112' : '190,165,130', a: ENV.mode === 'night' ? 0.3 : 0.22 });
   const fw = rotY([0, 0, 1], yaw), rt = rotY([1, 0, 0], yaw), up = [0, 1, 0];
-  const sw = pose.walk != null ? Math.sin(pose.walk) * (pose.swing ?? 0.6) : 0, bob = pose.walk != null ? Math.abs(Math.cos(pose.walk)) * 0.08 * q : 0;
+  const sw = pose.walk != null ? Math.sin(pose.walk) * (pose.swing ?? 0.6) * ww : 0, bob = pose.walk != null ? Math.abs(Math.cos(pose.walk)) * 0.08 * q * ww : 0;
   const base = [x, y0 + bob, z], P0 = (a, b, e) => add3(base, add3(add3(mul3(rt, a * q), mul3(up, b * q)), mul3(fw, e * q)));
   const ln = pose.lean || 0, tvU = add3(mul3(up, Math.cos(ln)), mul3(fw, Math.sin(ln))), tvF = add3(mul3(fw, Math.cos(ln)), mul3(up, -Math.sin(ln)));
   const hip = P0(0, 2, 0), TP = (a, b, e) => add3(hip, add3(add3(mul3(rt, a * q), mul3(tvU, b * q)), mul3(tvF, e * q)));
@@ -32,7 +37,7 @@ function blox(c, x, z, yaw, look = {}, pose = {}, opt = {}) { const q = (look.h 
   const legSegs = [[1.68, pants], [0.32, shoes]]; limb(P0(-0.5, 2, 0), sw * 0.75 + (pose.legL || 0), 0, legSegs, 0, 0); limb(P0(0.5, 2, 0), -sw * 0.75 + (pose.legR || 0), 0, legSegs, 0, 0);
   if (look.skirt) { const sc = TP(0, 0.35, 0); cbox(c, sc, rt, tvU, tvF, 1.12 * q, 0.55 * q, 0.62 * q, 0.3, look.skirt); }
   cbox(c, TP(0, 1, 0), rt, tvU, tvF, 1.0 * q, 1.0 * q, 0.5 * q, 0.1, { side: shirt, top: shirt }, { decal: look.top ? p => topDecal(look, p) : null });
-  const aL = pose.armL || [sw * -0.8, -0.04], aR = pose.armR || [sw * 0.8, 0.04], slv = look.sleeve || 'short', sc2 = look.arm || shirt;
+  const iA = idle * 0.035 * Math.sin(tI * 2.3 + ph + 0.6), dL = [sw * -0.8 + iA, -0.04 - iA * 0.5], dR = [sw * 0.8 + iA, 0.04 + iA * 0.5], aL = pose.armL ? mixA(dL, pose.armL, pose.armLW ?? 1) : dL, aR = pose.armR ? mixA(dR, pose.armR, pose.armRW ?? 1) : dR, slv = look.sleeve || 'short', sc2 = look.arm || shirt;
   const armSegs = slv === 'long' ? [[1.8, sc2], [0.45, skin]] : slv === 'none' ? [[2.25, skin]] : [[0.85, sc2], [1.4, skin]];
   const hL = limb(TP(-1.5, 1.75, 0), aL[0] + ln, aL[1], armSegs, 0.25), hR = limb(TP(1.5, 1.75, 0), aR[0] + ln, aR[1], armSegs, 0.25);
   // head (rounded block) with face
@@ -72,7 +77,7 @@ function ponchoDecal(pass) { if (pass === 'emis') return; const cols = ['#8c3b2f
 // ---------- El Silbón: tall, emaciated, ragged coat, skull-like face, wide drooping hat, bone sack ----------
 const SB = { hip: 1.95, thigh: 1.0, shin: 0.95, spine: 1.05, neck: 0.2, upA: 0.78, foA: 0.78 };
 function silbonBlox(c, x, z, yaw, t, o = {}) { const fw = rotY([0, 0, 1], yaw), rt = rotY([1, 0, 0], yaw), up = [0, 1, 0], y0 = o.y || 0;
-  const wk = o.walk, sw = wk != null ? Math.sin(wk) * 0.42 : 0, bob = wk != null ? Math.abs(Math.cos(wk)) * 0.06 : 0, br = Math.sin(t * 1.7) * 0.015;
+  const wk = o.walk, wW = o.walkW ?? 1, sw = wk != null ? Math.sin(wk) * 0.42 * wW : 0, bob = wk != null ? Math.abs(Math.cos(wk)) * 0.06 * wW : 0, br = Math.sin(t * 1.7) * 0.015;
   const L = (p, a, b, e) => add3(p, add3(add3(mul3(rt, a), mul3(up, b)), mul3(fw, e)));
   const skin = '#8a8478', bone = '#d8d0bc', coat = '#2a2622', coat2 = '#1e1b18', pantsC = '#25211d';
   const hip = [x, y0 + SB.hip + bob, z];
@@ -116,6 +121,11 @@ function silbonBlox(c, x, z, yaw, t, o = {}) { const fw = rotY([0, 0, 1], yaw), 
     tube(c, top, s1, 0.05, 0.06, '#3b2c1c', { n: 6 }); tube(c, s1, s2, 0.1, 0.27, '#5a4630', { n: 8, capA: false }); tube(c, s2, s3, 0.27, 0.16, '#4e3c28', { n: 8, capB: true });
     for (const [a, b] of [[0.12, 0.25], [-0.1, 0.3]]) tube(c, add3(s1, add3(mul3(rt, a), mul3(fw, -0.05))), add3(add3(s1, add3(mul3(rt, a * 1.6), mul3(fw, 0.05))), mul3(dn, -b)), 0.022, 0.02, bone, { n: 5 }); }
   if (ENV.mode === 'night' && (o.glow ?? 1) > 0) for (const s of [-1, 1]) emis3b(c, HP(s * 0.055, 0.04, 0.14), 0.16 * (o.glow ?? 1), '220,235,255', 0.55, -0.2);
+  // --- VFX on the rig ---
+  if (wk != null && wW > 0.25) footDust(c, t, x, z, yaw, wk, o.wr || 6, { seed: 977, half: 0.2, k: 1.5, n: 7, a: 0.34, col: '70,72,88', ahead: 0.25 });
+  if (o.smoke !== false) emit3(c, t, { seed: 4242, at: [x, y0 + 0.55, z], locked: true, shape: 'disc', r: 0.38, rate: 9, life: [1.6, 2.6], speed: [0.05, 0.16], dir: [0, 1, 0], spread: 0.7, acc: [0, 0.14, 0], drag: 0.6, wobble: 0.12, wfreq: 0.7, size: [[0, 0.16], [1, 0.55]], alpha: [[0, 0], [0.3, 0.5], [1, 0]], col: '12,12,18', kind: 'smoke', rot: [-0.4, 0.4], cull: 40 });
+  if (ENV.mode === 'night' && (o.glow ?? 1) > 0) { const ep = HP(0, 0.04, 0.15); emit3(c, t, { seed: 515, at: ep, locked: true, rate: 3.5, life: [1.0, 1.7], speed: [0.05, 0.16], dir: [0, 1, 0], spread: 1.3, acc: [0, 0.06, 0], drag: 0.8, wobble: 0.05, size: [[0, 0.016], [1, 0.006]], alpha: [[0, 0], [0.15, 0.9], [1, 0]], col: '170,205,255', add: 1, kind: 'spark', cull: 35 });
+    if (o.trail) trail3(c, tt => { const q2 = o.trail(tt); return q2 ? [q2[0] + (ep[0] - x), ep[1], q2[1] + (ep[2] - z)] : null; }, t, 0.55, 0.05, '190,220,255', 0.55); }
   return { hL, hR, head: hc, fw, rt }; }
 function skullDecal(pass, glow = 1) { if (pass === 'emis') { ctx.fillStyle = '#f2f7ff'; ctx.shadowColor = 'rgba(200,225,255,1)'; ctx.shadowBlur = 10; for (const x of [30, 70]) { ctx.beginPath(); ctx.arc(x, 43, 4.5 * glow, 0, 7); ctx.fill(); } ctx.shadowBlur = 0; return; }
   const g = ctx.createRadialGradient(50, 45, 10, 50, 50, 70); g.addColorStop(0, '#c4bcac'); g.addColorStop(1, '#6e665a'); ctx.fillStyle = g; ctx.fillRect(0, 0, 100, 100);
