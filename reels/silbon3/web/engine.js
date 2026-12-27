@@ -1,5 +1,5 @@
 // ===== core: canvas, math, 3D projection =====
-const W = 1080, H = 1920;
+const W = window.CW || 1080, H = window.CH || 1920;
 const cv = document.getElementById('c'); cv.width = W; cv.height = H;
 let ctx = cv.getContext('2d');
 const D2R = Math.PI / 180;

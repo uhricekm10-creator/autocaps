@@ -1,7 +1,7 @@
 // ===== classic block avatar (big head, 2x2 torso, 1x2 arms/legs) + accessories, and a realistic 3D El Silbón =====
 // generic convex prism from a list of local vertices (rings) — faces: quads between rings + caps
 function shadeFace(n, fc, col, d, emis = 0) { return fogged(shadeRGB(col, n, fc, emis), d); }
-function drawFaces(c, faces, d, opt = {}) { dlAdd(d + (opt.bias || 0), () => { for (const f of faces) { if (f.vis === false) continue; poly3(c, f.p, shadeFace(f.n, f.fc, f.col, d, opt.emis || 0), opt.edge === undefined ? 'rgba(0,0,0,0.22)' : opt.edge, opt.lw ?? 1.1); if (f.decal) { const lw = shadeRGB('#ffffff', f.n, f.fc).map(v => Math.round(Math.min(255, Math.max(v, (opt.lift || 0) * 255)))); decal(c, f.p, f.decal, d, 'base'); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.999; poly3(c, f.p, `rgb(${lw.join(',')})`, null); ctx.restore(); decal(c, f.p, f.decal, d, 'emis'); poly3(c, f.p, null, 'rgba(0,0,0,0.22)', 1.1); } } }); }
+function drawFaces(c, faces, d, opt = {}) { dlAdd(d + (opt.bias || 0), () => { for (const f of faces) { if (f.vis === false) continue; if (window.PLASTIC) { plasticFace(c, f, d, opt); continue; } poly3(c, f.p, shadeFace(f.n, f.fc, f.col, d, opt.emis || 0), opt.edge === undefined ? 'rgba(0,0,0,0.22)' : opt.edge, opt.lw ?? 1.1); if (f.decal) { const lw = shadeRGB('#ffffff', f.n, f.fc).map(v => Math.round(Math.min(255, Math.max(v, (opt.lift || 0) * 255)))); decal(c, f.p, f.decal, d, 'base'); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.999; poly3(c, f.p, `rgb(${lw.join(',')})`, null); ctx.restore(); decal(c, f.p, f.decal, d, 'emis'); poly3(c, f.p, null, 'rgba(0,0,0,0.22)', 1.1); } } }); }
 function faceOf(c, p, col, ctr) { const fc = p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length, s[2] + q[2] / p.length], [0, 0, 0]); let n = norm3(cross3(sub3(p[1], p[0]), sub3(p[2], p[0]))); if (ctr) { const o = sub3(fc, ctr); if (o[0] * n[0] + o[1] * n[1] + o[2] * n[2] < 0) n = n.map(v => -v); } const vis = (c.x - fc[0]) * n[0] + (c.y - fc[1]) * n[1] + (c.z - fc[2]) * n[2] > 0; return { p, n, fc, col, vis }; }
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 // chamfered box: centre o, axes u (right), v (up), w (front) as unit vectors, half sizes a,b,e, chamfer k (fraction of the smaller of a/e) on the 4 vertical edges
@@ -50,6 +50,7 @@ function blox(c, x, z, yaw, look = {}, pose = {}, opt = {}) { const q = (look.h 
   if (look.pack) { cbox(c, TP(0, 1.05, -0.78), rt, tvU, tvF, 0.78 * q, 0.85 * q, 0.3 * q, 0.25, { side: look.pack, top: shadeHex(look.pack, 1.1) }); }
   if (look.scarf) cbox(c, TP(0, 1.92, 0), rt, tvU, tvF, 0.72 * q, 0.14 * q, 0.62 * q, 0.4, look.scarf, { bias: -0.02 });
   if (look.poncho) { cbox(c, TP(0, 1.25, 0), rt, tvU, tvF, 1.6 * q, 0.85 * q, 0.62 * q, 0.35, { side: look.poncho, top: look.poncho }, { decal: p => ponchoDecal(p), bias: -0.02 }); }
+  if (opt.headAcc) opt.headAcc(H, hr, hu, hy, q); if (opt.bodyAcc) opt.bodyAcc(TP, rt, tvU, tvF, q, hL, hR);
   if (opt.hold) opt.hold(hL, hR, fw, rt, q * 5.2 / 2.62);
   return { hL, hR, head: hc, fw, rt, S: q * 5.2 / 2.62 }; }
 function hairBlox(c, look, H, hr, hu, hy, q) { const hs = look.hairStyle || (look.hair ? 'flat' : null), col = look.hair; if (!hs || look.hat && look.hat.type !== 'cap' && hs !== 'long') return;
@@ -61,7 +62,7 @@ function hairBlox(c, look, H, hr, hu, hy, q) { const hs = look.hairStyle || (loo
   if (hs === 'spiky') { B(0, 0.62, 0, 0.64, 0.1, 0.64); for (const [a, e] of [[-0.35, 0.3], [0.1, 0.35], [0.4, -0.05], [-0.25, -0.3], [0.15, -0.35]]) B(a, 0.82, e, 0.16, 0.16, 0.16, 0.2, -0.03); }
   if (hs === 'afro') B(0, 0.55, -0.1, 0.82, 0.38, 0.8, 0.5); }
 function hatBlox2(c, hat, H, hr, hu, hy, q) { const col = hat.col, dk = shadeHex(col, 0.78), B = (a, b, e, sa, sb, se, cl, k = 0.4, bias = -0.04) => cbox(c, H(a, b, e), hr, hu, hy, sa * q, sb * q, se * q, k, cl, { bias });
-  if (hat.type === 'cap') { B(0, 0.66, -0.02, 0.66, 0.16, 0.68, { side: col, top: dk }); B(0, 0.56, 0.9, 0.5, 0.04, 0.32, dk, 0.3, -0.05); }
+  if (hat.type === 'cap') { B(0, 0.66, -0.02, 0.66, 0.16, 0.68, { side: col, top: dk }); B(0, 0.56, hat.back ? -0.9 : 0.9, 0.5, 0.04, 0.32, dk, 0.3, -0.05); }
   else if (hat.type === 'beanie') { B(0, 0.62, -0.02, 0.68, 0.24, 0.7, { side: col, top: dk }, 0.5); B(0, 0.42, 0, 0.7, 0.08, 0.72, dk, 0.45, -0.045); }
   else if (hat.type === 'straw') { B(0, 0.64, 0, 1.25, 0.05, 1.25, { side: dk, top: col }, 0.45, -0.05); B(0, 0.92, 0, 0.62, 0.26, 0.62, { side: col, top: dk }, 0.45, -0.06); B(0, 0.72, 0, 0.64, 0.07, 0.64, '#3a2416', 0.45, -0.065); }
   else if (hat.type === 'bandana') { B(0, 0.55, -0.02, 0.66, 0.16, 0.68, col, 0.4); } }

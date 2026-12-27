@@ -3,7 +3,7 @@
 const MPX_M = 1.95 / 370, SMPX = 3.3 / 1240, DMPX = 0.6 / 120;
 let FOG = { col: [14, 22, 40], near: 6, far: 60, max: 0.85 };
 function fogK(d) { return clamp((d - FOG.near) / (FOG.far - FOG.near)) * FOG.max; }
-function hex(c) { if (Array.isArray(c)) return c; return [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)); }
+function hex(c) { if (Array.isArray(c)) return c; if (c.length === 4) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; return [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)); }
 function fogC(c, d, lit = 1) { const a = hex(c), k = fogK(d); return `rgb(${a.map((v, i) => Math.round(lerp(v * lit, FOG.col[i], k))).join(',')})`; }
 // off-screen canvases for textures
 function offCanvas(w, h, draw) { const cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h; const sv = ctx; ctx = cv2.getContext('2d'); try { draw(w, h); } finally { ctx = sv; } return cv2; }

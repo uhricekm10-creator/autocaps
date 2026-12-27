@@ -38,24 +38,31 @@ function obox(c, o, u, v, w, col, opt = {}) { const cs = typeof col === 'string'
   for (const f of faces) { const nl = Math.hypot(...f[0]), n = f[0].map(a => a / nl), fc = f[1].reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4, s[2] + p[2] / 4], [0, 0, 0]); if ((c.x - fc[0]) * n[0] + (c.y - fc[1]) * n[1] + (c.z - fc[2]) * n[2] <= 0) continue; vis.push([f, n, fc]); }
   dlAdd(d, () => { for (const [f, n, fc] of vis) { const dc = f[3] === 'F' ? opt.decal : f[3] === 'B' ? opt.decalB : null; if (!dc) { poly3(c, f[1], fogged(shadeRGB(f[2], n, fc, opt.emis || 0), d), opt.edge ?? EDGE, opt.lw ?? 1.2); continue; }
     // decal faces: raw colour + decal, then multiply by the light, then emissive pass, then fog
-    poly3(c, f[1], f[2], null); decal(c, f[1], dc, d, 'base'); const lw = shadeRGB('#ffffff', n, fc).map(v => Math.round(Math.min(255, v)));
+    poly3(c, f[1], f[2], null); decal(c, f[1], dc, d, 'base', f[2]); const lw = shadeRGB('#ffffff', n, fc).map(v => Math.round(Math.min(255, v)));
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; poly3(c, f[1], `rgb(${lw.join(',')})`, null); ctx.restore(); decal(c, f[1], dc, d, 'emis');
     const k = fogK2(d); if (k > 0.01) { ctx.save(); ctx.globalAlpha = k; poly3(c, f[1], `rgb(${FOG.col.join(',')})`, null); ctx.restore(); } poly3(c, f[1], null, opt.edge ?? EDGE, opt.lw ?? 1.2); } }); }
 // draw fn(ctx) in a 100x100 box mapped (affinely) onto a projected quad [bl, br, tr, tl]
-function decal(c, q4, fn, d, pass = 'base') { if (pass === 'emis' && fn.length === 0) return;
+let DECAL_TEX = null;
+function decal(c, q4, fn, d, pass = 'base', bg = null) { if (pass === 'emis' && fn.length === 0) return;
   const [bl, br, tr, tl] = q4, W3 = (x, y) => [0, 1, 2].map(i => tl[i] + (tr[i] - tl[i]) * x / 100 + (bl[i] - tl[i]) * y / 100);
   const zs = q4.map(p => toCam(c, p)[2]); if (Math.max(...zs) < NEAR) return; const behind = Math.min(...zs) < NEAR; const zl = Math.max(NEAR, Math.min(zs[0], zs[3])), zr = Math.max(NEAR, Math.min(zs[1], zs[2])), zt = Math.max(NEAR, Math.min(zs[2], zs[3])), zb = Math.max(NEAR, Math.min(zs[0], zs[1]));
-  const zm = q4.map((p, i) => Math.max(NEAR, zs[i])); let nu = Math.min(10, Math.max(1, Math.ceil(Math.abs(Math.log(zm[0] / zm[1])) * 5 + Math.abs(Math.log(zm[3] / zm[2])) * 0))), nv = Math.min(6, Math.max(1, Math.ceil(Math.abs(Math.log(zm[3] / zm[0])) * 4))); if (!(nu > 0)) nu = 10; if (!(nv > 0)) nv = 4; if (behind) { nu = Math.max(nu, 18); }
+  const zm = q4.map((p, i) => Math.max(NEAR, zs[i])); let nu = Math.min(160, Math.max(1, Math.ceil(Math.max(Math.abs(Math.log(zm[0] / zm[1])), Math.abs(Math.log(zm[3] / zm[2]))) * 80))), nv = Math.min(10, Math.max(1, Math.ceil(Math.max(Math.abs(Math.log(zm[3] / zm[0])), Math.abs(Math.log(zm[2] / zm[1]))) * 60)));
+  if (typeof DECAL_FORCE !== "undefined" && DECAL_FORCE) { nu = DECAL_FORCE[0]; nv = DECAL_FORCE[1]; }
+  // render the decal once into an offscreen texture, then map that texture per cell (fast, so the mesh can be fine enough to keep straight lines straight)
+  const len3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), pq = q4.map(p => P(c, p)), sl = (i, j) => pq[i] && pq[j] ? Math.hypot(pq[i][0] - pq[j][0], pq[i][1] - pq[j][1]) : 0, SW = Math.round(clamp(Math.max(len3(tr, tl) * 110, Math.max(sl(3, 2), sl(0, 1)) * 1.5), 64, 2048)), SH = Math.round(clamp(Math.max(len3(bl, tl) * 110, Math.max(sl(3, 0), sl(2, 1)) * 1.5), 64, 2048));
+  if (!DECAL_TEX || DECAL_TEX.width < SW || DECAL_TEX.height < SH) { DECAL_TEX = document.createElement('canvas'); DECAL_TEX.width = Math.max(SW, DECAL_TEX ? DECAL_TEX.width : 0); DECAL_TEX.height = Math.max(SH, DECAL_TEX ? DECAL_TEX.height : 0); }
+  { const sv = ctx; ctx = DECAL_TEX.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.clearRect(0, 0, SW + 2, SH + 2); if (bg && pass === 'base') { ctx.fillStyle = bg; ctx.fillRect(0, 0, SW + 2, SH + 2); } ctx.scale(SW / 100, SH / 100); try { fn(pass); } finally { ctx = sv; } }
+  const paint = () => { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(DECAL_TEX, 0, 0, SW, SH, 0, 0, 100, 100); }; if (!(nu > 0)) nu = 10; if (!(nv > 0)) nv = 4; if (behind) { nu = Math.max(nu, 60); }
+  // cells: affine fit of each small quad (symmetric over its 4 projected corners), clipped to the quad grown by ~0.6 px so neighbours overlap without gaps
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const u0 = i * 100 / nu, u1 = (i + 1) * 100 / nu, v0 = j * 100 / nv, v1 = (j + 1) * 100 / nv;
     const pTL = P(c, W3(u0, v0)), pTR = P(c, W3(u1, v0)), pBL = P(c, W3(u0, v1)), pBR = P(c, W3(u1, v1)); if (!pTL || !pTR || !pBL || !pBR) continue;
-    const tri = (p0, p1, p2, s0, s1, s2, clip) => { // affine map decal points s0,s1,s2 -> screen p0,p1,p2
-      const det = (s1[0] - s0[0]) * (s2[1] - s0[1]) - (s2[0] - s0[0]) * (s1[1] - s0[1]); if (Math.abs(det) < 1e-9) return;
-      const ix = [(s2[1] - s0[1]) / det, -(s2[0] - s0[0]) / det], iy = [-(s1[1] - s0[1]) / det, (s1[0] - s0[0]) / det];
-      const A = (p1[0] - p0[0]) * ix[0] + (p2[0] - p0[0]) * iy[0], C = (p1[0] - p0[0]) * ix[1] + (p2[0] - p0[0]) * iy[1], B = (p1[1] - p0[1]) * ix[0] + (p2[1] - p0[1]) * iy[0], D = (p1[1] - p0[1]) * ix[1] + (p2[1] - p0[1]) * iy[1];
-      ctx.save(); if (clip) { const cx = (p0[0] + p1[0] + p2[0]) / 3, cy = (p0[1] + p1[1] + p2[1]) / 3; ctx.beginPath(); for (const p of [p0, p1, p2]) { const dx = p[0] - cx, dy = p[1] - cy, l = Math.hypot(dx, dy) || 1; ctx.lineTo(p[0] + dx / l * 0.8, p[1] + dy / l * 0.8); } ctx.closePath(); ctx.clip(); }
-      ctx.transform(A, B, C, D, p0[0] - A * s0[0] - C * s0[1], p0[1] - B * s0[0] - D * s0[1]); fn(pass); ctx.restore(); };
-    if (nu * nv === 1 && Math.abs(Math.log(Math.max(...zs) / Math.max(NEAR, Math.min(...zs)))) < 0.08) tri(pTL, pTR, pBL, [u0, v0], [u1, v0], [u0, v1], false);
-    else { tri(pTL, pTR, pBL, [u0, v0], [u1, v0], [u0, v1], true); tri(pBR, pBL, pTR, [u1, v1], [u0, v1], [u1, v0], true); } } }
+    const du = u1 - u0, dv = v1 - v0, Ax = ((pTR[0] - pTL[0]) + (pBR[0] - pBL[0])) / 2 / du, Ay = ((pTR[1] - pTL[1]) + (pBR[1] - pBL[1])) / 2 / du, Cx = ((pBL[0] - pTL[0]) + (pBR[0] - pTR[0])) / 2 / dv, Cy = ((pBL[1] - pTL[1]) + (pBR[1] - pTR[1])) / 2 / dv;
+    const mx = (pTL[0] + pTR[0] + pBL[0] + pBR[0]) / 4, my = (pTL[1] + pTR[1] + pBL[1] + pBR[1]) / 4, su = (u0 + u1) / 2, sv = (v0 + v1) / 2;
+    const grow = (p, a, b2) => { const ex = norm2(p[0] - a[0], p[1] - a[1]), ey = norm2(p[0] - b2[0], p[1] - b2[1]); return [p[0] + (ex[0] + ey[0]) * 0.6, p[1] + (ex[1] + ey[1]) * 0.6]; };
+    const q = [grow(pTL, pTR, pBL), grow(pTR, pTL, pBR), grow(pBR, pBL, pTR), grow(pBL, pBR, pTL)];
+    ctx.save(); ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let k = 1; k < 4; k++) ctx.lineTo(q[k][0], q[k][1]); ctx.closePath(); ctx.clip();
+    ctx.transform(Ax, Ay, Cx, Cy, mx - Ax * su - Cx * sv, my - Ay * su - Cy * sv); paint(); ctx.restore(); } }
+const norm2 = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
 // rotate vector around axis
 function rotY(v, a) { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; }
 function rotX(v, a) { const c = Math.cos(a), s = Math.sin(a); return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c]; }
